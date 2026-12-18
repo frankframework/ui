@@ -21,8 +21,19 @@ export const themeNames = {
     'mono',
     'mono-small',
   ],
-  /** `h-<name>`, `size-<name>`, `p-<name>`, ... (--spacing-*). */
-  spacing: ['control-sm', 'control-md', 'control-lg', 'icon-sm', 'icon-md', 'icon-lg'],
+  /** `h-<name>`, `size-<name>`, `px-<name>`, ... (--spacing-*). */
+  spacing: [
+    'control-sm',
+    'control-md',
+    'control-lg',
+    'inset-sm',
+    'inset-md',
+    'inset-lg',
+    'option',
+    'icon-sm',
+    'icon-md',
+    'icon-lg',
+  ],
   /** `shadow-<name>` (--shadow-*), not shadow colours. */
   shadow: ['overlay', 'hover'],
 };

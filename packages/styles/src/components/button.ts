@@ -23,9 +23,9 @@ export const button = tv({
       'danger-outline': 'border-error bg-surface text-error hover:bg-error',
     },
     size: {
-      sm: 'h-control-sm gap-1.5 px-3',
-      md: 'h-control-md gap-2 px-4',
-      lg: 'h-control-lg gap-2 px-5',
+      sm: 'h-control-sm gap-1.5 px-inset-sm',
+      md: 'h-control-md gap-2 px-inset-md',
+      lg: 'h-control-lg gap-2 px-inset-lg',
     },
   },
   defaultVariants: {

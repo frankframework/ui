@@ -16,8 +16,8 @@ export function App() {
 
   return (
     <main className="flex flex-col gap-8 p-8">
-      {/* h-8: whole-pixel height. React Aria rounds popover positions and the CDK does not, so a sub-pixel trigger would make the parity screenshots differ. */}
-      <h1 className="h-8 text-title-page">Playground · React</h1>
+      {/* h-[1.5em]: whole-pixel height in both densities (24px → 36, 32px → 48). React Aria rounds popover positions and the CDK does not, so a sub-pixel trigger would make the parity screenshots differ. */}
+      <h1 className="h-[1.5em] text-title-page">Playground · React</h1>
 
       <section id="buttons" className="flex w-fit flex-col gap-4 p-1">
         {variants.map((variant) => (

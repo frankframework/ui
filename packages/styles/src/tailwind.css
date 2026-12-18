@@ -7,7 +7,8 @@
  *   @import "@frankframework/ui-styles/tailwind.css";
  *
  * It does three things:
- *   1. loads the design tokens (CSS variables, prefixed `--ff-`, switchable with [data-theme] / [data-density]);
+ *   1. loads the design tokens (CSS variables, prefixed `--ff-`, switchable with [data-theme]) and the
+ *      density values (density.css, switchable with [data-density]);
  *   2. replaces Tailwind's default colours, radii, shadows and font sizes with the design system's;
  *   3. tells Tailwind to scan the component styles of this package, so their classes are generated.
  *
@@ -18,6 +19,7 @@
  */
 
 @import "./tokens.css";
+@import "./density.css";
 
 @source "./components";
 
@@ -33,8 +35,9 @@
   --font-sans: var(--ff-font-family-sans);
   --font-mono: var(--ff-font-family-mono);
 
-  /* ── Typography: text-<style> sets size, line height and weight ── */
-  --text-title-page: var(--ff-font-size-24);
+  /* ── Typography: text-<style> sets size, line height and weight ──
+     Page title, body and small text grow with density (density.css); the rest is fixed. */
+  --text-title-page: var(--ff-text-size-heading);
   --text-title-page--line-height: 1.33;
   --text-title-page--font-weight: var(--ff-font-weight-bold);
   --text-title-section: var(--ff-font-size-18);
@@ -43,16 +46,16 @@
   --text-title-card: var(--ff-font-size-15);
   --text-title-card--line-height: 1.47;
   --text-title-card--font-weight: var(--ff-font-weight-semibold);
-  --text-body: var(--ff-font-size-13);
+  --text-body: var(--ff-text-size-body);
   --text-body--line-height: 1.54;
   --text-body--font-weight: var(--ff-font-weight-regular);
-  --text-body-strong: var(--ff-font-size-13);
+  --text-body-strong: var(--ff-text-size-body);
   --text-body-strong--line-height: 1.54;
   --text-body-strong--font-weight: var(--ff-font-weight-semibold);
-  --text-body-small: var(--ff-font-size-12);
+  --text-body-small: var(--ff-text-size-small);
   --text-body-small--line-height: 1.5;
   --text-body-small--font-weight: var(--ff-font-weight-regular);
-  --text-body-small-strong: var(--ff-font-size-12);
+  --text-body-small-strong: var(--ff-text-size-small);
   --text-body-small-strong--line-height: 1.5;
   --text-body-small-strong--font-weight: var(--ff-font-weight-semibold);
   --text-label: var(--ff-font-size-11);
@@ -64,20 +67,26 @@
   --text-mono-small: var(--ff-font-size-12);
   --text-mono-small--line-height: 1.5;
 
-  /* ── Radius ──────────────────────────────────────────── */
+  /* ── Radius: md for controls, lg for cards and popups; both grow with density ── */
   --radius-sm: var(--ff-radius-sm);
-  --radius-md: var(--ff-radius-md);
-  --radius-lg: var(--ff-radius-lg);
+  --radius-md: var(--ff-radius-control);
+  --radius-lg: var(--ff-radius-card);
   --radius-full: var(--ff-radius-pill);
 
   /* ── Shadows (only overlays and hover on clickable cards) ── */
   --shadow-overlay: var(--ff-shadow-overlay);
   --shadow-hover: var(--ff-shadow-hover);
 
-  /* ── Sizes: h-control-md, size-icon-md … (spacing itself keeps Tailwind's 4px scale) ── */
-  --spacing-control-sm: var(--ff-size-control-sm);
-  --spacing-control-md: var(--ff-size-control-md);
-  --spacing-control-lg: var(--ff-size-control-lg);
+  /* ── Sizes (spacing itself keeps Tailwind's 4px scale) ──
+     h-control-md: control height · px-inset-md: padding inside a control · h-option: menu row.
+     These follow density (density.css); icon sizes are fixed. */
+  --spacing-control-sm: var(--ff-control-height-sm);
+  --spacing-control-md: var(--ff-control-height-md);
+  --spacing-control-lg: var(--ff-control-height-lg);
+  --spacing-inset-sm: var(--ff-inset-sm);
+  --spacing-inset-md: var(--ff-inset-md);
+  --spacing-inset-lg: var(--ff-inset-lg);
+  --spacing-option: var(--ff-option-height);
   --spacing-icon-sm: var(--ff-size-icon-sm);
   --spacing-icon-md: var(--ff-size-icon-md);
   --spacing-icon-lg: var(--ff-size-icon-lg);
@@ -147,7 +156,7 @@
      root font size would shrink every spacing and size utility (h-9 would no longer be 36px). */
   body {
     font-family: var(--font-sans);
-    font-size: var(--ff-font-size-13);
+    font-size: var(--ff-text-size-body);
     color: var(--ff-color-text-primary);
     background-color: var(--ff-color-bg-canvas);
   }

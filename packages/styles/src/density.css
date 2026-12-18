@@ -1,0 +1,51 @@
+/*
+ * Density: how much room the UI takes. Set it on <html> (or any element) next to data-theme:
+ *
+ *   <html data-theme="light" data-density="compact">       apps for power users (default)
+ *   <html data-theme="light" data-density="comfortable">   docs, landing pages, other friendly sites
+ *
+ * Every value that differs between the two lives in this file. Components never mention density:
+ * they use theme names (h-control-md, px-inset-md, rounded-md, text-body …) that point here.
+ *
+ * Compact is the design as drawn in Penpot. Comfortable uses the Penpot density tokens
+ * (--ff-density-*, see tokens.css) where they exist; values marked "extrapolated" do not exist
+ * in Penpot yet and need confirming at WUIDS.
+ */
+
+:root,
+[data-density="compact"] {
+  /* Control heights: buttons, inputs, selects. */
+  --ff-control-height-sm: var(--ff-size-control-sm); /* 28 */
+  --ff-control-height-md: var(--ff-density-control-height); /* 32 */
+  --ff-control-height-lg: var(--ff-size-control-lg); /* 40 */
+  /* Horizontal padding inside controls. */
+  --ff-inset-sm: var(--ff-density-control-padX); /* 12 */
+  --ff-inset-md: 16px;
+  --ff-inset-lg: 20px;
+  /* One row in a dropdown or menu. */
+  --ff-option-height: 36px;
+
+  --ff-radius-control: var(--ff-density-radius-control); /* 5 */
+  --ff-radius-card: var(--ff-density-radius-card); /* 8 */
+
+  --ff-text-size-body: var(--ff-density-text-body); /* 13 */
+  --ff-text-size-small: var(--ff-density-text-small); /* 12 */
+  --ff-text-size-heading: var(--ff-density-text-heading); /* 24 */
+}
+
+[data-density="comfortable"] {
+  --ff-control-height-sm: 36px; /* extrapolated */
+  --ff-control-height-md: var(--ff-density-control-height); /* 44 */
+  --ff-control-height-lg: 52px; /* extrapolated */
+  --ff-inset-sm: var(--ff-density-control-padX); /* 18 */
+  --ff-inset-md: 24px; /* extrapolated */
+  --ff-inset-lg: 30px; /* extrapolated */
+  --ff-option-height: 44px; /* extrapolated */
+
+  --ff-radius-control: var(--ff-density-radius-control); /* 10 */
+  --ff-radius-card: var(--ff-density-radius-card); /* 14 */
+
+  --ff-text-size-body: var(--ff-density-text-body); /* 16 */
+  --ff-text-size-small: var(--ff-density-text-small); /* 13 */
+  --ff-text-size-heading: var(--ff-density-text-heading); /* 32 */
+}
