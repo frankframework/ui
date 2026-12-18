@@ -323,6 +323,131 @@
 
   <section class="flex flex-col gap-4">
     <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">Cards and lists</h2>
+      <p class="text-body text-secondary">
+        A card groups content under a title, with an action next to it or buttons in a footer. A key-value list shows
+        facts about one thing.
+      </p>
+    </header>
+    <div id="cards" class="grid grid-cols-2 items-start gap-4">
+      <ff-card title="Versions" meta="Updated 9 Oct 2026">
+        <dl ff-key-value-list>
+          <div ff-key-value label="Framework">10.3 <ff-tag tone="success">Latest</ff-tag></div>
+          <div ff-key-value label="Configuration">1.1.0</div>
+          <div ff-key-value label="Serial number" mono>5E6D546932FB5EB3D3D8</div>
+        </dl>
+      </ff-card>
+      <ff-card title="Configuration">
+        <button ff-button variant="secondary" size="sm" card-action>Edit</button>
+        <p class="text-body text-secondary">documenten2archief 1.1.0 runs on Test and Acceptance.</p>
+        <button ff-button card-footer>Apply configuration</button>
+        <button ff-button variant="secondary" card-footer>Manage configurations</button>
+      </ff-card>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">Tables</h2>
+      <p class="text-body text-secondary">
+        Search and filters above a table; a Section card around it. Open a row to see its values per environment, sort
+        by name, and page through long lists. Tabs switch between views of the same thing.
+      </p>
+    </header>
+    <div id="table" class="flex flex-col gap-4">
+      <ff-filter-toolbar>
+        <ff-search placeholder="Search secrets…" aria-label="Search secrets" [(value)]="query" />
+        <ff-select aria-label="Environment" [options]="environmentFilters" [(value)]="environmentFilter" />
+        <ff-select aria-label="Time range" [options]="ranges" [(value)]="updated" />
+      </ff-filter-toolbar>
+      <ff-card title="Secrets" description="Values per environment. Open a row to see and change them." flush>
+        <table ff-table>
+          <thead>
+            <tr ff-header-row expandable>
+              <th ff-header-cell [(sort)]="nameSort">Name</th>
+              @for (environment of environments; track environment.value) {
+                <th ff-header-cell class="w-35">{{ environment.label }}</th>
+              }
+              <th ff-header-cell class="w-16"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (secret of shownSecrets(); track secret.name) {
+              <tr ff-row [details]="values" [expandLabel]="'Values of ' + secret.name">
+                <td ff-cell kind="strong">{{ secret.name }}</td>
+                @for (environment of environments; track environment.value) {
+                  <td ff-cell>
+                    <ff-check-mark
+                      [value]="hasValue(secret, environment.value)"
+                      [label]="hasValue(secret, environment.value) === null ? 'Not used' : undefined"
+                    />
+                  </td>
+                }
+                <td ff-cell kind="actions">
+                  <button ff-icon-button variant="danger" size="sm" [label]="'Delete ' + secret.name">
+                    <svg lucideTrash></svg>
+                  </button>
+                </td>
+              </tr>
+              <ng-template #values>
+                <ff-table-container>
+                  <table ff-table>
+                    <thead>
+                      <tr ff-header-row>
+                        <th ff-header-cell class="w-35">Environment</th>
+                        <th ff-header-cell>Value</th>
+                        <th ff-header-cell><span class="sr-only">Actions</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (environment of environments; track environment.value) {
+                        @if (secret.values[environment.value] !== undefined) {
+                          <tr ff-row>
+                            <td ff-cell kind="strong">{{ environment.label }}</td>
+                            @if (secret.values[environment.value] !== null) {
+                              <td ff-cell kind="mono">••••••••</td>
+                              <td ff-cell kind="actions">
+                                <button ff-button variant="secondary" size="sm">Show</button>
+                                <button ff-button variant="secondary" size="sm">Edit</button>
+                                <button ff-button variant="danger-outline" size="sm">Delete</button>
+                              </td>
+                            } @else {
+                              <td ff-cell kind="muted">— No value set</td>
+                              <td ff-cell kind="actions"><button ff-button size="sm">Add</button></td>
+                            }
+                          </tr>
+                        }
+                      }
+                    </tbody>
+                  </table>
+                </ff-table-container>
+              </ng-template>
+            } @empty {
+              <tr ff-row>
+                <td ff-cell kind="muted" colspan="6">No secrets match the filters.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </ff-card>
+      <ff-pagination [(page)]="page" [pageSize]="25" [total]="312" />
+    </div>
+    <div id="tabs" ff-tabs [(selected)]="tab">
+      <div ff-tab-list aria-label="Application">
+        <button ff-tab value="overview">Overview</button>
+        <button ff-tab value="secrets">Secrets</button>
+        <button ff-tab value="certificates">Certificates</button>
+        <button ff-tab value="logs" disabled>Logs</button>
+      </div>
+      <div ff-tab-panel value="overview"><p class="text-body">Health and versions of the application.</p></div>
+      <div ff-tab-panel value="secrets"><p class="text-body">Secrets and their values per environment.</p></div>
+      <div ff-tab-panel value="certificates"><p class="text-body">Certificates and when they expire.</p></div>
+      <div ff-tab-panel value="logs"><p class="text-body">Logs of the last seven days.</p></div>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
       <h2 class="font-heading text-title-section">Menus, dialogs and hints</h2>
       <p class="text-body text-secondary">
         A dropdown menu lists actions; a modal asks for input or confirmation on top of the page; a popover shows

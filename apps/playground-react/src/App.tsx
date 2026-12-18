@@ -1,6 +1,23 @@
 import { useState } from 'react';
 import { ArrowRight, Check, ChevronDown, Download, Inbox, RotateCcw, Settings, Trash, Upload } from 'lucide-react';
 import {
+  Card,
+  CheckMark,
+  FilterToolbar,
+  KeyValue,
+  KeyValueList,
+  Pagination,
+  Tab,
+  Table,
+  TableCell,
+  TableContainer,
+  TableHeaderCell,
+  TableHeaderRow,
+  TableRow,
+  TabList,
+  TabPanel,
+  Tabs,
+  type SortDirection,
   Button,
   DropdownMenu,
   MenuItem,
@@ -99,6 +116,83 @@ const issues: BannerIssue[] = [
   { severity: 'warning', title: 'RAM near limit', detail: 'Production uses 88% of its memory.' },
 ];
 
+type Environment = 'test' | 'acceptance' | 'production';
+/** A value per environment: text, `null` when missing, `undefined` when the environment does not use it. */
+interface Secret {
+  name: string;
+  values: Record<Environment, string | null | undefined>;
+}
+
+const secretEnvironments: { value: Environment; label: string }[] = [
+  { value: 'test', label: 'Test' },
+  { value: 'acceptance', label: 'Acceptance' },
+  { value: 'production', label: 'Production' },
+];
+const secrets: Secret[] = [
+  { name: 'db-password', values: { test: 'x', acceptance: null, production: null } },
+  { name: 'api-key', values: { test: 'x', acceptance: 'x', production: null } },
+  { name: 'smtp-user', values: { test: 'x', acceptance: 'x', production: 'x' } },
+  { name: 'legacy-token', values: { test: 'x', acceptance: null, production: undefined } },
+];
+const environmentFilters: SelectOption[] = [{ value: 'all', label: 'All environments' }, ...secretEnvironments];
+
+/** Check: has a value, cross: missing, dash: not used there. */
+function hasValue(secret: Secret, environment: Environment): boolean | null {
+  const value = secret.values[environment];
+  return value === undefined ? null : value !== null;
+}
+
+/** The details of a secret row: its value per environment. */
+function SecretValues({ secret }: { secret: Secret }) {
+  return (
+    <TableContainer>
+      <Table>
+        <thead>
+          <TableHeaderRow>
+            <TableHeaderCell className="w-35">Environment</TableHeaderCell>
+            <TableHeaderCell>Value</TableHeaderCell>
+            <TableHeaderCell>
+              <span className="sr-only">Actions</span>
+            </TableHeaderCell>
+          </TableHeaderRow>
+        </thead>
+        <tbody>
+          {secretEnvironments
+            .filter((environment) => secret.values[environment.value] !== undefined)
+            .map((environment) => (
+              <TableRow key={environment.value}>
+                <TableCell kind="strong">{environment.label}</TableCell>
+                {secret.values[environment.value] !== null ? (
+                  <>
+                    <TableCell kind="mono">••••••••</TableCell>
+                    <TableCell kind="actions">
+                      <Button variant="secondary" size="sm">
+                        Show
+                      </Button>
+                      <Button variant="secondary" size="sm">
+                        Edit
+                      </Button>
+                      <Button variant="danger-outline" size="sm">
+                        Delete
+                      </Button>
+                    </TableCell>
+                  </>
+                ) : (
+                  <>
+                    <TableCell kind="muted">— No value set</TableCell>
+                    <TableCell kind="actions">
+                      <Button size="sm">Add</Button>
+                    </TableCell>
+                  </>
+                )}
+              </TableRow>
+            ))}
+        </tbody>
+      </Table>
+    </TableContainer>
+  );
+}
+
 /** Handler for the static examples: they only show the button. */
 function staticExample() {
   // Nothing to do.
@@ -125,6 +219,18 @@ export function App() {
   }
 
   const [range, setRange] = useState<string | null>('15m');
+  const [query, setQuery] = useState('');
+  const [environmentFilter, setEnvironmentFilter] = useState<string | null>('all');
+  const [updated, setUpdated] = useState<string | null>('24h');
+  const [nameSort, setNameSort] = useState<SortDirection>('ascending');
+  const [page, setPage] = useState(1);
+  const [tab, setTab] = useState('overview');
+  const shownSecrets = secrets
+    .filter((secret) => secret.name.includes(query.trim().toLowerCase()))
+    .filter(
+      (secret) => environmentFilter === 'all' || typeof secret.values[environmentFilter as Environment] === 'string',
+    )
+    .sort((a, b) => a.name.localeCompare(b.name) * (nameSort === 'descending' ? -1 : 1));
   const [period, setPeriod] = useState<string | null>('day');
 
   return (
@@ -498,6 +604,140 @@ export function App() {
             onAction={staticExample}
           />
         </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h2 className="font-heading text-title-section">Cards and lists</h2>
+          <p className="text-body text-secondary">
+            A card groups content under a title, with an action next to it or buttons in a footer. A key-value list
+            shows facts about one thing.
+          </p>
+        </header>
+        <div id="cards" className="grid grid-cols-2 items-start gap-4">
+          <Card title="Versions" meta="Updated 9 Oct 2026">
+            <KeyValueList>
+              <KeyValue label="Framework">
+                10.3 <Tag tone="success">Latest</Tag>
+              </KeyValue>
+              <KeyValue label="Configuration">1.1.0</KeyValue>
+              <KeyValue label="Serial number" mono>
+                5E6D546932FB5EB3D3D8
+              </KeyValue>
+            </KeyValueList>
+          </Card>
+          <Card
+            title="Configuration"
+            action={
+              <Button variant="secondary" size="sm">
+                Edit
+              </Button>
+            }
+            footer={
+              <>
+                <Button>Apply configuration</Button>
+                <Button variant="secondary">Manage configurations</Button>
+              </>
+            }
+          >
+            <p className="text-body text-secondary">documenten2archief 1.1.0 runs on Test and Acceptance.</p>
+          </Card>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h2 className="font-heading text-title-section">Tables</h2>
+          <p className="text-body text-secondary">
+            Search and filters above a table; a Section card around it. Open a row to see its values per environment,
+            sort by name, and page through long lists. Tabs switch between views of the same thing.
+          </p>
+        </header>
+        <div id="table" className="flex flex-col gap-4">
+          <FilterToolbar>
+            <Search placeholder="Search secrets…" aria-label="Search secrets" value={query} onChange={setQuery} />
+            <Select
+              aria-label="Environment"
+              options={environmentFilters}
+              value={environmentFilter}
+              onChange={setEnvironmentFilter}
+            />
+            <Select aria-label="Time range" options={ranges} value={updated} onChange={setUpdated} />
+          </FilterToolbar>
+          <Card title="Secrets" description="Values per environment. Open a row to see and change them." flush>
+            <Table>
+              <thead>
+                <TableHeaderRow expandable>
+                  <TableHeaderCell sort={nameSort} onSortChange={setNameSort}>
+                    Name
+                  </TableHeaderCell>
+                  {secretEnvironments.map((environment) => (
+                    <TableHeaderCell key={environment.value} className="w-35">
+                      {environment.label}
+                    </TableHeaderCell>
+                  ))}
+                  <TableHeaderCell className="w-16">
+                    <span className="sr-only">Actions</span>
+                  </TableHeaderCell>
+                </TableHeaderRow>
+              </thead>
+              <tbody>
+                {shownSecrets.map((secret) => (
+                  <TableRow
+                    key={secret.name}
+                    details={<SecretValues secret={secret} />}
+                    expandLabel={`Values of ${secret.name}`}
+                  >
+                    <TableCell kind="strong">{secret.name}</TableCell>
+                    {secretEnvironments.map((environment) => (
+                      <TableCell key={environment.value}>
+                        <CheckMark
+                          value={hasValue(secret, environment.value)}
+                          label={hasValue(secret, environment.value) === null ? 'Not used' : undefined}
+                        />
+                      </TableCell>
+                    ))}
+                    <TableCell kind="actions">
+                      <IconButton variant="danger" size="sm" label={`Delete ${secret.name}`}>
+                        <Trash />
+                      </IconButton>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {shownSecrets.length === 0 && (
+                  <TableRow>
+                    <TableCell kind="muted" colSpan={6}>
+                      No secrets match the filters.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </tbody>
+            </Table>
+          </Card>
+          <Pagination page={page} onPageChange={setPage} pageSize={25} total={312} />
+        </div>
+        <Tabs selected={tab} onSelectedChange={setTab} id="tabs">
+          <TabList aria-label="Application">
+            <Tab value="overview">Overview</Tab>
+            <Tab value="secrets">Secrets</Tab>
+            <Tab value="certificates">Certificates</Tab>
+            <Tab value="logs" disabled>
+              Logs
+            </Tab>
+          </TabList>
+          <TabPanel value="overview">
+            <p className="text-body">Health and versions of the application.</p>
+          </TabPanel>
+          <TabPanel value="secrets">
+            <p className="text-body">Secrets and their values per environment.</p>
+          </TabPanel>
+          <TabPanel value="certificates">
+            <p className="text-body">Certificates and when they expire.</p>
+          </TabPanel>
+          <TabPanel value="logs">
+            <p className="text-body">Logs of the last seven days.</p>
+          </TabPanel>
+        </Tabs>
       </section>
 
       <section className="flex flex-col gap-4">

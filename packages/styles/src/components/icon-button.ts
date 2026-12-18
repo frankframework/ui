@@ -11,6 +11,8 @@ export const iconButton = tv({
     '[&_svg]:size-icon-md',
     'focus-visible:outline-2 focus-visible:outline-focus',
     'disabled:cursor-not-allowed disabled:border-transparent disabled:bg-transparent disabled:text-muted',
+    // aria-disabled looks the same, but stays focusable (pagination at its first or last page).
+    'aria-disabled:cursor-not-allowed aria-disabled:border-transparent aria-disabled:bg-transparent aria-disabled:text-muted',
   ],
   variants: {
     variant: {

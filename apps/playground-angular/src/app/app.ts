@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import {
   LucideArrowRight,
@@ -12,6 +12,23 @@ import {
   LucideUpload,
 } from '@lucide/angular';
 import {
+  FfCard,
+  FfCheckMark,
+  FfFilterToolbar,
+  FfKeyValue,
+  FfKeyValueList,
+  FfPagination,
+  FfTab,
+  FfTable,
+  FfTableCell,
+  FfTableContainer,
+  FfTableHeaderCell,
+  FfTableHeaderRow,
+  FfTableRow,
+  FfTabList,
+  FfTabPanel,
+  FfTabs,
+  type SortDirection,
   FfButton,
   FfMenu,
   FfMenuItem,
@@ -54,10 +71,33 @@ import {
   type SelectOption,
 } from '@frankframework/ui-angular';
 
+type Environment = 'test' | 'acceptance' | 'production';
+/** A value per environment: text, `null` when missing, `undefined` when the environment does not use it. */
+interface Secret {
+  name: string;
+  values: Record<Environment, string | null | undefined>;
+}
+
 // Keep this page identical to apps/playground-react: the parity tests compare both.
 @Component({
   selector: 'app-root',
   imports: [
+    FfCard,
+    FfCheckMark,
+    FfFilterToolbar,
+    FfKeyValue,
+    FfKeyValueList,
+    FfPagination,
+    FfTab,
+    FfTable,
+    FfTableCell,
+    FfTableContainer,
+    FfTableHeaderCell,
+    FfTableHeaderRow,
+    FfTableRow,
+    FfTabList,
+    FfTabPanel,
+    FfTabs,
     FfButton,
     FfMenu,
     FfMenuItem,
@@ -124,7 +164,7 @@ export class App {
     { value: 'danger', label: 'Danger' },
     { value: 'primary', label: 'Primary' },
   ];
-  protected readonly environments: SelectOption[] = [
+  protected readonly environments: { value: Environment; label: string }[] = [
     { value: 'test', label: 'Test' },
     { value: 'acceptance', label: 'Acceptance' },
     { value: 'production', label: 'Production' },
@@ -159,6 +199,38 @@ export class App {
     { severity: 'warning', title: 'Replicas not ready', detail: 'Two of three replicas on Test are not ready.' },
     { severity: 'warning', title: 'RAM near limit', detail: 'Production uses 88% of its memory.' },
   ];
+
+  protected readonly secrets: Secret[] = [
+    { name: 'db-password', values: { test: 'x', acceptance: null, production: null } },
+    { name: 'api-key', values: { test: 'x', acceptance: 'x', production: null } },
+    { name: 'smtp-user', values: { test: 'x', acceptance: 'x', production: 'x' } },
+    { name: 'legacy-token', values: { test: 'x', acceptance: null, production: undefined } },
+  ];
+  protected readonly environmentFilters: SelectOption[] = [
+    { value: 'all', label: 'All environments' },
+    ...this.environments,
+  ];
+  protected readonly query = signal('');
+  protected readonly environmentFilter = signal<string | null>('all');
+  protected readonly updated = signal<string | null>('24h');
+  protected readonly nameSort = signal<SortDirection>('ascending');
+  protected readonly shownSecrets = computed(() => {
+    const query = this.query().trim().toLowerCase();
+    const environment = this.environmentFilter() as Environment | 'all';
+    const direction = this.nameSort() === 'descending' ? -1 : 1;
+    return this.secrets
+      .filter((secret) => secret.name.includes(query))
+      .filter((secret) => environment === 'all' || typeof secret.values[environment] === 'string')
+      .sort((a, b) => a.name.localeCompare(b.name) * direction);
+  });
+  protected readonly page = signal(1);
+  protected readonly tab = signal('overview');
+
+  /** Check: has a value, cross: missing, dash: not used there. */
+  protected hasValue(secret: Secret, environment: Environment): boolean | null {
+    const value = secret.values[environment];
+    return value === undefined ? null : value !== null;
+  }
 
   protected readonly certificateOpen = signal(false);
   protected readonly restartOpen = signal(false);
