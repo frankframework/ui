@@ -19,6 +19,19 @@ function selectTrigger(page: Page, id: string) {
   return page.locator(`#${id}[aria-haspopup], #${id} [aria-haspopup]`);
 }
 
+/**
+ * Moves the page down by a fraction of a pixel so the element starts on a whole pixel.
+ * React Aria rounds popover positions and the CDK does not, so on a sub-pixel trigger the open popups
+ * would differ by less than a pixel: invisible, but enough to change anti-aliasing.
+ */
+async function alignToWholePixel(page: Page, selector: string): Promise<void> {
+  await page.evaluate((selector) => {
+    const y = document.querySelector(selector)!.getBoundingClientRect().y;
+    const fraction = y - Math.floor(y);
+    if (fraction > 0) document.querySelector('main')!.style.marginTop = `${1 - fraction}px`;
+  }, selector);
+}
+
 /** Compares two screenshots; attaches both and a diff image to the report when they differ. */
 async function expectIdentical(testInfo: TestInfo, name: string, react: Buffer, angular: Buffer): Promise<void> {
   const a = PNG.sync.read(react);
@@ -40,48 +53,104 @@ async function expectIdentical(testInfo: TestInfo, name: string, react: Buffer, 
   expect(differentPixels, `${name}: different pixels`).toBe(0);
 }
 
-for (const theme of ['light', 'dark']) {
-  test.describe(`${theme} theme`, () => {
-    test('buttons look identical', async ({ browser }, testInfo) => {
-      const shots: Record<string, Buffer> = {};
-      for (const [name, url] of Object.entries(apps)) {
-        const page = await browser.newPage();
-        await open(page, `${url}?theme=${theme}`);
-        shots[name] = await page.locator('#buttons').screenshot({ animations: 'disabled' });
-        await page.close();
-      }
-      await expectIdentical(testInfo, `buttons-${theme}`, shots['react']!, shots['angular']!);
-    });
+const themes = ['light', 'dark'];
+const densities = ['compact', 'comfortable'];
 
-    test('closed selects look identical', async ({ browser }, testInfo) => {
-      const shots: Record<string, Buffer> = {};
-      for (const [name, url] of Object.entries(apps)) {
-        const page = await browser.newPage();
-        await open(page, `${url}?theme=${theme}`);
-        shots[name] = await page.locator('#selects').screenshot({ animations: 'disabled' });
-        await page.close();
-      }
-      await expectIdentical(testInfo, `selects-${theme}`, shots['react']!, shots['angular']!);
-    });
+for (const theme of themes) {
+  for (const density of densities) {
+    const query = `?theme=${theme}&density=${density}`;
+    const label = `${theme}-${density}`;
+    test.describe(`${theme} theme, ${density}`, () => {
+      test('buttons look identical', async ({ browser }, testInfo) => {
+        const shots: Record<string, Buffer> = {};
+        for (const [name, url] of Object.entries(apps)) {
+          const page = await browser.newPage();
+          await open(page, `${url}${query}`);
+          shots[name] = await page.locator('#buttons').screenshot({ animations: 'disabled' });
+          await page.close();
+        }
+        await expectIdentical(testInfo, `buttons-${label}`, shots['react']!, shots['angular']!);
+      });
 
-    test('open select looks identical', async ({ browser }, testInfo) => {
-      const shots: Record<string, Buffer> = {};
-      for (const [name, url] of Object.entries(apps)) {
-        const page = await browser.newPage();
-        await open(page, `${url}?theme=${theme}`);
-        await selectTrigger(page, 'select-filled').click();
-        await page.getByRole('listbox').waitFor();
-        await page.mouse.move(0, 0); // no hover on an option
-        // Trigger + popup together.
-        const trigger = (await page.locator('#select-filled').boundingBox())!;
-        shots[name] = await page.screenshot({
-          animations: 'disabled',
-          clip: { x: trigger.x - 8, y: trigger.y - 8, width: trigger.width + 16, height: 200 },
-        });
-        await page.close();
-      }
-      await expectIdentical(testInfo, `select-open-${theme}`, shots['react']!, shots['angular']!);
+      test('closed selects look identical', async ({ browser }, testInfo) => {
+        const shots: Record<string, Buffer> = {};
+        for (const [name, url] of Object.entries(apps)) {
+          const page = await browser.newPage();
+          await open(page, `${url}${query}`);
+          shots[name] = await page.locator('#selects').screenshot({ animations: 'disabled' });
+          await page.close();
+        }
+        await expectIdentical(testInfo, `selects-${label}`, shots['react']!, shots['angular']!);
+      });
+
+      test('open select looks identical', async ({ browser }, testInfo) => {
+        const shots: Record<string, Buffer> = {};
+        for (const [name, url] of Object.entries(apps)) {
+          const page = await browser.newPage();
+          await open(page, `${url}${query}`);
+          await alignToWholePixel(page, '#select-filled');
+          await selectTrigger(page, 'select-filled').click();
+          await page.getByRole('listbox').waitFor();
+          await page.mouse.move(0, 0); // no hover on an option
+          // Trigger + popup together, with some room for the popup's shadow.
+          const trigger = (await page.locator('#select-filled').boundingBox())!;
+          const popup = (await page.getByRole('listbox').boundingBox())!;
+          shots[name] = await page.screenshot({
+            animations: 'disabled',
+            clip: {
+              x: Math.floor(trigger.x - 8),
+              y: Math.floor(trigger.y - 8),
+              width: Math.ceil(trigger.width + 16),
+              height: Math.ceil(popup.y + popup.height - trigger.y + 32),
+            },
+          });
+          await page.close();
+        }
+        await expectIdentical(testInfo, `select-open-${label}`, shots['react']!, shots['angular']!);
+      });
     });
+  }
+}
+
+/**
+ * Density must really change the sizes. Parity alone can't see this: if density broke in the shared
+ * styles, both frameworks would still look the same.
+ */
+for (const [name, url] of Object.entries(apps)) {
+  test(`${name}: comfortable density makes controls larger`, async ({ page }) => {
+    const heights: Record<string, { button: number; select: number }> = {};
+    for (const density of densities) {
+      await open(page, `${url}?density=${density}`);
+      heights[density] = {
+        button: (await page.locator('#buttons button').nth(1).boundingBox())!.height,
+        select: (await selectTrigger(page, 'select-filled').boundingBox())!.height,
+      };
+    }
+    expect(heights).toEqual({ compact: { button: 32, select: 32 }, comfortable: { button: 44, select: 44 } });
+  });
+
+  test(`${name}: comfortable density uses the heading font and, in light only, the surface tint`, async ({ page }) => {
+    const looks: Record<string, { heading: string; surface: string }> = {};
+    for (const query of ['?density=compact', '?density=comfortable', '?density=comfortable&theme=dark']) {
+      await open(page, `${url}${query}`);
+      looks[query] = await page.evaluate(() => ({
+        // The font that actually rendered: named first in the CSS *and* loaded.
+        heading: (() => {
+          const family = getComputedStyle(document.querySelector('h1')!).fontFamily.split(',')[0]!.replaceAll('"', '');
+          const loaded = [...document.fonts].some(
+            (font) => font.family.replaceAll('"', '') === family && font.status === 'loaded',
+          );
+          return loaded ? family : `${family} (not loaded)`;
+        })(),
+        surface: getComputedStyle(
+          document.querySelector('#select-filled[aria-haspopup], #select-filled [aria-haspopup]')!,
+        ).backgroundColor,
+      }));
+    }
+    expect(looks['?density=compact']).toEqual({ heading: 'Inter', surface: 'rgb(255, 255, 255)' });
+    expect(looks['?density=comfortable']).toEqual({ heading: 'Poppins', surface: 'rgb(255, 253, 245)' });
+    expect(looks['?density=comfortable&theme=dark']!.heading).toBe('Poppins');
+    expect(looks['?density=comfortable&theme=dark']!.surface).not.toBe('rgb(255, 253, 245)');
   });
 }
 

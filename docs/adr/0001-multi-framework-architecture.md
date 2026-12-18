@@ -120,8 +120,10 @@ Problems hit during the spike, and what was done about them:
 - **Apps without Tailwind** can import the precompiled `@frankframework/ui-styles/ui.css` (21 KB, 5 KB
   gzipped). Apps with Tailwind import `tailwind.css` and only get the classes they use.
 - **pnpm workspaces only**, no Nx or Turborepo. Reconsider when builds become slow.
-- **Density** (`data-density` in the tokens) is not used by any component yet. Open question for WUIDS:
-  do we need compact mode, and for which components?
+- **Density** (decided after this ADR): two densities next to light/dark, set with `data-density`:
+  `compact` (default, apps for power users) and `comfortable` (docs and landing pages). All values that
+  differ live in `packages/styles/src/density.css`; components only use theme names such as
+  `h-control-md` and `px-inset-md`.
 
 ## Consequences
 

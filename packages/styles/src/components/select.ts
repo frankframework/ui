@@ -18,7 +18,7 @@ export const select = tv({
   slots: {
     root: 'block',
     trigger: [
-      'flex h-control-md w-full cursor-pointer items-center gap-2 px-3 text-left',
+      'flex h-control-md w-full cursor-pointer items-center gap-2 px-inset-sm text-left',
       'rounded-md border border-strong bg-surface text-body text-primary',
       'focus-visible:outline-2 focus-visible:outline-focus',
     ],
@@ -26,7 +26,7 @@ export const select = tv({
     icon: 'size-icon-md shrink-0 text-secondary',
     popup: 'w-full rounded-lg border border-default bg-surface py-1 shadow-overlay outline-none',
     list: 'outline-none',
-    option: 'flex h-9 cursor-pointer items-center gap-2.5 px-3 text-body text-primary outline-none select-none',
+    option: 'flex h-option cursor-pointer items-center gap-2.5 px-inset-sm text-body text-primary outline-none select-none',
     check: 'ml-auto size-icon-md shrink-0 text-action',
   },
   variants: {
