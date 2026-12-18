@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spike · Lit</title>
+  </head>
+  <body>
+    <main class="flex flex-col gap-8 p-8">
+      <h1 class="h-8 text-title-page">Playground · Lit</h1>
+      <section id="buttons" class="flex w-fit flex-col gap-4 p-1"></section>
+      <form id="form" class="flex items-center gap-3">
+        <input name="q" value="hello" class="h-control-md rounded-md border border-strong px-3" />
+        <ff-button id="submit" type="submit">Submit</ff-button>
+        <output id="result"></output>
+      </form>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
