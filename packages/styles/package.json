@@ -1,0 +1,39 @@
+{
+  "name": "@frankframework/ui-styles",
+  "version": "0.0.0",
+  "description": "Design tokens, Tailwind theme and framework-agnostic component styles shared by the Angular and React packages.",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./tailwind.css": "./src/tailwind.css",
+    "./tokens.css": "./src/tokens.css",
+    "./ui.css": "./dist/ui.css"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "tokens": "node scripts/build-tokens.mjs",
+    "build": "tsc -p tsconfig.json && tailwindcss -i src/standalone.css -o dist/ui.css --minify",
+    "dev": "tsc -p tsconfig.json --watch",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "tailwind-variants": "^4.1.0"
+  },
+  "peerDependencies": {
+    "tailwindcss": "^4.3.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.0"
+  }
+}

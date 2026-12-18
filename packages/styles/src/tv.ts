@@ -1,0 +1,32 @@
+import { createTV } from 'tailwind-variants/config';
+
+/**
+ * The `tv` every recipe uses. It tells the class merger about our own theme names.
+ *
+ * Why: the merger removes conflicting classes (`px-2 px-4` -> `px-4`). It only knows Tailwind's
+ * default names, so it reads `text-body-strong` as a text *colour* and silently drops it next to
+ * `text-on-action`. Every name below must match a variable in tailwind.css; `pnpm test` checks that.
+ */
+export const themeNames = {
+  /** `text-<name>`: typography (--text-*), not colours. */
+  text: [
+    'title-page',
+    'title-section',
+    'title-card',
+    'body',
+    'body-strong',
+    'body-small',
+    'body-small-strong',
+    'label',
+    'mono',
+    'mono-small',
+  ],
+  /** `h-<name>`, `size-<name>`, `p-<name>`, ... (--spacing-*). */
+  spacing: ['control-sm', 'control-md', 'control-lg', 'icon-sm', 'icon-md', 'icon-lg'],
+  /** `shadow-<name>` (--shadow-*), not shadow colours. */
+  shadow: ['overlay', 'hover'],
+};
+
+export const tv = createTV({
+  twMergeConfig: { extend: { theme: themeNames } },
+});

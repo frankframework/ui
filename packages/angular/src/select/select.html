@@ -1,0 +1,61 @@
+<div
+  ngCombobox
+  #combobox="ngCombobox"
+  cdkOverlayOrigin
+  #origin="cdkOverlayOrigin"
+  [disabled]="isDisabled()"
+  [(expanded)]="expanded"
+  [attr.aria-label]="ariaLabel()"
+  [class]="styles().trigger()"
+  (blur)="onTouched()"
+>
+  <span [class]="styles().value()">{{ selectedOption()?.label ?? placeholder() }}</span>
+  <svg lucideChevronDown [class]="styles().icon()" aria-hidden="true"></svg>
+</div>
+
+<ng-template ngComboboxPopup [combobox]="combobox">
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="origin"
+    [cdkConnectedOverlayOpen]="expanded()"
+    [cdkConnectedOverlayPositions]="positions"
+    [cdkConnectedOverlayMatchWidth]="true"
+  >
+    <div [class]="styles().popup()">
+      <div
+        ngComboboxWidget
+        ngListbox
+        #listbox="ngListbox"
+        focusMode="activedescendant"
+        selectionMode="explicit"
+        [activeDescendant]="listbox.activeDescendant()"
+        [value]="value() ? [value()!] : []"
+        (valueChange)="onSelect($event)"
+        [class]="styles().list()"
+      >
+        @for (option of options(); track option.value; let index = $index) {
+          <!-- State comes from this component, not from #ngOption: Angular runs [class] before the option's inputs are set. -->
+          <div
+            ngOption
+            [id]="optionId(index)"
+            [value]="option.value"
+            [label]="option.label"
+            [disabled]="!!option.disabled"
+            [class]="
+              styles().option({
+                active: listbox.activeDescendant() === optionId(index),
+                selected: option.value === value(),
+                disabled: !!option.disabled,
+              })
+            "
+          >
+            {{ option.label }}
+            @if (option.value === value()) {
+              <svg lucideCheck [class]="styles().check()" aria-hidden="true"></svg>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </ng-template>
+</ng-template>

@@ -1,0 +1,13 @@
+{
+  "name": "ui-components",
+  "private": true,
+  "packageManager": "pnpm@10.34.10",
+  "scripts": {
+    "build": "pnpm -r --filter './packages/*' build",
+    "build:styles": "pnpm --filter @frankframework/ui-styles build",
+    "dev:react": "pnpm build:styles && pnpm --filter playground-react dev",
+    "dev:angular": "pnpm build:styles && pnpm --filter playground-angular start",
+    "test": "pnpm build:styles && pnpm --filter @frankframework/ui-styles test",
+    "test:parity": "pnpm build:styles && pnpm --filter parity-tests test"
+  }
+}

@@ -1,0 +1,85 @@
+import { CdkConnectedOverlay, CdkOverlayOrigin, type ConnectedPosition } from '@angular/cdk/overlay';
+import { Combobox, ComboboxPopup, ComboboxWidget } from '@angular/aria/combobox';
+import { Listbox, Option } from '@angular/aria/listbox';
+import { booleanAttribute, Component, computed, forwardRef, input, model, signal } from '@angular/core';
+import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import { LucideCheck, LucideChevronDown } from '@lucide/angular';
+import { select } from '@frankframework/ui-styles';
+
+export interface SelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+/**
+ * Single-value select. Behaviour from Angular Aria, styles from @frankframework/ui-styles.
+ * Works with `[(value)]` and with Angular forms (`formControlName`, `ngModel`).
+ * Spec: design-system/components/select.md
+ *
+ * ```html
+ * <ff-select [options]="ranges" formControlName="range" aria-label="Time range" />
+ * ```
+ */
+@Component({
+  selector: 'ff-select',
+  imports: [Combobox, ComboboxPopup, ComboboxWidget, Listbox, Option, CdkConnectedOverlay, CdkOverlayOrigin, LucideCheck, LucideChevronDown],
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FfSelect), multi: true }],
+  host: { '[class]': 'styles().root()', '[attr.aria-label]': 'null' },
+  templateUrl: './select.html',
+})
+export class FfSelect implements ControlValueAccessor {
+  private static nextId = 0;
+  private readonly id = `ff-select-${FfSelect.nextId++}`;
+
+  readonly options = input.required<SelectOption[]>();
+  readonly placeholder = input('Select an option');
+  readonly disabled = input(false, { transform: booleanAttribute });
+  /** Accessible name, required when there is no visible label. */
+  readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
+  /** Selected value. Two-way bindable: `[(value)]`. */
+  readonly value = model<string | null>(null);
+
+  protected readonly expanded = signal(false);
+  protected readonly positions: ConnectedPosition[] = [
+    { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 4 },
+    { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -4 },
+  ];
+
+  private readonly disabledByForm = signal(false);
+  protected readonly isDisabled = computed(() => this.disabled() || this.disabledByForm());
+  protected readonly selectedOption = computed(() => this.options().find((option) => option.value === this.value()));
+  protected readonly styles = computed(() =>
+    select({ open: this.expanded(), disabled: this.isDisabled(), placeholder: !this.selectedOption() }),
+  );
+
+  /** Unique DOM id per option, used for aria-activedescendant. */
+  protected optionId(index: number): string {
+    return `${this.id}-option-${index}`;
+  }
+
+  /** Called by the listbox when the user picks an option. */
+  protected onSelect(values: string[]): void {
+    const value = values[0] ?? null;
+    this.value.set(value);
+    this.onChange(value);
+    this.expanded.set(false);
+  }
+
+  // ── ControlValueAccessor: connects the select to Angular forms ──
+  private onChange: (value: string | null) => void = () => {};
+  protected onTouched: () => void = () => {};
+
+  writeValue(value: string | null): void {
+    this.value.set(value);
+  }
+  registerOnChange(fn: (value: string | null) => void): void {
+    this.onChange = fn;
+  }
+  registerOnTouched(fn: () => void): void {
+    this.onTouched = fn;
+  }
+  setDisabledState(disabled: boolean): void {
+    this.disabledByForm.set(disabled);
+  }
+}

@@ -1,0 +1,7 @@
+/* Styles adopted into every <ff-button> shadow root. Tokens (CSS variables) inherit through the
+   shadow boundary, but classes do not, so the generated utilities must be inside the shadow root. */
+@import 'tailwindcss/theme.css';
+/* Preflight too: the page's reset (font: inherit on <button>, ...) does not reach into the shadow root. */
+@import 'tailwindcss/preflight.css';
+@import 'tailwindcss/utilities.css';
+@import '@frankframework/ui-styles/tailwind.css';

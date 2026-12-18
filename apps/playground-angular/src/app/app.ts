@@ -1,0 +1,20 @@
+import { Component, signal } from '@angular/core';
+import { FfButton, FfSelect, type ButtonSize, type ButtonVariant, type SelectOption } from '@frankframework/ui-angular';
+
+// Keep this page identical to apps/playground-react: the parity tests compare both.
+@Component({
+  selector: 'app-root',
+  imports: [FfButton, FfSelect],
+  templateUrl: './app.html',
+})
+export class App {
+  protected readonly variants: ButtonVariant[] = ['primary', 'secondary', 'ghost', 'danger', 'danger-outline'];
+  protected readonly sizes: ButtonSize[] = ['sm', 'md', 'lg'];
+  protected readonly ranges: SelectOption[] = [
+    { value: '15m', label: 'Last 15 minutes' },
+    { value: '1h', label: 'Last hour' },
+    { value: '24h', label: 'Last 24 hours' },
+    { value: '7d', label: 'Last 7 days', disabled: true },
+  ];
+  protected readonly range = signal<string | null>('15m');
+}
