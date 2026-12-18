@@ -1,0 +1,17 @@
+<div [class]="styles().labelRow()">
+  <label [attr.for]="controlId" [class]="styles().label()">{{ label() }}</label>
+  @if (required()) {
+    <span [class]="styles().required()" aria-hidden="true">*</span>
+  }
+</div>
+
+<div [class]="styles().control()">
+  <ng-content />
+  @if (invalid()) {
+    <svg lucideCircleExclamationPoint [class]="styles().errorIcon()" aria-hidden="true"></svg>
+  }
+</div>
+
+@if (message()) {
+  <p [id]="messageId" [class]="styles().message()">{{ message() }}</p>
+}

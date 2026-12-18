@@ -22,6 +22,8 @@
   --ff-inset-sm: var(--ff-density-control-padX); /* 12 */
   --ff-inset-md: 16px;
   --ff-inset-lg: 20px;
+  /* Vertical padding inside multi-line controls (textarea). */
+  --ff-inset-y: var(--ff-density-control-padY); /* 8 */
   /* One row in a dropdown or menu. */
   --ff-option-height: 36px;
 
@@ -43,6 +45,7 @@
   --ff-inset-sm: var(--ff-density-control-padX); /* 18 */
   --ff-inset-md: 24px; /* extrapolated */
   --ff-inset-lg: 30px; /* extrapolated */
+  --ff-inset-y: var(--ff-density-control-padY); /* 12 */
   --ff-option-height: 44px; /* extrapolated */
 
   --ff-radius-control: var(--ff-density-radius-control); /* 10 */

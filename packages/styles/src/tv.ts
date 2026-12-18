@@ -29,6 +29,7 @@ export const themeNames = {
     'inset-sm',
     'inset-md',
     'inset-lg',
+    'inset-y',
     'option',
     'icon-sm',
     'icon-md',

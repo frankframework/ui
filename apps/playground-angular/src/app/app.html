@@ -56,4 +56,36 @@
       </div>
     </div>
   </section>
+
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">Text fields</h2>
+      <p class="text-body text-secondary">
+        Text input and textarea inside a form field, with a label, help text and an error message. The field connects
+        the label and messages to the control for screen readers. Disabled styling follows the control, also when an
+        Angular form disables it.
+      </p>
+    </header>
+    <div id="fields" class="grid w-[760px] grid-cols-3 gap-4 p-1">
+      <ff-form-field label="Name" required help="Lowercase letters, numbers and dashes.">
+        <input ff-input placeholder="my-app" />
+      </ff-form-field>
+      <ff-form-field label="Name" required error="Use only lowercase letters, numbers and dashes.">
+        <input ff-input value="My App" />
+      </ff-form-field>
+      <ff-form-field label="Name" help="Set when the app was created.">
+        <!-- Disabled by the form control, not by an attribute. -->
+        <input ff-input [formControl]="createdName" />
+      </ff-form-field>
+      <ff-form-field label="Change note" help="Shown in the deployment history.">
+        <textarea ff-textarea placeholder="Describe the change…"></textarea>
+      </ff-form-field>
+      <ff-form-field label="Change note" error="Write at least 10 characters.">
+        <textarea ff-textarea>abc</textarea>
+      </ff-form-field>
+      <ff-form-field label="Change note" help="Shown in the deployment history.">
+        <textarea ff-textarea disabled>Read-only note</textarea>
+      </ff-form-field>
+    </div>
+  </section>
 </main>

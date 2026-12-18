@@ -31,9 +31,10 @@ export default defineConfig([
         'error',
         { type: ['element', 'attribute'], prefix: ['ff', 'app'], style: 'kebab-case' },
       ],
+      // Same style for directives, so every selector reads alike: input[ff-input].
       '@angular-eslint/directive-selector': [
         'error',
-        { type: ['element', 'attribute'], prefix: ['ff', 'app'], style: 'camelCase' },
+        { type: ['element', 'attribute'], prefix: ['ff', 'app'], style: 'kebab-case' },
       ],
     },
   },

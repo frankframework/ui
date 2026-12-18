@@ -1,5 +1,14 @@
 import { useState } from 'react';
-import { Button, Select, type ButtonSize, type ButtonVariant, type SelectOption } from '@frankframework/ui-react';
+import {
+  Button,
+  FormField,
+  Select,
+  Textarea,
+  TextInput,
+  type ButtonSize,
+  type ButtonVariant,
+  type SelectOption,
+} from '@frankframework/ui-react';
 
 // Keep this page identical to apps/playground-angular: the parity tests compare both.
 const variants: { value: ButtonVariant; label: string }[] = [
@@ -81,6 +90,37 @@ export function App() {
             <span className="text-label text-secondary">Disabled</span>
             <Select id="select-disabled" aria-label="Time range" options={ranges} value="1h" disabled />
           </div>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h2 className="font-heading text-title-section">Text fields</h2>
+          <p className="text-body text-secondary">
+            Text input and textarea inside a form field, with a label, help text and an error message. The field
+            connects the label and messages to the control for screen readers. Disabled styling follows the control,
+            also when an Angular form disables it.
+          </p>
+        </header>
+        <div id="fields" className="grid w-[760px] grid-cols-3 gap-4 p-1">
+          <FormField label="Name" required help="Lowercase letters, numbers and dashes.">
+            <TextInput placeholder="my-app" />
+          </FormField>
+          <FormField label="Name" required error="Use only lowercase letters, numbers and dashes.">
+            <TextInput defaultValue="My App" />
+          </FormField>
+          <FormField label="Name" help="Set when the app was created.">
+            <TextInput defaultValue="frank-app" disabled />
+          </FormField>
+          <FormField label="Change note" help="Shown in the deployment history.">
+            <Textarea placeholder="Describe the change…" />
+          </FormField>
+          <FormField label="Change note" error="Write at least 10 characters.">
+            <Textarea defaultValue="abc" />
+          </FormField>
+          <FormField label="Change note" help="Shown in the deployment history.">
+            <Textarea defaultValue="Read-only note" disabled />
+          </FormField>
         </div>
       </section>
     </main>

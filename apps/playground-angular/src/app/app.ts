@@ -1,10 +1,20 @@
 import { Component, signal } from '@angular/core';
-import { FfButton, FfSelect, type ButtonSize, type ButtonVariant, type SelectOption } from '@frankframework/ui-angular';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import {
+  FfButton,
+  FfFormField,
+  FfSelect,
+  FfTextarea,
+  FfTextInput,
+  type ButtonSize,
+  type ButtonVariant,
+  type SelectOption,
+} from '@frankframework/ui-angular';
 
 // Keep this page identical to apps/playground-react: the parity tests compare both.
 @Component({
   selector: 'app-root',
-  imports: [FfButton, FfSelect],
+  imports: [FfButton, FfFormField, FfSelect, FfTextarea, FfTextInput, ReactiveFormsModule],
   templateUrl: './app.html',
 })
 export class App {
@@ -23,4 +33,5 @@ export class App {
     { value: '7d', label: 'Last 7 days', disabled: true },
   ];
   protected readonly range = signal<string | null>('15m');
+  protected readonly createdName = new FormControl({ value: 'frank-app', disabled: true });
 }

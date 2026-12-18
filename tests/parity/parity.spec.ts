@@ -20,6 +20,16 @@ function selectTrigger(page: Page, id: string) {
 }
 
 /**
+ * Makes the window as tall as the page, so nothing scrolls. On a scrollable page the CDK overlay (fixed) and
+ * React Aria's popover (absolute) are composited differently, which changes the anti-aliasing of a few pixels.
+ */
+async function fitWindowToPage(page: Page): Promise<void> {
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  // Some room to spare: alignToWholePixel may push the page down by up to a pixel.
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: height + 16 });
+}
+
+/**
  * Moves the page down by a fraction of a pixel so the element starts on a whole pixel.
  * React Aria rounds popover positions and the CDK does not, so on a sub-pixel trigger the open popups
  * would differ by less than a pixel: invisible, but enough to change anti-aliasing.
@@ -83,11 +93,35 @@ for (const theme of themes) {
         await expectIdentical(testInfo, `selects-${label}`, shots['react']!, shots['angular']!);
       });
 
+      test('text fields look identical', async ({ browser }, testInfo) => {
+        const shots: Record<string, Buffer> = {};
+        for (const [name, url] of Object.entries(apps)) {
+          const page = await browser.newPage();
+          await open(page, `${url}${query}`);
+          shots[name] = await page.locator('#fields').screenshot({ animations: 'disabled' });
+          await page.close();
+        }
+        await expectIdentical(testInfo, `fields-${label}`, shots['react']!, shots['angular']!);
+      });
+
+      test('focused text input looks identical', async ({ browser }, testInfo) => {
+        const shots: Record<string, Buffer> = {};
+        for (const [name, url] of Object.entries(apps)) {
+          const page = await browser.newPage();
+          await open(page, `${url}${query}`);
+          await page.locator('#fields input').first().focus();
+          shots[name] = await page.locator('#fields').screenshot({ animations: 'disabled', caret: 'hide' });
+          await page.close();
+        }
+        await expectIdentical(testInfo, `fields-focus-${label}`, shots['react']!, shots['angular']!);
+      });
+
       test('open select looks identical', async ({ browser }, testInfo) => {
         const shots: Record<string, Buffer> = {};
         for (const [name, url] of Object.entries(apps)) {
           const page = await browser.newPage();
           await open(page, `${url}${query}`);
+          await fitWindowToPage(page);
           await alignToWholePixel(page, '#select-filled');
           await selectTrigger(page, 'select-filled').click();
           await page.getByRole('listbox').waitFor();
@@ -208,6 +242,45 @@ for (const [name, url] of Object.entries(apps)) {
       await open(page, url);
       await selectTrigger(page, 'select-disabled').click({ force: true });
       await expect(page.getByRole('listbox')).toBeHidden();
+    });
+  });
+}
+
+/** A form field connects its label and message to the control, the same way in both frameworks. */
+for (const [name, url] of Object.entries(apps)) {
+  test.describe(`${name}: form field`, () => {
+    test('clicking the label focuses the control', async ({ page }) => {
+      await open(page, url);
+      await page.locator('#fields label').first().click();
+      await expect(page.locator('#fields input').first()).toBeFocused();
+    });
+
+    test('screen readers get the label, help text, error and required state', async ({ page }) => {
+      await open(page, url);
+      const name = page.locator('#fields input').first();
+      await expect(name).toHaveAccessibleName('Name');
+      await expect(name).toHaveAccessibleDescription('Lowercase letters, numbers and dashes.');
+      await expect(name).toHaveAttribute('aria-required', 'true');
+      await expect(name).not.toHaveAttribute('aria-invalid');
+
+      const invalid = page.locator('#fields input').nth(1);
+      await expect(invalid).toHaveAttribute('aria-invalid', 'true');
+      await expect(invalid).toHaveAccessibleDescription('Use only lowercase letters, numbers and dashes.');
+    });
+
+    test('textareas keep their initial text', async ({ page }) => {
+      await open(page, url);
+      await expect(page.locator('#fields textarea').nth(1)).toHaveValue('abc');
+      await expect(page.locator('#fields textarea').nth(2)).toHaveValue('Read-only note');
+    });
+
+    test('a disabled control mutes its label', async ({ page }) => {
+      await open(page, url);
+      const labels = page.locator('#fields label');
+      const enabled = await labels.first().evaluate((label) => getComputedStyle(label).color);
+      const disabled = await labels.nth(2).evaluate((label) => getComputedStyle(label).color);
+      await expect(page.locator('#fields input').nth(2)).toBeDisabled();
+      expect(disabled).not.toBe(enabled);
     });
   });
 }

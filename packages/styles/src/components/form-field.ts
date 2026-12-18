@@ -1,0 +1,34 @@
+import { tv } from '../tv.js';
+
+/**
+ * Form field: label, required marker, the control, and a help or error message.
+ * Spec: design-system/components/form-field.md
+ *
+ *   const styles = formField({ invalid });
+ *   styles.root()  styles.labelRow()  styles.label()  styles.required()
+ *   styles.control()   wraps the projected input; positions the error icon
+ *   styles.errorIcon() styles.message()
+ *
+ * Disabled needs no variant: when the control inside is disabled (also by an Angular form),
+ * `group-has-[:disabled]` mutes the label and message.
+ */
+export const formField = tv({
+  slots: {
+    root: 'group/field flex flex-col gap-1.5',
+    labelRow: 'flex items-center gap-1',
+    label: 'text-body-strong text-primary group-has-[:disabled]/field:text-muted',
+    required: 'text-body-strong text-error-solid',
+    control: 'relative',
+    // Inside text inputs only: textareas have no error icon in the design.
+    errorIcon: [
+      'pointer-events-none absolute top-1/2 right-inset-sm size-icon-md -translate-y-1/2 text-error-solid',
+      'group-has-[textarea]/field:hidden',
+    ],
+    message: 'text-body-small text-secondary group-has-[:disabled]/field:text-muted',
+  },
+  variants: {
+    invalid: {
+      true: { message: 'text-error' },
+    },
+  },
+});
