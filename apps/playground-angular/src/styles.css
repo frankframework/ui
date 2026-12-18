@@ -1,8 +1,4 @@
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/600.css';
-@import '@fontsource/inter/700.css';
-/* Heading font in comfortable density. */
-@import '@fontsource/poppins/600.css';
-@import '@fontsource/poppins/700.css';
+/* What an app using the library with Tailwind needs: fonts, Tailwind, and the library's theme. */
+@import '@frankframework/ui-styles/fonts.css';
 @import 'tailwindcss';
 @import '@frankframework/ui-styles/tailwind.css';

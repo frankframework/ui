@@ -1,0 +1,21 @@
+/*
+ * Frank!Framework UI: fonts, self-hosted (no requests to Google Fonts).
+ *
+ *   @import "@frankframework/ui-styles/fonts.css';
+ *
+ * Import it once in the app's global stylesheet, next to tailwind.css or ui.css. Your bundler copies the
+ * font files into the build. Only the weights the design uses are loaded, and browsers download a font
+ * file only when text on the page needs it (Poppins only in comfortable density, for example).
+ */
+
+/* Inter: all UI text. Regular, semibold, bold. */
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+
+/* JetBrains Mono: code and values (font-mono). */
+@import '@fontsource/jetbrains-mono/400.css';
+
+/* Poppins: headings in comfortable density (font-heading). */
+@import '@fontsource/poppins/600.css';
+@import '@fontsource/poppins/700.css';
