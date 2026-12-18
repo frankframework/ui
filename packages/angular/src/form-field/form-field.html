@@ -1,0 +1,21 @@
+<div [class]="styles().labelRow()">
+  <!-- Labels are not focusable; the keyboard reaches the control itself. -->
+  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+  <label [id]="labelId" [attr.for]="controlId" [class]="styles().label()" (click)="focusControl($event)">{{
+    label()
+  }}</label>
+  @if (required()) {
+    <span [class]="styles().required()" aria-hidden="true">*</span>
+  }
+</div>
+
+<div [class]="styles().control()">
+  <ng-content />
+  @if (invalid()) {
+    <svg lucideCircleExclamationPoint [class]="styles().errorIcon()" aria-hidden="true"></svg>
+  }
+</div>
+
+@if (message()) {
+  <p [id]="messageId" [class]="styles().message()">{{ message() }}</p>
+}

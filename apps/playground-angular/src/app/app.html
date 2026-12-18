@@ -35,6 +35,28 @@
 
   <section class="flex flex-col gap-4">
     <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">Icon button</h2>
+      <p class="text-body text-secondary">
+        A button with only an icon, for toolbars and table rows. It has no visible text, so it always gets a label for
+        screen readers. Primary is round and meant for one main action, like adding an item.
+      </p>
+    </header>
+    <div id="icon-buttons" class="flex w-fit flex-col gap-4 p-1">
+      @for (variant of iconVariants; track variant.value) {
+        <div class="flex items-center gap-3">
+          <span class="w-28 text-label text-secondary">{{ variant.label }}</span>
+          <button ff-icon-button [variant]="variant.value" size="sm" label="Settings">
+            <svg lucideSettings></svg>
+          </button>
+          <button ff-icon-button [variant]="variant.value" label="Settings"><svg lucideSettings></svg></button>
+          <button ff-icon-button [variant]="variant.value" label="Settings" disabled><svg lucideSettings></svg></button>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
       <h2 class="font-heading text-title-section">Select</h2>
       <p class="text-body text-secondary">
         Picks one value from a short list. Opens with a click, Enter, Space or the arrow keys; disabled options are
@@ -54,6 +76,112 @@
         <span class="text-label text-secondary">Disabled</span>
         <ff-select id="select-disabled" aria-label="Time range" [options]="ranges" value="1h" disabled />
       </div>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">Text fields</h2>
+      <p class="text-body text-secondary">
+        Text input, textarea and select inside a form field, with a label, help text and an error message. The field
+        connects the label and messages to the control for screen readers. Disabled styling follows the control, also
+        when an Angular form disables it.
+      </p>
+    </header>
+    <div id="fields" class="grid w-[760px] grid-cols-3 gap-4 p-1">
+      <ff-form-field label="Name" required help="Lowercase letters, numbers and dashes.">
+        <input ff-input placeholder="my-app" />
+      </ff-form-field>
+      <ff-form-field label="Name" required error="Use only lowercase letters, numbers and dashes.">
+        <input ff-input value="My App" />
+      </ff-form-field>
+      <ff-form-field label="Name" help="Set when the app was created.">
+        <!-- Disabled by the form control, not by an attribute. -->
+        <input ff-input [formControl]="createdName" />
+      </ff-form-field>
+      <ff-form-field label="Change note" help="Shown in the deployment history.">
+        <textarea ff-textarea placeholder="Describe the change…"></textarea>
+      </ff-form-field>
+      <ff-form-field label="Change note" error="Write at least 10 characters.">
+        <textarea ff-textarea>abc</textarea>
+      </ff-form-field>
+      <ff-form-field label="Change note" help="Shown in the deployment history.">
+        <textarea ff-textarea disabled>Read-only note</textarea>
+      </ff-form-field>
+      <ff-form-field label="Environment" help="Where the app runs.">
+        <ff-select [options]="environments" placeholder="Choose an environment" />
+      </ff-form-field>
+      <ff-form-field label="Environment" required error="Choose an environment.">
+        <ff-select [options]="environments" placeholder="Choose an environment" />
+      </ff-form-field>
+      <ff-form-field label="Environment" help="Where the app runs.">
+        <ff-select [options]="environments" value="test" disabled />
+      </ff-form-field>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">Search</h2>
+      <p class="text-body text-secondary">
+        Filters a list as you type. Once there is text, a clear button appears; Escape clears the text too.
+      </p>
+    </header>
+    <div id="search" class="grid w-[760px] grid-cols-3 gap-4 p-1">
+      <ff-search placeholder="Search applications…" />
+      <ff-search placeholder="Search applications…" value="frank" />
+      <ff-search placeholder="Search applications…" disabled />
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">Checkbox, radio and toggle</h2>
+      <p class="text-body text-secondary">
+        Each is a real checkbox or radio inside its label, so the whole label is clickable and keyboard, forms and
+        screen readers work as usual. A toggle applies a setting at once; a checkbox is part of a form that is saved
+        later. Radios in a group move with the arrow keys.
+      </p>
+    </header>
+    <div id="choices" class="grid w-[760px] grid-cols-3 gap-4 p-1">
+      <div class="flex flex-col gap-2">
+        <ff-checkbox>Unchecked</ff-checkbox>
+        <ff-checkbox [checked]="true">Checked</ff-checkbox>
+        <ff-checkbox indeterminate>Indeterminate</ff-checkbox>
+        <ff-checkbox disabled>Disabled</ff-checkbox>
+        <ff-checkbox [checked]="true" disabled>Disabled checked</ff-checkbox>
+      </div>
+      <div class="flex flex-col gap-4">
+        <ff-radio-group aria-label="Environment" [options]="environments" value="test" />
+        <ff-radio-group aria-label="Environment" [options]="environments" value="test" disabled />
+      </div>
+      <div class="flex flex-col gap-2">
+        <ff-toggle [checked]="true">Auto-restart</ff-toggle>
+        <ff-toggle>Notifications</ff-toggle>
+        <ff-toggle disabled>Disabled</ff-toggle>
+        <ff-toggle [checked]="true" disabled>Disabled on</ff-toggle>
+      </div>
+      <ff-radio-group
+        class="col-span-3"
+        aria-label="Environment"
+        orientation="horizontal"
+        [options]="environments"
+        value="acceptance"
+      />
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">Segmented control</h2>
+      <p class="text-body text-secondary">
+        Switches between two or three views or modes. It is a radio group underneath, so the arrow keys move the
+        selection.
+      </p>
+    </header>
+    <div id="segments" class="flex w-fit flex-col items-start gap-4 p-1">
+      <ff-segmented-control aria-label="Configuration" [options]="configModes" value="select" />
+      <ff-segmented-control aria-label="Period" [options]="periods" [(value)]="period" />
     </div>
   </section>
 </main>

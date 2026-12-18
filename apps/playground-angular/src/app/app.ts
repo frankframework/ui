@@ -1,10 +1,42 @@
 import { Component, signal } from '@angular/core';
-import { FfButton, FfSelect, type ButtonSize, type ButtonVariant, type SelectOption } from '@frankframework/ui-angular';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { LucideSettings } from '@lucide/angular';
+import {
+  FfButton,
+  FfCheckbox,
+  FfFormField,
+  FfIconButton,
+  FfRadioGroup,
+  FfSearch,
+  FfSegmentedControl,
+  FfSelect,
+  FfTextarea,
+  FfTextInput,
+  FfToggle,
+  type ButtonSize,
+  type ButtonVariant,
+  type IconButtonVariant,
+  type SelectOption,
+} from '@frankframework/ui-angular';
 
 // Keep this page identical to apps/playground-react: the parity tests compare both.
 @Component({
   selector: 'app-root',
-  imports: [FfButton, FfSelect],
+  imports: [
+    FfButton,
+    FfCheckbox,
+    FfFormField,
+    FfIconButton,
+    FfRadioGroup,
+    FfSearch,
+    FfSegmentedControl,
+    FfSelect,
+    FfTextarea,
+    FfTextInput,
+    FfToggle,
+    LucideSettings,
+    ReactiveFormsModule,
+  ],
   templateUrl: './app.html',
 })
 export class App {
@@ -23,4 +55,26 @@ export class App {
     { value: '7d', label: 'Last 7 days', disabled: true },
   ];
   protected readonly range = signal<string | null>('15m');
+  protected readonly createdName = new FormControl({ value: 'frank-app', disabled: true });
+  protected readonly iconVariants: { value: IconButtonVariant; label: string }[] = [
+    { value: 'ghost', label: 'Ghost' },
+    { value: 'outline', label: 'Outline' },
+    { value: 'danger', label: 'Danger' },
+    { value: 'primary', label: 'Primary' },
+  ];
+  protected readonly environments: SelectOption[] = [
+    { value: 'test', label: 'Test' },
+    { value: 'acceptance', label: 'Acceptance' },
+    { value: 'production', label: 'Production' },
+  ];
+  protected readonly configModes: SelectOption[] = [
+    { value: 'select', label: 'Select configuration' },
+    { value: 'upload', label: 'Upload configuration' },
+  ];
+  protected readonly periods: SelectOption[] = [
+    { value: 'day', label: 'Day' },
+    { value: 'week', label: 'Week' },
+    { value: 'month', label: 'Month' },
+  ];
+  protected readonly period = signal<string | null>('day');
 }

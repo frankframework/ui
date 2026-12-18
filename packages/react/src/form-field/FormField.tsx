@@ -1,0 +1,122 @@
+import { createContext, use, useId, type MouseEvent, type ReactNode } from 'react';
+import { CircleExclamationPoint } from 'lucide-react';
+import { formField } from '@frankframework/ui-styles';
+
+interface FieldContextValue {
+  controlId: string;
+  labelId: string;
+  describedBy: string | undefined;
+  invalid: boolean;
+  required: boolean;
+}
+
+const FieldContext = createContext<FieldContextValue | null>(null);
+
+export interface FormFieldProps {
+  label: string;
+  /** Help text below the control. Replaced by `error` when there is one. */
+  help?: string;
+  /** Error message. When set, the field and its control show the error state. */
+  error?: string | null;
+  /** Shows the required marker and marks the control as required for assistive technology. */
+  required?: boolean;
+  className?: string;
+  /** One control: TextInput, Textarea or Select. */
+  children: ReactNode;
+}
+
+/**
+ * Label, required marker, help or error message around one control.
+ * Spec: design-system/components/form-field.md
+ *
+ * ```tsx
+ * <FormField label="Name" required help="Lowercase letters, numbers and dashes." error={nameError}>
+ *   <TextInput value={name} onChange={(event) => setName(event.target.value)} />
+ * </FormField>
+ * ```
+ *
+ * The control inside gets its id, `aria-describedby`, `aria-invalid` and `aria-required` from this field.
+ * Disabled styling follows the control.
+ */
+export function FormField({ label, help, error, required = false, className, children }: FormFieldProps) {
+  const id = useId();
+  const controlId = `${id}-control`;
+  const messageId = `${id}-message`;
+  const labelId = `${id}-label`;
+  const message = error || help;
+  const invalid = !!error;
+  const styles = formField({ invalid });
+
+  return (
+    <div className={styles.root({ class: className })}>
+      <div className={styles.labelRow()}>
+        <label id={labelId} htmlFor={controlId} className={styles.label()} onClick={focusControl}>
+          {label}
+        </label>
+        {required && (
+          <span className={styles.required()} aria-hidden="true">
+            *
+          </span>
+        )}
+      </div>
+
+      <div className={styles.control()}>
+        <FieldContext value={{ controlId, labelId, describedBy: message ? messageId : undefined, invalid, required }}>
+          {children}
+        </FieldContext>
+        {invalid && <CircleExclamationPoint className={styles.errorIcon()} aria-hidden="true" />}
+      </div>
+
+      {message && (
+        <p id={messageId} className={styles.message()}>
+          {message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A label only focuses inputs and textareas by itself. For other controls (a select's trigger) it focuses
+ * them here, without clicking them: clicking the label should not open a select.
+ */
+function focusControl(event: MouseEvent<HTMLLabelElement>) {
+  const control = event.currentTarget.htmlFor && document.getElementById(event.currentTarget.htmlFor);
+  if (control && !(control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement)) {
+    event.preventDefault();
+    control.focus();
+  }
+}
+
+/** The form field around a control, or null. For controls that wire themselves up, like Select. */
+export function useFormField() {
+  return use(FieldContext);
+}
+
+/**
+ * Props for a control inside a form field. Props set on the control itself are kept: inside a field the
+ * field's id wins (so the label stays connected), descriptions are combined, and the control is invalid
+ * when either says so. Outside a field the props pass through unchanged.
+ */
+export function useFieldControlProps<P extends FieldControlProps>(props: P): P {
+  const field = use(FieldContext);
+  if (!field) return props;
+  return {
+    ...props,
+    id: field.controlId,
+    'aria-describedby': [field.describedBy, props['aria-describedby']].filter(Boolean).join(' ') || undefined,
+    'aria-invalid': field.invalid || isTrue(props['aria-invalid']) || undefined,
+    'aria-required': field.required || props['aria-required'],
+  };
+}
+
+interface FieldControlProps {
+  id?: string;
+  'aria-describedby'?: string;
+  'aria-invalid'?: boolean | 'true' | 'false' | 'grammar' | 'spelling';
+  'aria-required'?: boolean | 'true' | 'false';
+}
+
+function isTrue(value: FieldControlProps['aria-invalid']): boolean {
+  return value === true || value === 'true';
+}

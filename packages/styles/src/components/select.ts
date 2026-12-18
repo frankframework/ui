@@ -37,6 +37,9 @@ export const select = tv({
     placeholder: {
       true: { value: 'text-muted' },
     },
+    invalid: {
+      true: { trigger: 'border-error-solid' },
+    },
     disabled: {
       true: {
         trigger: 'cursor-not-allowed border-default bg-subtle text-muted',
@@ -52,6 +55,8 @@ export const select = tv({
       true: { option: 'text-body-strong' },
     },
   },
+  // While open the indigo border shows where you are, also in the error state.
+  compoundVariants: [{ open: true, invalid: true, class: { trigger: 'border-action' } }],
 });
 
 export type SelectVariants = VariantProps<typeof select>;

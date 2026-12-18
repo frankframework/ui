@@ -80,7 +80,8 @@
   --shadow-hover: var(--ff-shadow-hover);
 
   /* ── Sizes (spacing itself keeps Tailwind's 4px scale) ──
-     h-control-md: control height · px-inset-md: padding inside a control · h-option: menu row.
+     h-control-md: control height · px-inset-md: padding inside a control (py-inset-y vertically)
+     · h-option: menu row.
      These follow density (density.css); icon sizes are fixed. */
   --spacing-control-sm: var(--ff-control-height-sm);
   --spacing-control-md: var(--ff-control-height-md);
@@ -88,7 +89,12 @@
   --spacing-inset-sm: var(--ff-inset-sm);
   --spacing-inset-md: var(--ff-inset-md);
   --spacing-inset-lg: var(--ff-inset-lg);
+  --spacing-inset-y: var(--ff-inset-y);
   --spacing-option: var(--ff-option-height);
+  --spacing-choice: var(--ff-choice-size);
+  --spacing-toggle-w: var(--ff-toggle-width);
+  --spacing-toggle-h: var(--ff-toggle-height);
+  --spacing-toggle-knob: var(--ff-toggle-knob);
   --spacing-icon-sm: var(--ff-size-icon-sm);
   --spacing-icon-md: var(--ff-size-icon-md);
   --spacing-icon-lg: var(--ff-size-icon-lg);
@@ -112,6 +118,8 @@
   --background-color-nav-selected: var(--ff-color-nav-selected-bg);
   --background-color-table-header: var(--ff-color-table-header-bg);
   --background-color-scrim: var(--ff-color-overlay-scrim);
+  /* Toggle track when off. */
+  --background-color-track: var(--ff-color-border-strong);
   --background-color-success: var(--ff-color-status-success-bg);
   --background-color-success-solid: var(--ff-color-status-success-solid);
   --background-color-warning: var(--ff-color-status-warning-bg);
