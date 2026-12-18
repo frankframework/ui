@@ -1,8 +1,26 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { LucideSettings } from '@lucide/angular';
+import { LucideArrowRight, LucideCheck, LucideInbox, LucideSettings, LucideUpload } from '@lucide/angular';
 import {
   FfButton,
+  FfEmptyState,
+  FfFileDropArea,
+  FfFileRow,
+  FfFileTypeTag,
+  FfPageBanner,
+  FfPageBannerGrouped,
+  FfProgressMeter,
+  FfSpinner,
+  FfStatusBadge,
+  FfTag,
+  FfToast,
+  FfToaster,
+  FfToasts,
+  type BannerIssue,
+  type Status,
+  type StatusBadgeSize,
+  type TagTone,
+  type ToastStatus,
   FfCheckbox,
   FfFormField,
   FfIconButton,
@@ -24,6 +42,22 @@ import {
   selector: 'app-root',
   imports: [
     FfButton,
+    FfEmptyState,
+    FfFileDropArea,
+    FfFileRow,
+    FfFileTypeTag,
+    FfPageBanner,
+    FfPageBannerGrouped,
+    FfProgressMeter,
+    FfSpinner,
+    FfStatusBadge,
+    FfTag,
+    FfToast,
+    FfToaster,
+    LucideArrowRight,
+    LucideCheck,
+    LucideInbox,
+    LucideUpload,
     FfCheckbox,
     FfFormField,
     FfIconButton,
@@ -77,4 +111,36 @@ export class App {
     { value: 'month', label: 'Month' },
   ];
   protected readonly period = signal<string | null>('day');
+  protected readonly statuses: Status[] = [
+    'healthy',
+    'needs-attention',
+    'starting-up',
+    'failed',
+    'nothing-deployed',
+    'not-ready',
+    'starting',
+  ];
+  protected readonly badgeSizes: StatusBadgeSize[] = ['sm', 'md'];
+  protected readonly tagTones: TagTone[] = ['neutral', 'success', 'warning', 'error', 'info', 'indigo', 'brand'];
+  protected readonly issues: BannerIssue[] = [
+    {
+      severity: 'error',
+      title: 'Certificate expired',
+      detail: 'The Acceptance certificate for ipaas-dat expired yesterday.',
+    },
+    { severity: 'warning', title: 'Replicas not ready', detail: 'Two of three replicas on Test are not ready.' },
+    { severity: 'warning', title: 'RAM near limit', detail: 'Production uses 88% of its memory.' },
+  ];
+
+  private readonly toasts = inject(FfToasts);
+
+  protected showToast(status: ToastStatus): void {
+    if (status === 'error')
+      this.toasts.show({ status, title: 'Deployment failed', message: 'The image could not be pulled.' });
+    else this.toasts.show({ status, title: 'Configuration applied', message: 'Version 1.1.0 is now running on Test.' });
+  }
+
+  protected received(files: File[]): void {
+    this.toasts.show({ status: 'info', title: `Received ${files.map((file) => file.name).join(', ')}` });
+  }
 }

@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ToastProvider } from '@frankframework/ui-react';
 import { App } from './App';
 import './styles.css';
 
@@ -10,6 +11,8 @@ document.documentElement.dataset['density'] = params.get('density') ?? 'compact'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ToastProvider>
+      <App />
+    </ToastProvider>
   </StrictMode>,
 );

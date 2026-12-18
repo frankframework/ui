@@ -116,7 +116,19 @@ for (const theme of themes) {
         await expectIdentical(testInfo, `fields-focus-${label}`, shots['react']!, shots['angular']!);
       });
 
-      for (const section of ['icon-buttons', 'search', 'choices', 'segments']) {
+      for (const section of [
+        'icon-buttons',
+        'search',
+        'choices',
+        'segments',
+        'button-extras',
+        'status',
+        'banners',
+        'toasts',
+        'meters',
+        'empty',
+        'files',
+      ]) {
         test(`${section} look identical`, async ({ browser }, testInfo) => {
           const shots: Record<string, Buffer> = {};
           for (const [name, url] of Object.entries(apps)) {
@@ -425,6 +437,96 @@ for (const [name, url] of Object.entries(apps)) {
       await page.locator('#fields label', { hasText: 'Environment' }).first().click();
       await expect(page.locator('#fields [aria-haspopup]').first()).toBeFocused();
       await expect(page.getByRole('listbox')).toHaveCount(0);
+    });
+  });
+}
+
+/** Feedback, status and file upload behave the same in both frameworks. */
+for (const [name, url] of Object.entries(apps)) {
+  test.describe(`${name}: feedback and status`, () => {
+    test('a status badge reads as its label; the glyph is decoration', async ({ page }) => {
+      await open(page, url);
+      await expect(page.locator('#status').getByText('Needs attention').first()).toBeVisible();
+      await expect(page.locator('#status [aria-hidden="true"]', { hasText: '▲' }).first()).toBeAttached();
+    });
+
+    test('error and warning banners are alerts, info and success are status', async ({ page }) => {
+      await open(page, url);
+      const banners = page.locator('#banners');
+      await expect(banners.getByRole('alert')).toHaveCount(3);
+      await expect(banners.getByRole('status')).toHaveCount(2);
+      await expect(banners.getByRole('alert').last()).toContainText('Error: Certificate expired');
+    });
+
+    test('toasts appear in the notifications region and close', async ({ page }) => {
+      await open(page, url);
+      const region = page.getByRole('region', { name: 'Notifications' });
+      await page.getByRole('button', { name: 'Show a success toast' }).click();
+      await page.getByRole('button', { name: 'Show an error toast' }).click();
+      await expect(region.getByText('Configuration applied')).toBeVisible();
+      await expect(region.getByRole('alert')).toContainText('Deployment failed');
+      await region.getByRole('alert').getByRole('button', { name: 'Close' }).click();
+      await expect(region.getByRole('alert')).toHaveCount(0);
+    });
+
+    test('a progress meter tells its value and level', async ({ page }) => {
+      await open(page, url);
+      const meter = page.getByRole('meter', { name: 'Processor (CPU)' });
+      await expect(meter).toHaveAttribute('aria-valuenow', '45');
+      await expect(meter).toHaveAttribute('aria-valuetext', '45% of 500m, Comfortable');
+      await expect(page.getByRole('meter', { name: 'Storage' })).toHaveAttribute(
+        'aria-valuetext',
+        '10 of 10 GiB, At limit',
+      );
+    });
+
+    test('a loading button is busy and stays focusable', async ({ page }) => {
+      await open(page, url);
+      const saving = page.locator('#button-extras').getByRole('button', { name: 'Saving' });
+      await expect(saving).toHaveAttribute('aria-busy', 'true');
+      await expect(saving).toHaveAttribute('aria-disabled', 'true');
+      await saving.focus();
+      await expect(saving).toBeFocused();
+    });
+
+    test('a spinner is announced as loading', async ({ page }) => {
+      await open(page, url);
+      await expect(page.locator('#button-extras').getByRole('status').first()).toHaveText('Loading');
+    });
+  });
+
+  test.describe(`${name}: file upload`, () => {
+    test('browsing for a file passes it on', async ({ page }) => {
+      await open(page, url);
+      const chooser = page.waitForEvent('filechooser');
+      await page.locator('#files').getByRole('button', { name: 'browse files' }).first().click();
+      await (await chooser).setFiles({ name: 'server.pem', mimeType: 'text/plain', buffer: Buffer.from('x') });
+      await expect(page.getByRole('region', { name: 'Notifications' })).toContainText('Received server.pem');
+    });
+
+    test('dropping a file highlights the area and passes the file on', async ({ page }) => {
+      await open(page, url);
+      const area = page.locator('#files > *').first();
+      const before = await area.evaluate((element) => getComputedStyle(element).borderColor);
+      const transfer = await page.evaluateHandle(() => {
+        const data = new DataTransfer();
+        data.items.add(new File(['x'], 'app.jar'));
+        return data;
+      });
+      await area.dispatchEvent('dragenter', { dataTransfer: transfer });
+      await expect.poll(() => area.evaluate((element) => getComputedStyle(element).borderColor)).not.toBe(before);
+      await area.dispatchEvent('drop', { dataTransfer: transfer });
+      await expect(page.getByRole('region', { name: 'Notifications' })).toContainText('Received app.jar');
+      await expect.poll(() => area.evaluate((element) => getComputedStyle(element).borderColor)).toBe(before);
+    });
+
+    test('file rows show the type, the check result and the action', async ({ page }) => {
+      await open(page, url);
+      const rows = page.locator('#files').getByText('documenten2archief', { exact: false });
+      await expect(rows).toHaveCount(3);
+      await expect(page.locator('#files')).toContainText('Format valid');
+      await expect(page.locator('#files')).toContainText('Invalid format');
+      await expect(page.locator('#files').getByRole('button', { name: 'Replace' })).toHaveCount(1);
     });
   });
 }

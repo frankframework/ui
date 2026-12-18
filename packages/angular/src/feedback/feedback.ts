@@ -1,0 +1,109 @@
+import { Component, computed, input } from '@angular/core';
+import { LucideLoaderCircle } from '@lucide/angular';
+import {
+  emptyState,
+  meterLevel,
+  meterLevelLabels,
+  progressMeter,
+  spinner,
+  type MeterLevel,
+  type SpinnerSize,
+} from '@frankframework/ui-styles';
+
+let nextId = 0;
+
+/**
+ * How full a resource is: CPU, memory, storage. Spec: design-system/components/progress-meter.md
+ *
+ * ```html
+ * <ff-progress-meter label="Processor (CPU)" [value]="45" valueText="45% of 500m" />
+ * ```
+ */
+@Component({
+  selector: 'ff-progress-meter',
+  host: { '[class]': 'styles().root()' },
+  template: `
+    <div [class]="styles().header()">
+      <span [id]="labelId" [class]="styles().label()">{{ label() }}</span>
+      <span [class]="styles().value()">{{ text() }}</span>
+    </div>
+    <div
+      role="meter"
+      [attr.aria-labelledby]="labelId"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-valuenow]="percent()"
+      [attr.aria-valuetext]="text() + ', ' + levelLabel()"
+      [class]="styles().track()"
+    >
+      <div [class]="styles().fill()" [style.width.%]="percent()"></div>
+    </div>
+    <span [class]="styles().level()">{{ levelLabel() }}</span>
+  `,
+})
+export class FfProgressMeter {
+  /** What is measured, like "Processor (CPU)". */
+  readonly label = input.required<string>();
+  /** How full, in percent (0–100). */
+  readonly value = input.required<number>();
+  /** The value in words, like "45% of 500m". Default: "45%". */
+  readonly valueText = input<string>();
+  /** Default: from the value (70% busy, 85% near limit, 100% at limit). */
+  readonly level = input<MeterLevel>();
+
+  protected readonly labelId = `ff-meter-${nextId++}`;
+  protected readonly percent = computed(() => Math.min(100, Math.max(0, this.value())));
+  protected readonly currentLevel = computed(() => this.level() ?? meterLevel(this.percent()));
+  protected readonly levelLabel = computed(() => meterLevelLabels[this.currentLevel()]);
+  protected readonly text = computed(() => this.valueText() ?? `${Math.round(this.percent())}%`);
+  protected readonly styles = computed(() => progressMeter({ level: this.currentLevel() }));
+}
+
+/**
+ * Shown where content will appear, with what to do next. Spec: design-system/components/empty-state.md
+ * The first projected `<svg>` is the icon; everything else is the actions.
+ *
+ * ```html
+ * <ff-empty-state title="No configuration yet" description="Upload a .jar to Test.">
+ *   <svg lucideInbox></svg>
+ *   <button ff-button><svg lucideUpload></svg> Upload configuration</button>
+ * </ff-empty-state>
+ * ```
+ */
+@Component({
+  selector: 'ff-empty-state',
+  host: { '[class]': 'styles.root()' },
+  template: `
+    <div [class]="styles.icon()" aria-hidden="true"><ng-content select="svg" /></div>
+    <h3 [class]="styles.title()">{{ title() }}</h3>
+    @if (description()) {
+      <p [class]="styles.description()">{{ description() }}</p>
+    }
+    <div [class]="styles.action()"><ng-content /></div>
+  `,
+})
+export class FfEmptyState {
+  readonly title = input.required<string>();
+  readonly description = input<string>();
+
+  protected readonly styles = emptyState();
+}
+
+/** Something is loading. Screen readers hear the label. */
+@Component({
+  selector: 'ff-spinner',
+  imports: [LucideLoaderCircle],
+  host: { role: 'status', class: 'inline-flex' },
+  template: `
+    <svg lucideLoaderCircle [class]="classes()" aria-hidden="true"></svg>
+    <span class="sr-only">{{ label() }}</span>
+  `,
+})
+export class FfSpinner {
+  /** Default: `md`. */
+  readonly size = input<SpinnerSize>('md');
+  /** Read by screen readers. Default: "Loading". */
+  readonly label = input('Loading');
+
+  protected readonly classes = computed(() => spinner({ size: this.size() }));
+}
