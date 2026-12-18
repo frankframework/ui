@@ -1,9 +1,10 @@
-import { createContext, use, useId, type ReactNode } from 'react';
+import { createContext, use, useId, type MouseEvent, type ReactNode } from 'react';
 import { CircleExclamationPoint } from 'lucide-react';
 import { formField } from '@frankframework/ui-styles';
 
 interface FieldContextValue {
   controlId: string;
+  labelId: string;
   describedBy: string | undefined;
   invalid: boolean;
   required: boolean;
@@ -20,7 +21,7 @@ export interface FormFieldProps {
   /** Shows the required marker and marks the control as required for assistive technology. */
   required?: boolean;
   className?: string;
-  /** One control: TextInput, Textarea. */
+  /** One control: TextInput, Textarea or Select. */
   children: ReactNode;
 }
 
@@ -41,6 +42,7 @@ export function FormField({ label, help, error, required = false, className, chi
   const id = useId();
   const controlId = `${id}-control`;
   const messageId = `${id}-message`;
+  const labelId = `${id}-label`;
   const message = error || help;
   const invalid = !!error;
   const styles = formField({ invalid });
@@ -48,7 +50,7 @@ export function FormField({ label, help, error, required = false, className, chi
   return (
     <div className={styles.root({ class: className })}>
       <div className={styles.labelRow()}>
-        <label htmlFor={controlId} className={styles.label()}>
+        <label id={labelId} htmlFor={controlId} className={styles.label()} onClick={focusControl}>
           {label}
         </label>
         {required && (
@@ -59,7 +61,7 @@ export function FormField({ label, help, error, required = false, className, chi
       </div>
 
       <div className={styles.control()}>
-        <FieldContext value={{ controlId, describedBy: message ? messageId : undefined, invalid, required }}>
+        <FieldContext value={{ controlId, labelId, describedBy: message ? messageId : undefined, invalid, required }}>
           {children}
         </FieldContext>
         {invalid && <CircleExclamationPoint className={styles.errorIcon()} aria-hidden="true" />}
@@ -72,6 +74,23 @@ export function FormField({ label, help, error, required = false, className, chi
       )}
     </div>
   );
+}
+
+/**
+ * A label only focuses inputs and textareas by itself. For other controls (a select's trigger) it focuses
+ * them here, without clicking them: clicking the label should not open a select.
+ */
+function focusControl(event: MouseEvent<HTMLLabelElement>) {
+  const control = event.currentTarget.htmlFor && document.getElementById(event.currentTarget.htmlFor);
+  if (control && !(control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement)) {
+    event.preventDefault();
+    control.focus();
+  }
+}
+
+/** The form field around a control, or null. For controls that wire themselves up, like Select. */
+export function useFormField() {
+  return use(FieldContext);
 }
 
 /**

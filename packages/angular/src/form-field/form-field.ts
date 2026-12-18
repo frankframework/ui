@@ -33,13 +33,26 @@ export class FfFormField {
   readonly required = input(false, { transform: booleanAttribute });
 
   private readonly id = `ff-field-${nextId++}`;
-  /** Read by the control inside (ff-input, ff-textarea). */
+  /** Read by the control inside (ff-input, ff-textarea, ff-select). */
   readonly controlId = `${this.id}-control`;
   readonly messageId = `${this.id}-message`;
+  readonly labelId = `${this.id}-label`;
 
   readonly invalid = computed(() => !!this.error());
   protected readonly message = computed(() => this.error() || this.help());
   /** The control's `aria-describedby`: only when there is a message to point at. */
   readonly describedBy = computed(() => (this.message() ? this.messageId : null));
   protected readonly styles = computed(() => formField({ invalid: this.invalid() }));
+
+  /**
+   * A label only focuses inputs and textareas by itself. For other controls (a select's trigger) it focuses
+   * them here, without clicking them: clicking the label should not open a select.
+   */
+  protected focusControl(event: MouseEvent): void {
+    const control = (event.currentTarget as HTMLElement).ownerDocument.getElementById(this.controlId);
+    if (control && !(control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement)) {
+      event.preventDefault();
+      control.focus();
+    }
+  }
 }

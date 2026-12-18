@@ -9,6 +9,7 @@ import {
   type Key,
 } from 'react-aria-components';
 import { select } from '@frankframework/ui-styles';
+import { useFormField } from '../form-field/FormField.js';
 
 export interface SelectOption {
   value: string;
@@ -45,9 +46,15 @@ export function Select({
   className,
   ...aria
 }: SelectProps) {
+  // Inside a FormField: labelled, described and marked invalid by the field.
+  const field = useFormField();
   return (
     <AriaSelect
       {...aria}
+      aria-labelledby={field?.labelId}
+      aria-describedby={field?.describedBy}
+      isInvalid={field?.invalid}
+      isRequired={field?.required}
       className={select().root({ class: className })}
       placeholder={placeholder}
       isDisabled={disabled}
@@ -56,10 +63,10 @@ export function Select({
       onSelectionChange={(key: Key | null) => onChange?.(key === null ? null : String(key))}
     >
       {({ isOpen }) => {
-        const styles = select({ open: isOpen, disabled });
+        const styles = select({ open: isOpen, disabled, invalid: field?.invalid });
         return (
           <>
-            <AriaButton className={styles.trigger()}>
+            <AriaButton id={field?.controlId} className={styles.trigger()}>
               <SelectValue className={({ isPlaceholder }) => styles.value({ placeholder: isPlaceholder })} />
               <ChevronDown className={styles.icon()} aria-hidden />
             </AriaButton>

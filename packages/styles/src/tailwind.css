@@ -91,6 +91,10 @@
   --spacing-inset-lg: var(--ff-inset-lg);
   --spacing-inset-y: var(--ff-inset-y);
   --spacing-option: var(--ff-option-height);
+  --spacing-choice: var(--ff-choice-size);
+  --spacing-toggle-w: var(--ff-toggle-width);
+  --spacing-toggle-h: var(--ff-toggle-height);
+  --spacing-toggle-knob: var(--ff-toggle-knob);
   --spacing-icon-sm: var(--ff-size-icon-sm);
   --spacing-icon-md: var(--ff-size-icon-md);
   --spacing-icon-lg: var(--ff-size-icon-lg);
@@ -114,6 +118,8 @@
   --background-color-nav-selected: var(--ff-color-nav-selected-bg);
   --background-color-table-header: var(--ff-color-table-header-bg);
   --background-color-scrim: var(--ff-color-overlay-scrim);
+  /* Toggle track when off. */
+  --background-color-track: var(--ff-color-border-strong);
   --background-color-success: var(--ff-color-status-success-bg);
   --background-color-success-solid: var(--ff-color-status-success-solid);
   --background-color-warning: var(--ff-color-status-warning-bg);

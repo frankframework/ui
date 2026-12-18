@@ -6,10 +6,15 @@
   [disabled]="isDisabled()"
   [(expanded)]="expanded"
   [attr.aria-label]="ariaLabel()"
+  [attr.id]="field?.controlId"
+  [attr.aria-labelledby]="field ? valueId + ' ' + field.labelId : null"
+  [attr.aria-describedby]="field?.describedBy()"
+  [attr.aria-invalid]="field?.invalid() || null"
+  [attr.aria-required]="field?.required() || null"
   [class]="styles().trigger()"
   (blur)="onTouched()"
 >
-  <span [class]="styles().value()">{{ selectedOption()?.label ?? placeholder() }}</span>
+  <span [id]="valueId" [class]="styles().value()">{{ selectedOption()?.label ?? placeholder() }}</span>
   <svg lucideChevronDown [class]="styles().icon()" aria-hidden="true"></svg>
 </div>
 

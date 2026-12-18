@@ -1,10 +1,11 @@
 import { CdkConnectedOverlay, CdkOverlayOrigin, type ConnectedPosition } from '@angular/cdk/overlay';
 import { Combobox, ComboboxPopup, ComboboxWidget } from '@angular/aria/combobox';
 import { Listbox, Option } from '@angular/aria/listbox';
-import { booleanAttribute, Component, computed, forwardRef, input, model, signal } from '@angular/core';
+import { booleanAttribute, Component, computed, forwardRef, inject, input, model, signal } from '@angular/core';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 import { LucideCheck, LucideChevronDown } from '@lucide/angular';
 import { select } from '@frankframework/ui-styles';
+import { FfFormField } from '../form-field/form-field';
 
 export interface SelectOption {
   value: string;
@@ -41,6 +42,10 @@ export interface SelectOption {
 export class FfSelect implements ControlValueAccessor {
   private static nextId = 0;
   private readonly id = `ff-select-${FfSelect.nextId++}`;
+  /** Inside a form field: labelled, described and marked invalid by the field. */
+  protected readonly field = inject(FfFormField, { optional: true });
+  /** Inside a field the name is the value plus the label ("Test Environment"), like React Aria does. */
+  protected readonly valueId = `${this.id}-value`;
 
   readonly options = input.required<SelectOption[]>();
   readonly placeholder = input('Select an option');
@@ -60,7 +65,12 @@ export class FfSelect implements ControlValueAccessor {
   protected readonly isDisabled = computed(() => this.disabled() || this.disabledByForm());
   protected readonly selectedOption = computed(() => this.options().find((option) => option.value === this.value()));
   protected readonly styles = computed(() =>
-    select({ open: this.expanded(), disabled: this.isDisabled(), placeholder: !this.selectedOption() }),
+    select({
+      open: this.expanded(),
+      disabled: this.isDisabled(),
+      placeholder: !this.selectedOption(),
+      invalid: !!this.field?.invalid(),
+    }),
   );
 
   /** Unique DOM id per option, used for aria-activedescendant. */

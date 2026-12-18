@@ -116,6 +116,54 @@ for (const theme of themes) {
         await expectIdentical(testInfo, `fields-focus-${label}`, shots['react']!, shots['angular']!);
       });
 
+      for (const section of ['icon-buttons', 'search', 'choices', 'segments']) {
+        test(`${section} look identical`, async ({ browser }, testInfo) => {
+          const shots: Record<string, Buffer> = {};
+          for (const [name, url] of Object.entries(apps)) {
+            const page = await browser.newPage();
+            await open(page, `${url}${query}`);
+            shots[name] = await page.locator(`#${section}`).screenshot({ animations: 'disabled' });
+            await page.close();
+          }
+          await expectIdentical(testInfo, `${section}-${label}`, shots['react']!, shots['angular']!);
+        });
+      }
+
+      test('keyboard focus on checkbox, radio, toggle and segment looks identical', async ({ browser }, testInfo) => {
+        const shots: Record<string, Buffer> = {};
+        for (const [name, url] of Object.entries(apps)) {
+          const page = await browser.newPage();
+          await open(page, `${url}${query}`);
+          // Tab from just before, so the browser shows keyboard focus (:focus-visible).
+          for (const control of [
+            '#choices input[type=checkbox]:not([role])',
+            '#choices input[type=radio]:checked',
+            '#choices [role=switch]',
+            '#segments input:checked',
+          ]) {
+            await page
+              .locator(control)
+              .first()
+              .evaluate((input) => input.focus());
+            await page.keyboard.press('Shift+Tab');
+            await page.keyboard.press('Tab');
+            shots[`${name}-${control}`] = await page
+              .locator(control.split(' ')[0]!)
+              .screenshot({ animations: 'disabled' });
+          }
+          await page.close();
+        }
+        for (const control of Object.keys(shots).filter((key) => key.startsWith('react-'))) {
+          const key = control.slice('react-'.length);
+          await expectIdentical(
+            testInfo,
+            `focus-${key.replace(/\W+/g, '-')}-${label}`,
+            shots[control]!,
+            shots[`angular-${key}`]!,
+          );
+        }
+      });
+
       test('open select looks identical', async ({ browser }, testInfo) => {
         const shots: Record<string, Buffer> = {};
         for (const [name, url] of Object.entries(apps)) {
@@ -281,6 +329,102 @@ for (const [name, url] of Object.entries(apps)) {
       const disabled = await labels.nth(2).evaluate((label) => getComputedStyle(label).color);
       await expect(page.locator('#fields input').nth(2)).toBeDisabled();
       expect(disabled).not.toBe(enabled);
+    });
+  });
+}
+
+/** Checkbox, radio, toggle, segmented control, search and icon button behave the same in both frameworks. */
+for (const [name, url] of Object.entries(apps)) {
+  test.describe(`${name}: choice controls`, () => {
+    test('clicking a label toggles its checkbox, Space toggles it back', async ({ page }) => {
+      await open(page, url);
+      const checkbox = page.getByRole('checkbox', { name: 'Unchecked' });
+      await page.getByText('Unchecked', { exact: true }).click();
+      await expect(checkbox).toBeChecked();
+      await page.keyboard.press('Space');
+      await expect(checkbox).not.toBeChecked();
+    });
+
+    test('indeterminate and disabled checkboxes', async ({ page }) => {
+      await open(page, url);
+      await expect(page.getByRole('checkbox', { name: 'Indeterminate' })).toHaveJSProperty('indeterminate', true);
+      await expect(page.getByRole('checkbox', { name: 'Disabled checked' })).toBeDisabled();
+      await expect(page.getByRole('checkbox', { name: 'Disabled checked' })).toBeChecked();
+    });
+
+    test('a toggle is a switch', async ({ page }) => {
+      await open(page, url);
+      const toggle = page.getByRole('switch', { name: 'Notifications' });
+      await expect(toggle).not.toBeChecked();
+      await page.getByText('Notifications', { exact: true }).click();
+      await expect(toggle).toBeChecked();
+    });
+
+    test('arrow keys move the selection in a radio group, skipping disabled radios', async ({ page }) => {
+      await open(page, url);
+      const group = page.getByRole('radiogroup', { name: 'Environment' }).first();
+      await group.getByRole('radio', { name: 'Test' }).focus();
+      await page.keyboard.press('ArrowDown');
+      await expect(group.getByRole('radio', { name: 'Acceptance' })).toBeChecked();
+      await expect(group.getByRole('radio', { name: 'Acceptance' })).toBeFocused();
+      await expect(group.getByRole('radio', { name: 'Test' })).not.toBeChecked();
+
+      const disabled = page.getByRole('radiogroup', { name: 'Environment' }).nth(1);
+      await expect(disabled.getByRole('radio', { name: 'Test' })).toBeDisabled();
+    });
+
+    test('a segmented control is a radio group', async ({ page }) => {
+      await open(page, url);
+      const period = page.getByRole('radiogroup', { name: 'Period' });
+      await expect(period.getByRole('radio', { name: 'Day' })).toBeChecked();
+      await period.getByText('Week').click();
+      await expect(period.getByRole('radio', { name: 'Week' })).toBeChecked();
+      await page.keyboard.press('ArrowRight');
+      await expect(period.getByRole('radio', { name: 'Month' })).toBeChecked();
+    });
+  });
+
+  test.describe(`${name}: search and icon button`, () => {
+    test('typing shows the clear button; it clears and keeps focus', async ({ page }) => {
+      await open(page, url);
+      const search = page.locator('#search input').first();
+      await expect(page.locator('#search').getByRole('button', { name: 'Clear search' })).toHaveCount(1);
+      await search.fill('frank');
+      await expect(page.locator('#search').getByRole('button', { name: 'Clear search' })).toHaveCount(2);
+      await page.locator('#search').getByRole('button', { name: 'Clear search' }).first().click();
+      await expect(search).toHaveValue('');
+      await expect(search).toBeFocused();
+    });
+
+    test('Escape clears the search', async ({ page }) => {
+      await open(page, url);
+      const search = page.locator('#search input').nth(1);
+      await expect(search).toHaveValue('frank');
+      await search.focus();
+      await page.keyboard.press('Escape');
+      await expect(search).toHaveValue('');
+      await expect(search).toHaveAccessibleName('Search');
+    });
+
+    test('icon buttons have a name', async ({ page }) => {
+      await open(page, url);
+      await expect(page.locator('#icon-buttons').getByRole('button', { name: 'Settings' })).toHaveCount(12);
+    });
+  });
+
+  test.describe(`${name}: select in a form field`, () => {
+    test('is named by its label and described by the message', async ({ page }) => {
+      await open(page, url);
+      const trigger = page.locator('#fields [aria-haspopup]').nth(1);
+      await expect(trigger).toHaveAccessibleName('Choose an environment Environment');
+      await expect(trigger).toHaveAccessibleDescription('Choose an environment.');
+    });
+
+    test('clicking the label focuses the select without opening it', async ({ page }) => {
+      await open(page, url);
+      await page.locator('#fields label', { hasText: 'Environment' }).first().click();
+      await expect(page.locator('#fields [aria-haspopup]').first()).toBeFocused();
+      await expect(page.getByRole('listbox')).toHaveCount(0);
     });
   });
 }
