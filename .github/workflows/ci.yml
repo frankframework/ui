@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+# A new push to the same PR cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint, build & test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6 # version comes from "packageManager" in package.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Build packages
+        run: pnpm build
+
+      - name: Typecheck tests
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Build playgrounds
+        run: pnpm build:apps
+
+      - name: Install Playwright browser
+        run: pnpm --filter parity-tests exec playwright install --with-deps chromium
+
+      - name: Parity tests (Angular vs React)
+        run: pnpm test:parity
+
+      - name: Upload parity report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: parity-report
+          path: |
+            tests/parity/playwright-report/
+            tests/parity/test-results/
+          retention-days: 7

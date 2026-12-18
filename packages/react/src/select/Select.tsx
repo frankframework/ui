@@ -63,7 +63,12 @@ export function Select({
               <SelectValue className={({ isPlaceholder }) => styles.value({ placeholder: isPlaceholder })} />
               <ChevronDown className={styles.icon()} aria-hidden />
             </AriaButton>
-            <Popover offset={4} placement="bottom start" className={styles.popup()} style={{ width: 'var(--trigger-width)' }}>
+            <Popover
+              offset={4}
+              placement="bottom start"
+              className={styles.popup()}
+              style={{ width: 'var(--trigger-width)' }}
+            >
               <ListBox items={options} className={styles.list()}>
                 {(option) => (
                   <ListBoxItem

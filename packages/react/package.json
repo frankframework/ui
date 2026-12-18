@@ -2,16 +2,27 @@
   "name": "@frankframework/ui-react",
   "version": "0.0.0",
   "description": "React components of the Frank!Framework UI library.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/frankframework/ui-components.git",
+    "directory": "packages/react"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
   },
   "publishConfig": {
     "exports": {
-      ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json"
   },

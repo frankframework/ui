@@ -2,6 +2,12 @@
   "name": "@frankframework/ui-styles",
   "version": "0.0.0",
   "description": "Design tokens, Tailwind theme and framework-agnostic component styles shared by the Angular and React packages.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/frankframework/ui-components.git",
+    "directory": "packages/styles"
+  },
   "type": "module",
   "sideEffects": [
     "*.css"

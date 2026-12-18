@@ -22,14 +22,14 @@ developer would have to learn, which works against "easy to change a detail".
 
 ## What was built
 
-| Path | What |
-|---|---|
-| `packages/styles` | `@frankframework/ui-styles`: tokens (`--ff-*`), Tailwind theme, recipes, precompiled `ui.css` |
-| `packages/angular` | `@frankframework/ui-angular`: `ff-button`, `ff-select` |
-| `packages/react` | `@frankframework/ui-react`: `Button`, `Select` |
-| `apps/playground-*` | The same page in both frameworks, light and dark (`?theme=dark`) |
-| `tests/parity` | Playwright: screenshots of both playgrounds compared pixel by pixel, and the same keyboard tests run against both |
-| `spikes/lit-button` | Option B: the Button as a Lit web component. Throwaway, delete once this ADR is accepted |
+| Path                | What                                                                                                              |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `packages/styles`   | `@frankframework/ui-styles`: tokens (`--ff-*`), Tailwind theme, recipes, precompiled `ui.css`                     |
+| `packages/angular`  | `@frankframework/ui-angular`: `ff-button`, `ff-select`                                                            |
+| `packages/react`    | `@frankframework/ui-react`: `Button`, `Select`                                                                    |
+| `apps/playground-*` | The same page in both frameworks, light and dark (`?theme=dark`)                                                  |
+| `tests/parity`      | Playwright: screenshots of both playgrounds compared pixel by pixel, and the same keyboard tests run against both |
+| `spikes/lit-button` | Option B: the Button as a Lit web component. Removed after this ADR was accepted; see the git history             |
 
 Button and Select were chosen because together they cover the hard parts: variants, states, an overlay,
 keyboard navigation, and Angular forms.
@@ -88,7 +88,7 @@ Problems hit during the spike, and what was done about them:
 
 - **The class merger silently dropped our classes.** `tailwind-variants` removes conflicting classes, but
   only knows Tailwind's default names: it read `text-body-strong` as a colour and dropped it next to
-  `text-on-action`. Buttons rendered at weight 400 instead of 600 in *both* frameworks, so the parity test
+  `text-on-action`. Buttons rendered at weight 400 instead of 600 in _both_ frameworks, so the parity test
   could not notice. Fix: a configured `tv` that knows our theme names, plus a unit test (`pnpm test`) that
   fails when `tailwind.css` gets a name the merger doesn't know.
 - **Never set the font size on `html`.** Tailwind sizes are in rem. Setting `html { font-size: 13px }` made

@@ -26,7 +26,8 @@ export const select = tv({
     icon: 'size-icon-md shrink-0 text-secondary',
     popup: 'w-full rounded-lg border border-default bg-surface py-1 shadow-overlay outline-none',
     list: 'outline-none',
-    option: 'flex h-option cursor-pointer items-center gap-2.5 px-inset-sm text-body text-primary outline-none select-none',
+    option:
+      'flex h-option cursor-pointer items-center gap-2.5 px-inset-sm text-body text-primary outline-none select-none',
     check: 'ml-auto size-icon-md shrink-0 text-action',
   },
   variants: {

@@ -38,9 +38,9 @@ export function App() {
         <header className="flex flex-col gap-1">
           <h2 className="font-heading text-title-section">Button</h2>
           <p className="text-body text-secondary">
-            Starts an action. The variant shows how important or risky the action is: primary for the main action on
-            a screen, secondary and ghost for the rest, danger and danger outline for destructive actions. Three sizes;
-            md is the default.
+            Starts an action. The variant shows how important or risky the action is: primary for the main action on a
+            screen, secondary and ghost for the rest, danger and danger outline for destructive actions. Three sizes; md
+            is the default.
           </p>
         </header>
         <div id="buttons" className="flex w-fit flex-col gap-4 p-1">

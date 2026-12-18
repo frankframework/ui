@@ -3,11 +3,11 @@
 The Frank component library, for Angular and React. One design, two native implementations, identical
 styling. How and why: [docs/adr/0001-multi-framework-architecture.md](docs/adr/0001-multi-framework-architecture.md).
 
-| Package | Contents |
-|---|---|
-| `packages/styles` (`@frankframework/ui-styles`) | Tokens, Tailwind theme and a style recipe per component, shared by both frameworks |
-| `packages/angular` (`@frankframework/ui-angular`) | Angular components |
-| `packages/react` (`@frankframework/ui-react`) | React components |
+| Package                                           | Contents                                                                           |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `packages/styles` (`@frankframework/ui-styles`)   | Tokens, Tailwind theme and a style recipe per component, shared by both frameworks |
+| `packages/angular` (`@frankframework/ui-angular`) | Angular components                                                                 |
+| `packages/react` (`@frankframework/ui-react`)     | React components                                                                   |
 
 Design reference: [design-system/README.md](design-system/README.md).
 
@@ -28,3 +28,9 @@ In the playgrounds, `?theme=dark` and `?density=comfortable` switch the theme (c
 
 Changing how a component looks: edit its recipe in `packages/styles/src/components/`. Both frameworks pick it up.
 Changing compact or comfortable sizes: edit `packages/styles/src/density.css`.
+
+Adding or changing a component: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licence
+
+[Apache License 2.0](LICENSE)
