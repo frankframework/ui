@@ -203,7 +203,11 @@ for (const theme of themes) {
           await page.locator('#popover-trigger').click();
           shots[`${name}-popover`] = await page.getByRole('dialog').screenshot({ animations: 'disabled' });
           await page.keyboard.press('Escape');
+          // Wait until the popover has closed and given focus back, or Tab may still land inside it (slow CI).
+          await expect(page.getByRole('dialog')).toHaveCount(0);
+          await expect(page.locator('#popover-trigger')).toBeFocused();
           await page.keyboard.press('Tab');
+          await expect(page.locator('#tooltip-trigger')).toBeFocused();
           shots[`${name}-tooltip`] = await page.getByRole('tooltip').screenshot({ animations: 'disabled' });
           await page.close();
         }
