@@ -81,6 +81,23 @@ Work through these in order. Use Button and Select as examples.
 - **Never set a font size on `html`**: Tailwind sizes are in rem and would all shrink.
 - **Readable over clever**: someone should be able to change a colour or a padding without reading the whole file.
 
+## Things that are easy to get wrong
+
+- **Angular: one component per element.** `<button ff-button>` is already a component, so anything else that
+  sits on a button (a menu trigger, a tooltip) must be a directive. A component also replaces the element's
+  content with its template, which is why `input[ff-input]` and `textarea[ff-textarea]` are directives too.
+- **Angular: an element that renders elsewhere takes no room.** `<ff-modal>` renders its dialog in an
+  overlay; give such a host `class: 'hidden'`, or it becomes an empty flex item with a gap around it.
+- **When the libraries differ, pick one behaviour and make both do it**, then add a parity test. The
+  choices so far are in [ADR 0003](docs/adr/0003-interaction-behaviour.md); add new ones there.
+- **Keyboard focus in menus:** style `data-focus-visible`, not `:focus-visible` (see ADR 0003).
+- **Shared data goes in the styles package**, next to the recipes: the statuses, toast durations, meter
+  levels. Then both frameworks read the same values.
+- **Parity screenshots of overlays:** the CDK keeps half pixels, React Aria rounds. Before opening an
+  overlay in a test, call `fitWindowToPage` (no scrolling) and `alignToWholePixel` on the trigger.
+- **Values without a design** (extrapolated): say so in a comment, and add them to the WUIDS list
+  ([#35](https://github.com/frankframework/ui-components/issues/35)) so the design team can confirm them.
+
 ## Commits and pull requests
 
 - Keep commits focused, with a short message that says what changed and why.

@@ -321,5 +321,92 @@
     </div>
   </section>
 
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">Menus, dialogs and hints</h2>
+      <p class="text-body text-secondary">
+        A dropdown menu lists actions; a modal asks for input or confirmation on top of the page; a popover shows
+        details next to its button; a tooltip names an icon button on hover or keyboard focus. Focus moves into each
+        overlay, Escape closes it and focus returns to the button that opened it.
+      </p>
+    </header>
+    <div id="overlays" class="flex w-fit flex-wrap items-center gap-3 p-1">
+      <button id="menu-trigger" ff-button variant="secondary" ff-menu-trigger [menu]="versionActions">
+        Version actions <svg lucideChevronDown></svg>
+      </button>
+      <button
+        id="popover-trigger"
+        ff-button
+        variant="secondary"
+        ff-popover-trigger
+        [popover]="details"
+        popoverLabel="Deployment details"
+      >
+        Details
+      </button>
+      <button id="tooltip-trigger" ff-icon-button variant="outline" label="Settings" ff-tooltip="Open the settings">
+        <svg lucideSettings></svg>
+      </button>
+      <button ff-button variant="secondary" (click)="certificateOpen.set(true)">Add certificate</button>
+      <button ff-button variant="secondary" (click)="restartOpen.set(true)">Restart Test</button>
+      <button ff-button variant="danger-outline" (click)="deleteOpen.set(true)">Delete version</button>
+    </div>
+
+    <ng-template #versionActions>
+      <div ff-menu>
+        <button ff-menu-item (triggered)="chose('Restore to Test')"><svg lucideRotateCcw></svg> Restore to Test</button>
+        <button ff-menu-item (triggered)="chose('Restore to Acceptance')">
+          <svg lucideRotateCcw></svg> Restore to Acceptance
+        </button>
+        <button ff-menu-item disabled><svg lucideRotateCcw></svg> Restore to Production</button>
+        <button ff-menu-item (triggered)="chose('Download configuration')">
+          <svg lucideDownload></svg> Download configuration
+        </button>
+        <div ff-menu-separator></div>
+        <button ff-menu-item destructive (triggered)="chose('Delete version')">
+          <svg lucideTrash></svg> Delete version
+        </button>
+      </div>
+    </ng-template>
+
+    <ng-template #details>
+      <p class="text-body-strong">Version 1.2.0</p>
+      <p class="text-body-small text-secondary">Deployed to Test on 7 Aug 2026 by Frank.</p>
+    </ng-template>
+
+    <ff-modal
+      [(open)]="certificateOpen"
+      title="Add certificate"
+      subtitle="Upload a certificate for one environment. It is used for outgoing connections."
+    >
+      <ff-form-field label="Environment" required>
+        <ff-select [options]="environments" placeholder="Choose an environment" />
+      </ff-form-field>
+      <ff-form-field label="Alias" help="How the certificate is referred to in configurations.">
+        <input ff-input placeholder="partner-api" />
+      </ff-form-field>
+      <ng-container footer>
+        <button ff-button variant="secondary" (click)="certificateOpen.set(false)">Cancel</button>
+        <button ff-button (click)="certificateOpen.set(false)">Add certificate</button>
+      </ng-container>
+    </ff-modal>
+
+    <ff-modal [(open)]="restartOpen" title="Restart Test?" layout="confirm">
+      The app on Test is unavailable for about a minute while it restarts.
+      <ng-container footer>
+        <button ff-button variant="secondary" (click)="restartOpen.set(false)">Cancel</button>
+        <button ff-button (click)="restartOpen.set(false)">Restart</button>
+      </ng-container>
+    </ff-modal>
+
+    <ff-modal [(open)]="deleteOpen" title="Delete version 1.1.0?" layout="confirm" role="alertdialog">
+      This removes the version and its history. It cannot be undone.
+      <ng-container footer>
+        <button ff-button variant="secondary" (click)="deleteOpen.set(false)">Cancel</button>
+        <button ff-button variant="danger" (click)="deleteOpen.set(false)">Delete</button>
+      </ng-container>
+    </ff-modal>
+  </section>
+
   <ff-toaster />
 </main>

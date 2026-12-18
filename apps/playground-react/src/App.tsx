@@ -1,7 +1,13 @@
 import { useState } from 'react';
-import { ArrowRight, Check, Inbox, Settings, Upload } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Download, Inbox, RotateCcw, Settings, Trash, Upload } from 'lucide-react';
 import {
   Button,
+  DropdownMenu,
+  MenuItem,
+  MenuSeparator,
+  Modal,
+  Popover,
+  Tooltip,
   EmptyState,
   FileDropArea,
   FileRow,
@@ -100,6 +106,13 @@ function staticExample() {
 
 export function App() {
   const toast = useToast();
+  const [certificateOpen, setCertificateOpen] = useState(false);
+  const [restartOpen, setRestartOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  function chose(action: string) {
+    toast.show({ status: 'info', title: `Chose: ${action}` });
+  }
 
   function showToast(status: ToastStatus) {
     if (status === 'error')
@@ -485,6 +498,127 @@ export function App() {
             onAction={staticExample}
           />
         </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h2 className="font-heading text-title-section">Menus, dialogs and hints</h2>
+          <p className="text-body text-secondary">
+            A dropdown menu lists actions; a modal asks for input or confirmation on top of the page; a popover shows
+            details next to its button; a tooltip names an icon button on hover or keyboard focus. Focus moves into each
+            overlay, Escape closes it and focus returns to the button that opened it.
+          </p>
+        </header>
+        <div id="overlays" className="flex w-fit flex-wrap items-center gap-3 p-1">
+          <DropdownMenu
+            trigger={
+              <Button id="menu-trigger" variant="secondary">
+                Version actions <ChevronDown />
+              </Button>
+            }
+          >
+            <MenuItem id="restore-test" icon={<RotateCcw />} onAction={() => chose('Restore to Test')}>
+              Restore to Test
+            </MenuItem>
+            <MenuItem id="restore-acceptance" icon={<RotateCcw />} onAction={() => chose('Restore to Acceptance')}>
+              Restore to Acceptance
+            </MenuItem>
+            <MenuItem id="restore-production" icon={<RotateCcw />} disabled>
+              Restore to Production
+            </MenuItem>
+            <MenuItem id="download" icon={<Download />} onAction={() => chose('Download configuration')}>
+              Download configuration
+            </MenuItem>
+            <MenuSeparator />
+            <MenuItem id="delete" icon={<Trash />} destructive onAction={() => chose('Delete version')}>
+              Delete version
+            </MenuItem>
+          </DropdownMenu>
+          <Popover
+            trigger={
+              <Button id="popover-trigger" variant="secondary">
+                Details
+              </Button>
+            }
+            aria-label="Deployment details"
+          >
+            <p className="text-body-strong">Version 1.2.0</p>
+            <p className="text-body-small text-secondary">Deployed to Test on 7 Aug 2026 by Frank.</p>
+          </Popover>
+          <Tooltip content="Open the settings">
+            <IconButton id="tooltip-trigger" variant="outline" label="Settings">
+              <Settings />
+            </IconButton>
+          </Tooltip>
+          <Button variant="secondary" onClick={() => setCertificateOpen(true)}>
+            Add certificate
+          </Button>
+          <Button variant="secondary" onClick={() => setRestartOpen(true)}>
+            Restart Test
+          </Button>
+          <Button variant="danger-outline" onClick={() => setDeleteOpen(true)}>
+            Delete version
+          </Button>
+        </div>
+
+        <Modal
+          open={certificateOpen}
+          onOpenChange={setCertificateOpen}
+          title="Add certificate"
+          subtitle="Upload a certificate for one environment. It is used for outgoing connections."
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setCertificateOpen(false)}>
+                Cancel
+              </Button>
+              <Button onClick={() => setCertificateOpen(false)}>Add certificate</Button>
+            </>
+          }
+        >
+          <FormField label="Environment" required>
+            <Select options={environments} placeholder="Choose an environment" />
+          </FormField>
+          <FormField label="Alias" help="How the certificate is referred to in configurations.">
+            <TextInput placeholder="partner-api" />
+          </FormField>
+        </Modal>
+
+        <Modal
+          open={restartOpen}
+          onOpenChange={setRestartOpen}
+          title="Restart Test?"
+          layout="confirm"
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setRestartOpen(false)}>
+                Cancel
+              </Button>
+              <Button onClick={() => setRestartOpen(false)}>Restart</Button>
+            </>
+          }
+        >
+          The app on Test is unavailable for about a minute while it restarts.
+        </Modal>
+
+        <Modal
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          title="Delete version 1.1.0?"
+          layout="confirm"
+          role="alertdialog"
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setDeleteOpen(false)}>
+                Cancel
+              </Button>
+              <Button variant="danger" onClick={() => setDeleteOpen(false)}>
+                Delete
+              </Button>
+            </>
+          }
+        >
+          This removes the version and its history. It cannot be undone.
+        </Modal>
       </section>
     </main>
   );

@@ -1,8 +1,25 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { LucideArrowRight, LucideCheck, LucideInbox, LucideSettings, LucideUpload } from '@lucide/angular';
+import {
+  LucideArrowRight,
+  LucideCheck,
+  LucideChevronDown,
+  LucideDownload,
+  LucideInbox,
+  LucideRotateCcw,
+  LucideSettings,
+  LucideTrash,
+  LucideUpload,
+} from '@lucide/angular';
 import {
   FfButton,
+  FfMenu,
+  FfMenuItem,
+  FfMenuSeparator,
+  FfMenuTrigger,
+  FfModal,
+  FfPopoverTrigger,
+  FfTooltip,
   FfEmptyState,
   FfFileDropArea,
   FfFileRow,
@@ -42,6 +59,17 @@ import {
   selector: 'app-root',
   imports: [
     FfButton,
+    FfMenu,
+    FfMenuItem,
+    FfMenuSeparator,
+    FfMenuTrigger,
+    FfModal,
+    FfPopoverTrigger,
+    FfTooltip,
+    LucideChevronDown,
+    LucideDownload,
+    LucideRotateCcw,
+    LucideTrash,
     FfEmptyState,
     FfFileDropArea,
     FfFileRow,
@@ -132,7 +160,15 @@ export class App {
     { severity: 'warning', title: 'RAM near limit', detail: 'Production uses 88% of its memory.' },
   ];
 
+  protected readonly certificateOpen = signal(false);
+  protected readonly restartOpen = signal(false);
+  protected readonly deleteOpen = signal(false);
+
   private readonly toasts = inject(FfToasts);
+
+  protected chose(action: string): void {
+    this.toasts.show({ status: 'info', title: `Chose: ${action}` });
+  }
 
   protected showToast(status: ToastStatus): void {
     if (status === 'error')

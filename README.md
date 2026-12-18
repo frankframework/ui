@@ -11,6 +11,56 @@ styling. How and why: [docs/adr/0001-multi-framework-architecture.md](docs/adr/0
 
 Design reference: [design-system/README.md](design-system/README.md).
 
+## Using it in an app
+
+**1. Install** the package for your framework. It brings the shared styles along.
+
+```sh
+npm install @frankframework/ui-angular    # Angular
+npm install @frankframework/ui-react      # React
+```
+
+**2. Styles.** With Tailwind 4 (recommended), in the app's global stylesheet:
+
+```css
+@import '@frankframework/ui-styles/fonts.css'; /* Inter, JetBrains Mono, Poppins */
+@import 'tailwindcss';
+@import '@frankframework/ui-styles/tailwind.css'; /* tokens, theme and the components' classes */
+```
+
+The app can then use the same theme names as the components (`bg-surface`, `text-muted`, `px-inset-md` …).
+Without Tailwind, import `@frankframework/ui-styles/ui.css` (precompiled) and `fonts.css` instead.
+
+**3. Theme and density** on `<html>`. Both have defaults, so this is optional:
+
+```html
+<html data-theme="light" data-density="compact"></html>
+```
+
+`data-theme`: `light` or `dark`. `data-density`: `compact` for apps used all day, `comfortable` for docs and
+landing pages (larger controls, Poppins headings).
+
+**4. Toasts**, if the app shows any: once, at the root.
+
+- Angular: `<ff-toaster />` in the root template; show one with `inject(FfToasts).show({ title: 'Saved' })`.
+- React: wrap the app in `<ToastProvider>`; show one with `useToast().show({ title: 'Saved' })`.
+
+**5. Use components.** Every component has the same name and options in both frameworks: `FfButton` /
+`<button ff-button>` in Angular is `Button` in React. Each file starts with a usage example.
+
+## Components
+
+| Group             | Components                                                                                                      |
+| ----------------- | --------------------------------------------------------------------------------------------------------------- |
+| Actions           | Button (icons, loading), Icon button                                                                            |
+| Form controls     | Form field, Text input, Textarea, Select, Search, Checkbox, Radio group, Toggle, Segmented control              |
+| Files             | File drop area, File row                                                                                        |
+| Feedback & status | Status badge, Tag, File type tag, Page banner, Grouped page banner, Toast, Progress meter, Empty state, Spinner |
+| Menus & dialogs   | Dropdown menu, Modal, Popover, Tooltip                                                                          |
+
+All of them are on the playground page (see below), in every variant and state. How they behave, and why the
+two frameworks behave the same: [ADR 0003](docs/adr/0003-interaction-behaviour.md).
+
 ## Working on it
 
 Requires Node 24 and pnpm 10.

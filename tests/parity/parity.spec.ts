@@ -176,6 +176,46 @@ for (const theme of themes) {
         }
       });
 
+      test('overlays look identical: menu, modal, popover, tooltip', async ({ browser }, testInfo) => {
+        const shots: Record<string, Buffer> = {};
+        for (const [name, url] of Object.entries(apps)) {
+          const page = await browser.newPage();
+          await open(page, `${url}${query}`);
+          await fitWindowToPage(page);
+          // CDK overlays keep half pixels, React Aria rounds: start the triggers on a whole pixel.
+          await alignToWholePixel(page, '#overlays');
+
+          await page.locator('#menu-trigger').click();
+          shots[`${name}-menu`] = await page.getByRole('menu').screenshot({ animations: 'disabled' });
+          await page.keyboard.press('ArrowDown');
+          shots[`${name}-menu-keyboard`] = await page.getByRole('menu').screenshot({ animations: 'disabled' });
+          await page.keyboard.press('Escape');
+
+          await page.getByRole('button', { name: 'Add certificate' }).click();
+          shots[`${name}-modal-form`] = await page.getByRole('dialog').screenshot({ animations: 'disabled' });
+          await page.keyboard.press('Escape');
+          await expect(page.getByRole('dialog')).toHaveCount(0);
+          await page.getByRole('button', { name: 'Restart Test' }).click();
+          shots[`${name}-modal-confirm`] = await page.getByRole('dialog').screenshot({ animations: 'disabled' });
+          await page.keyboard.press('Escape');
+          await expect(page.getByRole('dialog')).toHaveCount(0);
+
+          await page.locator('#popover-trigger').click();
+          shots[`${name}-popover`] = await page.getByRole('dialog').screenshot({ animations: 'disabled' });
+          await page.keyboard.press('Escape');
+          // Wait until the popover has closed and given focus back, or Tab may still land inside it (slow CI).
+          await expect(page.getByRole('dialog')).toHaveCount(0);
+          await expect(page.locator('#popover-trigger')).toBeFocused();
+          await page.keyboard.press('Tab');
+          await expect(page.locator('#tooltip-trigger')).toBeFocused();
+          shots[`${name}-tooltip`] = await page.getByRole('tooltip').screenshot({ animations: 'disabled' });
+          await page.close();
+        }
+        for (const key of ['menu', 'menu-keyboard', 'modal-form', 'modal-confirm', 'popover', 'tooltip']) {
+          await expectIdentical(testInfo, `${key}-${label}`, shots[`react-${key}`]!, shots[`angular-${key}`]!);
+        }
+      });
+
       test('open select looks identical', async ({ browser }, testInfo) => {
         const shots: Record<string, Buffer> = {};
         for (const [name, url] of Object.entries(apps)) {
@@ -527,6 +567,94 @@ for (const [name, url] of Object.entries(apps)) {
       await expect(page.locator('#files')).toContainText('Format valid');
       await expect(page.locator('#files')).toContainText('Invalid format');
       await expect(page.locator('#files').getByRole('button', { name: 'Replace' })).toHaveCount(1);
+    });
+  });
+}
+
+/** Menus, dialogs and hints: the same keyboard and focus behaviour in both frameworks. */
+for (const [name, url] of Object.entries(apps)) {
+  test.describe(`${name}: overlays`, () => {
+    test('menu: Enter opens on the first item, arrows skip disabled items, Enter chooses', async ({ page }) => {
+      await open(page, url);
+      const trigger = page.locator('#menu-trigger');
+      await trigger.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('menuitem', { name: 'Restore to Test' })).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowDown');
+      await expect(page.getByRole('menuitem', { name: 'Download configuration' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('menu')).toHaveCount(0);
+      await expect(trigger).toBeFocused();
+      await expect(page.getByRole('region', { name: 'Notifications' })).toContainText('Chose: Download configuration');
+    });
+
+    test('menu: Escape closes and returns focus; disabled items are marked', async ({ page }) => {
+      await open(page, url);
+      await page.locator('#menu-trigger').click();
+      await expect(page.getByRole('menuitem', { name: 'Restore to Production' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('menu')).toHaveCount(0);
+      await expect(page.locator('#menu-trigger')).toBeFocused();
+    });
+
+    test('modal: named and described, keeps focus inside, Escape closes and returns focus', async ({ page }) => {
+      await open(page, url);
+      const opener = page.getByRole('button', { name: 'Add certificate' });
+      await opener.click();
+      const dialog = page.getByRole('dialog', { name: 'Add certificate' });
+      await expect(dialog).toBeVisible();
+      await expect(dialog).toHaveAccessibleDescription(/Upload a certificate for one environment/);
+      for (let i = 0; i < 8; i++) {
+        await page.keyboard.press('Tab');
+        expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+      }
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(opener).toBeFocused();
+    });
+
+    test('modal: the close button and footer buttons close it; a delete confirmation is an alertdialog', async ({
+      page,
+    }) => {
+      await open(page, url);
+      await page.getByRole('button', { name: 'Restart Test' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await page.locator('#overlays').getByRole('button', { name: 'Delete version' }).click();
+      await expect(page.getByRole('alertdialog', { name: 'Delete version 1.1.0?' })).toBeVisible();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+      await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    });
+
+    test('popover: opens as a named dialog, Escape closes and returns focus', async ({ page }) => {
+      await open(page, url);
+      await page.locator('#popover-trigger').click();
+      await expect(page.getByRole('dialog', { name: 'Deployment details' })).toContainText('Version 1.2.0');
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.locator('#popover-trigger')).toBeFocused();
+    });
+
+    test('tooltip: shows on keyboard focus as a description, not as the name', async ({ page }) => {
+      await open(page, url);
+      await page.locator('#popover-trigger').focus();
+      await page.keyboard.press('Tab');
+      const button = page.locator('#tooltip-trigger');
+      await expect(page.getByRole('tooltip')).toHaveText('Open the settings');
+      await expect(button).toHaveAccessibleName('Settings');
+      await expect(button).toHaveAccessibleDescription('Open the settings');
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('tooltip')).toHaveCount(0);
+    });
+
+    test('tooltip: shows on hover', async ({ page }) => {
+      await open(page, url);
+      await page.locator('#tooltip-trigger').hover();
+      await expect(page.getByRole('tooltip')).toHaveText('Open the settings');
     });
   });
 }
