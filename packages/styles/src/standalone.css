@@ -1,0 +1,6 @@
+/*
+ * Precompiled stylesheet for applications that don't use Tailwind (built to dist/ui.css).
+ * Contains the tokens, the base styles and every class used by the components.
+ */
+@import "tailwindcss";
+@import "./tailwind.css";
