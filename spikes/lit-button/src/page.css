@@ -1,7 +1,0 @@
-/* Light DOM styles for the page itself, same as the playgrounds. */
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/600.css';
-@import '@fontsource/inter/700.css';
-@import 'tailwindcss';
-@import '@frankframework/ui-styles/tailwind.css';
-@source '../index.html';
