@@ -34,6 +34,9 @@ importers:
       '@fontsource/inter':
         specifier: ^5.3.2
         version: 5.3.2
+      '@fontsource/poppins':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@frankframework/ui-angular':
         specifier: workspace:*
         version: link:../../packages/angular
@@ -77,6 +80,9 @@ importers:
       '@fontsource/inter':
         specifier: ^5.3.2
         version: 5.3.2
+      '@fontsource/poppins':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@frankframework/ui-react':
         specifier: workspace:*
         version: link:../../packages/react
@@ -636,6 +642,9 @@ packages:
 
   '@fontsource/inter@5.3.2':
     resolution: {integrity: sha512-I+pXQo1WKffhFiryhbijhnUhoTYAy5WXaAXrRWe7VzMFEKUyQEnSrbNB3IogsYpw1rD0RUNm5SzrV5CCuBMQ7w==}
+
+  '@fontsource/poppins@5.3.1':
+    resolution: {integrity: sha512-sH7ktN6Hs8VatX6SgvQCVDXk3HonZZNMPhjJT3PaY/4qhzDWKDcqydQG/550sqbjiSLrEqHTsr0EnAT+zcgq/A==}
 
   '@harperfast/extended-iterable@1.0.5':
     resolution: {integrity: sha512-4ScXlphaKEa49RpHmqwATq9QI9aUTdWVYDlJkzxhsD7ShJP+pHCYLznMO9n/wREY8jPjRZ59wLJY6HM5yB5Gkw==}
@@ -3476,6 +3485,8 @@ snapshots:
     optional: true
 
   '@fontsource/inter@5.3.2': {}
+
+  '@fontsource/poppins@5.3.1': {}
 
   '@harperfast/extended-iterable@1.0.5':
     optional: true

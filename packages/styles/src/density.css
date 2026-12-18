@@ -31,6 +31,9 @@
   --ff-text-size-body: var(--ff-density-text-body); /* 13 */
   --ff-text-size-small: var(--ff-density-text-small); /* 12 */
   --ff-text-size-heading: var(--ff-density-text-heading); /* 24 */
+
+  /* Font for headings (font-heading). Apps load the font files themselves. */
+  --ff-font-heading: var(--ff-density-font-heading); /* Inter */
 }
 
 [data-density="comfortable"] {
@@ -48,4 +51,15 @@
   --ff-text-size-body: var(--ff-density-text-body); /* 16 */
   --ff-text-size-small: var(--ff-density-text-small); /* 13 */
   --ff-text-size-heading: var(--ff-density-text-heading); /* 32 */
+
+  --ff-font-heading: var(--ff-density-font-heading); /* Poppins */
+
+  /* Warm tint on surfaces (bg-surface: cards, inputs, popups). */
+  --ff-surface-tint: var(--ff-density-surface-tint); /* #FFFDF5 */
+}
+
+/* The tint is a light colour, so it never applies in the dark theme. */
+[data-theme="dark"],
+[data-theme="dark"] [data-density] {
+  --ff-surface-tint: initial;
 }

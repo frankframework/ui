@@ -34,6 +34,8 @@
   /* ── Fonts ───────────────────────────────────────────── */
   --font-sans: var(--ff-font-family-sans);
   --font-mono: var(--ff-font-family-mono);
+  /* Headings: Inter in compact, Poppins in comfortable (density.css). */
+  --font-heading: var(--ff-font-heading);
 
   /* ── Typography: text-<style> sets size, line height and weight ──
      Page title, body and small text grow with density (density.css); the rest is fixed. */
@@ -102,7 +104,8 @@
 
   /* ── Backgrounds: bg-* ───────────────────────────────── */
   --background-color-canvas: var(--ff-color-bg-canvas);
-  --background-color-surface: var(--ff-color-bg-surface);
+  /* Surface gets a warm tint in comfortable + light (density.css). */
+  --background-color-surface: var(--ff-surface-tint, var(--ff-color-bg-surface));
   --background-color-subtle: var(--ff-color-bg-subtle);
   --background-color-hover: var(--ff-color-bg-hover);
   --background-color-action-subtle: var(--ff-color-action-subtle);

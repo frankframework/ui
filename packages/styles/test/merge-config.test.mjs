@@ -17,6 +17,7 @@ test('every theme name in tailwind.css is known to the merger', () => {
   assert.deepEqual(themeNames.text.toSorted(), defined('text').toSorted());
   assert.deepEqual(themeNames.spacing.toSorted(), defined('spacing').toSorted());
   assert.deepEqual(themeNames.shadow.toSorted(), defined('shadow').toSorted());
+  assert.deepEqual(themeNames.font.toSorted(), defined('font').toSorted());
 });
 
 test('typography and colour classes survive merging', () => {

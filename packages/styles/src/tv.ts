@@ -34,6 +34,8 @@ export const themeNames = {
     'icon-md',
     'icon-lg',
   ],
+  /** `font-<name>`: font families (--font-*), not weights. */
+  font: ['sans', 'mono', 'heading'],
   /** `shadow-<name>` (--shadow-*), not shadow colours. */
   shadow: ['overlay', 'hover'],
 };
