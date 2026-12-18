@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist/out-tsc",
+    "experimentalDecorators": true,
+    "verbatimModuleSyntax": false,
+    "paths": {
+      "@frankframework/ui-angular": ["../../packages/angular/src/public-api.ts"]
+    }
+  },
+  "angularCompilerOptions": { "strictTemplates": true, "strictInputAccessModifiers": true },
+  "files": ["src/main.ts"]
+}
