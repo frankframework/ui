@@ -17,9 +17,7 @@
             "browser": "src/main.ts",
             "index": "src/index.html",
             "tsConfig": "tsconfig.json",
-            "styles": [
-              "src/styles.css"
-            ],
+            "styles": ["src/styles.css"],
             "outputPath": "dist"
           },
           "configurations": {
@@ -39,9 +37,7 @@
           "options": {
             "port": 4300,
             "prebundle": {
-              "exclude": [
-                "@frankframework/ui-styles"
-              ]
+              "exclude": ["@frankframework/ui-styles"]
             }
           },
           "configurations": {

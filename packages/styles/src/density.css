@@ -13,7 +13,7 @@
  */
 
 :root,
-[data-density="compact"] {
+[data-density='compact'] {
   /* Control heights: buttons, inputs, selects. */
   --ff-control-height-sm: var(--ff-size-control-sm); /* 28 */
   --ff-control-height-md: var(--ff-density-control-height); /* 32 */
@@ -36,7 +36,7 @@
   --ff-font-heading: var(--ff-density-font-heading); /* Inter */
 }
 
-[data-density="comfortable"] {
+[data-density='comfortable'] {
   --ff-control-height-sm: 36px; /* extrapolated */
   --ff-control-height-md: var(--ff-density-control-height); /* 44 */
   --ff-control-height-lg: 52px; /* extrapolated */
@@ -59,7 +59,7 @@
 }
 
 /* The tint is a light colour, so it never applies in the dark theme. */
-[data-theme="dark"],
-[data-theme="dark"] [data-density] {
+[data-theme='dark'],
+[data-theme='dark'] [data-density] {
   --ff-surface-tint: initial;
 }

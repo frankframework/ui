@@ -23,7 +23,17 @@ export interface SelectOption {
  */
 @Component({
   selector: 'ff-select',
-  imports: [Combobox, ComboboxPopup, ComboboxWidget, Listbox, Option, CdkConnectedOverlay, CdkOverlayOrigin, LucideCheck, LucideChevronDown],
+  imports: [
+    Combobox,
+    ComboboxPopup,
+    ComboboxWidget,
+    Listbox,
+    Option,
+    CdkConnectedOverlay,
+    CdkOverlayOrigin,
+    LucideCheck,
+    LucideChevronDown,
+  ],
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FfSelect), multi: true }],
   host: { '[class]': 'styles().root()', '[attr.aria-label]': 'null' },
   templateUrl: './select.html',
@@ -67,8 +77,12 @@ export class FfSelect implements ControlValueAccessor {
   }
 
   // ── ControlValueAccessor: connects the select to Angular forms ──
-  private onChange: (value: string | null) => void = () => {};
-  protected onTouched: () => void = () => {};
+  private onChange: (value: string | null) => void = () => {
+    /* replaced by registerOnChange */
+  };
+  protected onTouched: () => void = () => {
+    /* replaced by registerOnTouched */
+  };
 
   writeValue(value: string | null): void {
     this.value.set(value);

@@ -18,10 +18,10 @@
  *   bg-success = status success background, text-success = status success text, border-success = status success border.
  */
 
-@import "./tokens.css";
-@import "./density.css";
+@import './tokens.css';
+@import './density.css';
 
-@source "./components";
+@source './components';
 
 @theme inline {
   /* Remove Tailwind defaults that are not part of the design system. */
@@ -163,7 +163,7 @@
     color: var(--ff-color-text-primary);
     background-color: var(--ff-color-bg-canvas);
   }
-  html[data-theme="dark"] {
+  html[data-theme='dark'] {
     color-scheme: dark;
   }
 }

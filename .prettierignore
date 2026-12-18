@@ -1,0 +1,10 @@
+# Generated or exported: never reformat by hand.
+pnpm-lock.yaml
+design-system/
+packages/styles/src/tokens.css
+
+# Build and test output
+**/dist/
+**/.angular/
+**/test-results/
+**/playwright-report/
