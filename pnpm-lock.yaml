@@ -62,12 +62,6 @@ importers:
       '@angular/platform-browser':
         specifier: ^22.3.4
         version: 22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))
-      '@fontsource/inter':
-        specifier: ^5.3.2
-        version: 5.3.2
-      '@fontsource/poppins':
-        specifier: ^5.3.1
-        version: 5.3.1
       '@frankframework/ui-angular':
         specifier: workspace:*
         version: link:../../packages/angular
@@ -108,12 +102,6 @@ importers:
 
   apps/playground-react:
     dependencies:
-      '@fontsource/inter':
-        specifier: ^5.3.2
-        version: 5.3.2
-      '@fontsource/poppins':
-        specifier: ^5.3.1
-        version: 5.3.1
       '@frankframework/ui-react':
         specifier: workspace:*
         version: link:../../packages/react
@@ -225,6 +213,15 @@ importers:
 
   packages/styles:
     dependencies:
+      '@fontsource/inter':
+        specifier: ^5.3.2
+        version: 5.3.2
+      '@fontsource/jetbrains-mono':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/poppins':
+        specifier: ^5.3.1
+        version: 5.3.1
       tailwind-variants:
         specifier: ^4.1.0
         version: 4.1.0
@@ -804,6 +801,9 @@ packages:
 
   '@fontsource/inter@5.3.2':
     resolution: {integrity: sha512-I+pXQo1WKffhFiryhbijhnUhoTYAy5WXaAXrRWe7VzMFEKUyQEnSrbNB3IogsYpw1rD0RUNm5SzrV5CCuBMQ7w==}
+
+  '@fontsource/jetbrains-mono@5.3.1':
+    resolution: {integrity: sha512-3OfoLKmS/+uhTMWUhJRlrzkw/1L0fFQ76nMa6KEa4XooF2vI1h8kFIf2G7LOt9GMiYnXWHBfFKwDjrpjqy/5bQ==}
 
   '@fontsource/poppins@5.3.1':
     resolution: {integrity: sha512-sH7ktN6Hs8VatX6SgvQCVDXk3HonZZNMPhjJT3PaY/4qhzDWKDcqydQG/550sqbjiSLrEqHTsr0EnAT+zcgq/A==}
@@ -4323,6 +4323,8 @@ snapshots:
       levn: 0.4.1
 
   '@fontsource/inter@5.3.2': {}
+
+  '@fontsource/jetbrains-mono@5.3.1': {}
 
   '@fontsource/poppins@5.3.1': {}
 

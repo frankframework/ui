@@ -74,6 +74,8 @@ Work through these in order. Use Button and Select as examples.
 
 ## Rules
 
+- **Icons**: Lucide's own components, sized with `size-icon-sm|md|lg`, decorative ones `aria-hidden`; no wrapper
+  ([ADR 0002](docs/adr/0002-icons-and-fonts.md)). Use the names from `design-system/icons.md`.
 - **Prop names**: `variant` for the visual kind, `size` for `sm` / `md` / `lg`.
 - **No browser globals at import or construction time** (`window`, `document`), so server rendering stays possible.
 - **Never set a font size on `html`**: Tailwind sizes are in rem and would all shrink.

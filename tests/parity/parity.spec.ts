@@ -129,6 +129,24 @@ for (const [name, url] of Object.entries(apps)) {
     expect(heights).toEqual({ compact: { button: 32, select: 32 }, comfortable: { button: 44, select: 44 } });
   });
 
+  test(`${name}: body text and code render in the design fonts`, async ({ page }) => {
+    await open(page, url);
+    const fonts = await page.evaluate(() => {
+      // The font named first in the CSS, but only if the browser actually loaded it.
+      const rendered = (selector: string): string => {
+        const family = getComputedStyle(document.querySelector(selector)!)
+          .fontFamily.split(',')[0]!
+          .replaceAll('"', '');
+        const loaded = [...document.fonts].some(
+          (font) => font.family.replaceAll('"', '') === family && font.status === 'loaded',
+        );
+        return loaded ? family : `${family} (not loaded)`;
+      };
+      return { body: rendered('main p'), code: rendered('main code') };
+    });
+    expect(fonts).toEqual({ body: 'Inter', code: 'JetBrains Mono' });
+  });
+
   test(`${name}: comfortable density uses the heading font and, in light only, the surface tint`, async ({ page }) => {
     const looks: Record<string, { heading: string; surface: string }> = {};
     for (const query of ['?density=compact', '?density=comfortable', '?density=comfortable&theme=dark']) {
