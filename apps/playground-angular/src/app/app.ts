@@ -12,6 +12,14 @@ import {
   LucideUpload,
 } from '@lucide/angular';
 import {
+  environmentOrder,
+  FfEnvChip,
+  FfEnvStripe,
+  FfEnvSummary,
+  FfEnvSwitcher,
+  FfEnvVersion,
+  type EnvChipSize,
+  type Environment as DtapEnvironment,
   FfCard,
   FfCheckMark,
   FfFilterToolbar,
@@ -82,6 +90,11 @@ interface Secret {
 @Component({
   selector: 'app-root',
   imports: [
+    FfEnvChip,
+    FfEnvStripe,
+    FfEnvSummary,
+    FfEnvSwitcher,
+    FfEnvVersion,
     FfCard,
     FfCheckMark,
     FfFilterToolbar,
@@ -231,6 +244,11 @@ export class App {
     const value = secret.values[environment];
     return value === undefined ? null : value !== null;
   }
+
+  protected readonly environmentOrder = environmentOrder;
+  protected readonly copyEnvironments: DtapEnvironment[] = ['test', 'acc', 'prod'];
+  protected readonly envChipSizes: EnvChipSize[] = ['sm', 'md'];
+  protected readonly environment = signal<DtapEnvironment | undefined>('test');
 
   protected readonly certificateOpen = signal(false);
   protected readonly restartOpen = signal(false);

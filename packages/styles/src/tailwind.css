@@ -132,6 +132,18 @@
   --background-color-info: var(--ff-color-status-info-bg);
   --background-color-info-solid: var(--ff-color-status-info-solid);
 
+  /* DTAP (decisions §12): quiet environments, loud Production. bg-env-test, text-env-test, border-env-test,
+     bg-env-test-solid (dot, stripe); Production is a black bar (bg-env-prod-bar, text-env-prod-bar) with a
+     yellow accent (bg-env-prod-accent, border-env-prod-accent). */
+  --background-color-env-dev: var(--ff-color-env-dev-bg);
+  --background-color-env-dev-solid: var(--ff-color-env-dev-solid);
+  --background-color-env-test: var(--ff-color-env-test-bg);
+  --background-color-env-test-solid: var(--ff-color-env-test-solid);
+  --background-color-env-acc: var(--ff-color-env-acc-bg);
+  --background-color-env-acc-solid: var(--ff-color-env-acc-solid);
+  --background-color-env-prod-bar: var(--ff-color-env-prod-bar);
+  --background-color-env-prod-accent: var(--ff-color-env-prod-accent);
+
   /* ── Text: text-* ────────────────────────────────────── */
   --text-color-primary: var(--ff-color-text-primary);
   --text-color-secondary: var(--ff-color-text-secondary);
@@ -149,6 +161,11 @@
   --text-color-info: var(--ff-color-status-info-fg);
   --text-color-info-solid: var(--ff-color-status-info-solid);
 
+  --text-color-env-dev: var(--ff-color-env-dev-fg);
+  --text-color-env-test: var(--ff-color-env-test-fg);
+  --text-color-env-acc: var(--ff-color-env-acc-fg);
+  --text-color-env-prod-bar: var(--ff-color-env-prod-onBar);
+
   /* ── Borders: border-* ───────────────────────────────── */
   --border-color-default: var(--ff-color-border-default);
   --border-color-strong: var(--ff-color-border-strong);
@@ -158,6 +175,10 @@
   --border-color-error: var(--ff-color-status-error-border);
   --border-color-error-solid: var(--ff-color-status-error-solid);
   --border-color-info: var(--ff-color-status-info-border);
+  --border-color-env-dev: var(--ff-color-env-dev-border);
+  --border-color-env-test: var(--ff-color-env-test-border);
+  --border-color-env-acc: var(--ff-color-env-acc-border);
+  --border-color-env-prod-accent: var(--ff-color-env-prod-accent);
 }
 
 /* Base: page colours and font follow the theme. */

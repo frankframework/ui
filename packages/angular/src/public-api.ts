@@ -3,6 +3,7 @@ export * from './button/button';
 export * from './card/card';
 export * from './choice/checkbox';
 export * from './choice/radio-group';
+export * from './environment/environment';
 export * from './feedback/feedback';
 export * from './file-upload/file-upload';
 export * from './filter-toolbar/filter-toolbar';
@@ -24,6 +25,8 @@ export type {
   BannerIssueSeverity,
   BannerTone,
   CheckMarkValue,
+  EnvChipSize,
+  Environment,
   ButtonSize,
   ButtonVariant,
   IconButtonSize,

@@ -3,6 +3,7 @@ export * from './components/button.js';
 export * from './components/card.js';
 export * from './components/choice.js';
 export * from './components/empty-state.js';
+export * from './components/environment.js';
 export * from './components/file-upload.js';
 export * from './components/filter-toolbar.js';
 export * from './components/form-field.js';

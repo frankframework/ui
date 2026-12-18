@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import { ArrowRight, Check, ChevronDown, Download, Inbox, RotateCcw, Settings, Trash, Upload } from 'lucide-react';
 import {
+  environmentOrder,
+  EnvChip,
+  EnvStripe,
+  EnvSummary,
+  EnvSwitcher,
+  EnvVersion,
+  type EnvChipSize,
+  type Environment as DtapEnvironment,
   Card,
   CheckMark,
   FilterToolbar,
@@ -193,6 +201,8 @@ function SecretValues({ secret }: { secret: Secret }) {
   );
 }
 
+const envChipSizes: EnvChipSize[] = ['sm', 'md'];
+
 /** Handler for the static examples: they only show the button. */
 function staticExample() {
   // Nothing to do.
@@ -225,6 +235,7 @@ export function App() {
   const [nameSort, setNameSort] = useState<SortDirection>('ascending');
   const [page, setPage] = useState(1);
   const [tab, setTab] = useState('overview');
+  const [environment, setEnvironment] = useState<DtapEnvironment | undefined>('test');
   const shownSecrets = secrets
     .filter((secret) => secret.name.includes(query.trim().toLowerCase()))
     .filter(
@@ -738,6 +749,50 @@ export function App() {
             <p className="text-body">Logs of the last seven days.</p>
           </TabPanel>
         </Tabs>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h2 className="font-heading text-title-section">Environments</h2>
+          <p className="text-body text-secondary">
+            Quiet environments, loud Production: the label tells them apart, colour is a hint. A chip names the
+            environment, a stripe runs along the top of the app, a switcher changes it, and a summary shows its status
+            and versions.
+          </p>
+        </header>
+        <div id="environments" className="flex flex-col gap-6">
+          {envChipSizes.map((size) => (
+            <div key={size} className="flex flex-wrap items-center gap-3">
+              {environmentOrder.map((env) => (
+                <EnvChip key={env} environment={env} size={size} />
+              ))}
+            </div>
+          ))}
+          <div className="flex flex-col gap-3">
+            {environmentOrder.map((env) => (
+              <EnvStripe key={env} environment={env} />
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <EnvSwitcher value={environment} onChange={setEnvironment} />
+            <EnvSwitcher label="Environment of the copy" environments={['test', 'acc', 'prod']} defaultValue="prod" />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <EnvSummary
+              className="rounded-lg border border-default"
+              href="#environments"
+              environment="test"
+              status="healthy"
+            >
+              <EnvVersion label="Configuration">1.1.0</EnvVersion>
+              <EnvVersion label="Framework">10.3</EnvVersion>
+            </EnvSummary>
+            <EnvSummary className="rounded-lg border border-default" environment="prod" status="needs-attention">
+              <EnvVersion label="Configuration">1.0.4</EnvVersion>
+              <EnvVersion label="Framework">10.2</EnvVersion>
+            </EnvSummary>
+          </div>
+        </div>
       </section>
 
       <section className="flex flex-col gap-4">
