@@ -2,6 +2,12 @@
   "name": "@frankframework/ui-angular",
   "version": "0.0.0",
   "description": "Angular components of the Frank!Framework UI library.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/frankframework/ui-components.git",
+    "directory": "packages/angular"
+  },
   "scripts": {
     "build": "ng-packagr -p ng-package.json -c tsconfig.lib.json"
   },
