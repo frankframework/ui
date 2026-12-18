@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-18
-- **Context:** #17 form controls, #18 feedback & status, #19 overlays, #20 data display
+- **Context:** #17 form controls, #18 feedback & status, #19 overlays, #20 data display, #21 environments
 
 ## Context
 
@@ -67,6 +67,16 @@ This ADR lists those choices, so nobody undoes one by accident.
   focus disabled tabs and cannot be told not to, so the Angular tabs are our own (about 100 lines). They
   render right after a key press, as React does, so a quick Tab lands on the new panel.
 - **Pagination buttons** stay focusable at the first and last page (`aria-disabled`), like the loading button.
+
+### Environments
+
+- **The label tells environments apart, colour is a hint** (design decisions §12). An env chip reads as the full
+  name ("Acceptance"); "ACC" and the dot are hidden from screen readers. The env stripe is decoration only, so
+  the environment must also be named elsewhere on the page.
+- **The env switcher is a radio group**, like the segmented control: native radios, arrow keys move the
+  selection. Its options are named by their visible labels (DEV, TEST, ACC, PROD), so voice control can use them.
+- **The environments are one list** in the styles package (`environments`, `environmentOrder`), re-exported by
+  both frameworks.
 
 ### Feedback
 
