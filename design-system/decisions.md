@@ -88,6 +88,6 @@ Besluiten fase 1 (Foundations):
 - Radius blijft sm 3 · md 5 · lg 8 · pill.
 - Schaduw alléén voor overlays (shadow.overlay) en hover op klikbare kaarten (shadow.hover). Scrim: color.overlay.scrim.
 - Nieuwe UI-rollen: color.nav.selected.bg, color.text.link, color.table.header.bg.
-- Iconen: Lucide v0.468, componenten "Icon / <naam>", gelijk aan lucide-angular / lucide-react.
+- Iconen: Lucide v0.468, componenten "Icon / <naam>", gelijk aan @lucide/angular / lucide-react.
 
 Volgende fasen: 2 basiscomponenten · 3 samengestelde componenten · 4 app-frame · 5 portal-patronen · 6 schermen omzetten + spec voor FE.
