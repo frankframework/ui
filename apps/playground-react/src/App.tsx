@@ -1,7 +1,24 @@
 import { useState } from 'react';
-import { Settings } from 'lucide-react';
+import { ArrowRight, Check, Inbox, Settings, Upload } from 'lucide-react';
 import {
   Button,
+  EmptyState,
+  FileDropArea,
+  FileRow,
+  FileTypeTag,
+  PageBanner,
+  PageBannerGrouped,
+  ProgressMeter,
+  Spinner,
+  StatusBadge,
+  Tag,
+  Toast,
+  useToast,
+  type BannerIssue,
+  type Status,
+  type StatusBadgeSize,
+  type TagTone,
+  type ToastStatus,
   Checkbox,
   FormField,
   IconButton,
@@ -55,7 +72,45 @@ const periods: SelectOption[] = [
   { value: 'month', label: 'Month' },
 ];
 
+const statuses: Status[] = [
+  'healthy',
+  'needs-attention',
+  'starting-up',
+  'failed',
+  'nothing-deployed',
+  'not-ready',
+  'starting',
+];
+const badgeSizes: StatusBadgeSize[] = ['sm', 'md'];
+const tagTones: TagTone[] = ['neutral', 'success', 'warning', 'error', 'info', 'indigo', 'brand'];
+const issues: BannerIssue[] = [
+  {
+    severity: 'error',
+    title: 'Certificate expired',
+    detail: 'The Acceptance certificate for ipaas-dat expired yesterday.',
+  },
+  { severity: 'warning', title: 'Replicas not ready', detail: 'Two of three replicas on Test are not ready.' },
+  { severity: 'warning', title: 'RAM near limit', detail: 'Production uses 88% of its memory.' },
+];
+
+/** Handler for the static examples: they only show the button. */
+function staticExample() {
+  // Nothing to do.
+}
+
 export function App() {
+  const toast = useToast();
+
+  function showToast(status: ToastStatus) {
+    if (status === 'error')
+      toast.show({ status, title: 'Deployment failed', message: 'The image could not be pulled.' });
+    else toast.show({ status, title: 'Configuration applied', message: 'Version 1.1.0 is now running on Test.' });
+  }
+
+  function received(files: File[]) {
+    toast.show({ status: 'info', title: `Received ${files.map((file) => file.name).join(', ')}` });
+  }
+
   const [range, setRange] = useState<string | null>('15m');
   const [period, setPeriod] = useState<string | null>('day');
 
@@ -96,6 +151,22 @@ export function App() {
               </Button>
             </div>
           ))}
+        </div>
+        <div id="button-extras" className="flex w-fit items-center gap-3 p-1">
+          <span className="w-28 text-label text-secondary">Icons, loading</span>
+          <Button variant="secondary">
+            <Upload /> Upload
+          </Button>
+          <Button>
+            Next <ArrowRight />
+          </Button>
+          <Button loading>Saving</Button>
+          <Button variant="secondary" size="sm" loading>
+            Loading
+          </Button>
+          <Spinner size="sm" />
+          <Spinner />
+          <Spinner size="lg" />
         </div>
       </section>
 
@@ -255,6 +326,164 @@ export function App() {
         <div id="segments" className="flex w-fit flex-col items-start gap-4 p-1">
           <SegmentedControl aria-label="Configuration" options={configModes} defaultValue="select" />
           <SegmentedControl aria-label="Period" options={periods} value={period} onChange={setPeriod} />
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h2 className="font-heading text-title-section">Status badge and tags</h2>
+          <p className="text-body text-secondary">
+            A status badge shows the state of an app or environment, always with a glyph and a label, so it does not
+            rely on colour. Tags label a property or a check result; file type tags show what kind of file it is.
+          </p>
+        </header>
+        <div id="status" className="flex w-fit flex-col gap-4 p-1">
+          {badgeSizes.map((size) => (
+            <div key={size} className="flex flex-wrap items-center gap-2">
+              <span className="w-28 text-label text-secondary">Status {size}</span>
+              {statuses.map((status) => (
+                <StatusBadge key={status} status={status} size={size} />
+              ))}
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="w-28 text-label text-secondary">Tags</span>
+            {tagTones.map((tone) => (
+              <Tag key={tone} tone={tone}>
+                {tone}
+              </Tag>
+            ))}
+            <Tag tone="success">
+              <Check aria-hidden /> Format valid
+            </Tag>
+            <FileTypeTag>jar</FileTypeTag>
+            <FileTypeTag>pem</FileTypeTag>
+          </div>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h2 className="font-heading text-title-section">Page banner</h2>
+          <p className="text-body text-secondary">
+            A message about the whole page, below the page header. Errors and warnings are announced to screen readers
+            when they appear. The grouped banner lists several issues, each with its own severity.
+          </p>
+        </header>
+        <div id="banners" className="flex w-[800px] flex-col gap-3 p-1">
+          <PageBanner tone="warning" title="Needs attention">
+            Two replicas are not ready and RAM is near its limit.
+          </PageBanner>
+          <PageBanner tone="error" title="Certificate expired">
+            Renew it before the next deployment.
+          </PageBanner>
+          <PageBanner tone="info" title="Maintenance window">
+            Saturday 02:00–04:00, deployments are paused.
+          </PageBanner>
+          <PageBanner tone="success" title="Configuration applied">
+            Version 1.1.0 is now running on Test.
+          </PageBanner>
+          <PageBannerGrouped title="3 issues need attention" summary="1 error · 2 warnings" issues={issues} />
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h2 className="font-heading text-title-section">Toast</h2>
+          <p className="text-body text-secondary">
+            A short message about something that just happened, in the bottom-right corner. Toasts close by themselves,
+            except errors: those stay until you close them.
+          </p>
+        </header>
+        <div id="toasts" className="flex w-fit flex-col gap-2 p-1">
+          <Toast
+            status="success"
+            title="Configuration applied"
+            message="Version 1.1.0 is now running on Test."
+            onClose={staticExample}
+          />
+          <Toast
+            status="error"
+            title="Deployment failed"
+            message="The image could not be pulled."
+            onClose={staticExample}
+          />
+          <Toast
+            status="warning"
+            title="Certificate expires soon"
+            message="In 12 days, on Acceptance."
+            onClose={staticExample}
+          />
+          <Toast status="info" title="New version available" onClose={staticExample} />
+        </div>
+        <div className="flex gap-3">
+          <Button variant="secondary" onClick={() => showToast('success')}>
+            Show a success toast
+          </Button>
+          <Button variant="secondary" onClick={() => showToast('error')}>
+            Show an error toast
+          </Button>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h2 className="font-heading text-title-section">Progress meter</h2>
+          <p className="text-body text-secondary">
+            How full a resource is. The level follows the value (busy from 70%, near limit from 85%), in colour and in
+            words.
+          </p>
+        </header>
+        <div id="meters" className="grid w-[640px] grid-cols-2 gap-6 p-1">
+          <ProgressMeter label="Processor (CPU)" value={45} valueText="45% of 500m" />
+          <ProgressMeter label="Memory (RAM)" value={72} valueText="72% of 1 GiB" />
+          <ProgressMeter label="Memory (RAM)" value={88} valueText="88% of 1 GiB" />
+          <ProgressMeter label="Storage" value={100} valueText="10 of 10 GiB" />
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h2 className="font-heading text-title-section">Empty state</h2>
+          <p className="text-body text-secondary">Shown where content will appear, with what to do next.</p>
+        </header>
+        <div id="empty" className="w-[480px] rounded-lg border border-default bg-surface">
+          <EmptyState
+            icon={<Inbox />}
+            title="No configuration yet"
+            description="Upload a .jar to Test. From there you promote it to Acceptance and Production."
+          >
+            <Button>
+              <Upload /> Upload configuration
+            </Button>
+          </EmptyState>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h2 className="font-heading text-title-section">File upload</h2>
+          <p className="text-body text-secondary">
+            Drop a file on the area or browse for one; the browse button works with the keyboard. File rows show the
+            chosen or current file with its check result. Try dropping a file: a toast shows what arrived.
+          </p>
+        </header>
+        <div id="files" className="flex w-[480px] flex-col gap-3 p-1">
+          <FileDropArea
+            accept=".pem,.crt,.cer,.p12,.pfx"
+            hint="Supports .pem, .crt, .cer, .p12 and .pfx files"
+            onFiles={received}
+          />
+          <FileDropArea accept=".jar" hint=".jar · max 50 MB" error="File type not supported." onFiles={received} />
+          <FileDropArea size="compact" accept=".jar" hint=".jar · max 50 MB" onFiles={received} />
+          <FileRow name="documenten2archief-1.2.0.jar" meta="24.3 MB" state="valid" onAction={staticExample} />
+          <FileRow name="documenten2archief-1.2.0.zip" meta="24.3 MB" state="invalid" onAction={staticExample} />
+          <FileRow
+            name="documenten2archief-1.1.0.jar"
+            meta="Uploaded 7 Aug 2026"
+            state="current"
+            onAction={staticExample}
+          />
         </div>
       </section>
     </main>

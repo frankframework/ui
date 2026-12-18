@@ -1,5 +1,6 @@
-import { Component, computed, input } from '@angular/core';
-import { button, type ButtonSize, type ButtonVariant } from '@frankframework/ui-styles';
+import { booleanAttribute, Component, computed, ElementRef, inject, input } from '@angular/core';
+import { LucideLoaderCircle } from '@lucide/angular';
+import { button, spinner, type ButtonSize, type ButtonVariant } from '@frankframework/ui-styles';
 
 /**
  * A native `<button>` (or `<a>`) with the design-system styles.
@@ -7,14 +8,24 @@ import { button, type ButtonSize, type ButtonVariant } from '@frankframework/ui-
  *
  * ```html
  * <button ff-button variant="secondary" size="sm" (click)="save()">Save</button>
+ * <button ff-button variant="secondary"><svg lucideUpload></svg> Upload</button>
+ * <button ff-button [loading]="saving()">Save</button>
  * ```
  */
 @Component({
   selector: 'button[ff-button], a[ff-button]',
-  template: '<ng-content />',
+  imports: [LucideLoaderCircle],
+  template: `
+    @if (loading()) {
+      <svg lucideLoaderCircle [class]="spinnerClasses" aria-hidden="true"></svg>
+    }
+    <ng-content />
+  `,
   host: {
     '[class]': 'classes()',
     '[attr.type]': 'type()',
+    '[attr.aria-disabled]': 'loading() || null',
+    '[attr.aria-busy]': 'loading() || null',
   },
 })
 export class FfButton {
@@ -24,6 +35,25 @@ export class FfButton {
   readonly size = input<ButtonSize>('md');
   /** Native button type. Default `button`, so it doesn't submit forms by accident. */
   readonly type = input<'button' | 'submit' | 'reset'>('button');
+  /** Shows a spinner and ignores clicks, without greying out. */
+  readonly loading = input(false, { transform: booleanAttribute });
 
-  protected readonly classes = computed(() => button({ variant: this.variant(), size: this.size() }));
+  protected readonly spinnerClasses = spinner();
+
+  constructor() {
+    // While loading, clicks (also Enter and Space) stop here: a capture listener runs before the element's
+    // own (click) handlers, and preventDefault stops a submit button from submitting.
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.addEventListener(
+      'click',
+      (event) => {
+        if (!this.loading()) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      },
+      { capture: true },
+    );
+  }
+  protected readonly classes = computed(() =>
+    button({ variant: this.variant(), size: this.size(), loading: this.loading() }),
+  );
 }

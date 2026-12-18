@@ -31,6 +31,16 @@
         </div>
       }
     </div>
+    <div id="button-extras" class="flex w-fit items-center gap-3 p-1">
+      <span class="w-28 text-label text-secondary">Icons, loading</span>
+      <button ff-button variant="secondary"><svg lucideUpload></svg> Upload</button>
+      <button ff-button>Next <svg lucideArrowRight></svg></button>
+      <button ff-button loading>Saving</button>
+      <button ff-button variant="secondary" size="sm" loading>Loading</button>
+      <ff-spinner size="sm" />
+      <ff-spinner />
+      <ff-spinner size="lg" />
+    </div>
   </section>
 
   <section class="flex flex-col gap-4">
@@ -184,4 +194,132 @@
       <ff-segmented-control aria-label="Period" [options]="periods" [(value)]="period" />
     </div>
   </section>
+
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">Status badge and tags</h2>
+      <p class="text-body text-secondary">
+        A status badge shows the state of an app or environment, always with a glyph and a label, so it does not rely on
+        colour. Tags label a property or a check result; file type tags show what kind of file it is.
+      </p>
+    </header>
+    <div id="status" class="flex w-fit flex-col gap-4 p-1">
+      @for (size of badgeSizes; track size) {
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="w-28 text-label text-secondary">Status {{ size }}</span>
+          @for (status of statuses; track status) {
+            <ff-status-badge [status]="status" [size]="size" />
+          }
+        </div>
+      }
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="w-28 text-label text-secondary">Tags</span>
+        @for (tone of tagTones; track tone) {
+          <ff-tag [tone]="tone">{{ tone }}</ff-tag>
+        }
+        <ff-tag tone="success"><svg lucideCheck aria-hidden="true"></svg> Format valid</ff-tag>
+        <ff-file-type-tag>jar</ff-file-type-tag>
+        <ff-file-type-tag>pem</ff-file-type-tag>
+      </div>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">Page banner</h2>
+      <p class="text-body text-secondary">
+        A message about the whole page, below the page header. Errors and warnings are announced to screen readers when
+        they appear. The grouped banner lists several issues, each with its own severity.
+      </p>
+    </header>
+    <div id="banners" class="flex w-[800px] flex-col gap-3 p-1">
+      <ff-page-banner tone="warning" title="Needs attention">
+        Two replicas are not ready and RAM is near its limit.
+      </ff-page-banner>
+      <ff-page-banner tone="error" title="Certificate expired">Renew it before the next deployment.</ff-page-banner>
+      <ff-page-banner tone="info" title="Maintenance window"
+        >Saturday 02:00–04:00, deployments are paused.</ff-page-banner
+      >
+      <ff-page-banner tone="success" title="Configuration applied"
+        >Version 1.1.0 is now running on Test.</ff-page-banner
+      >
+      <ff-page-banner-grouped title="3 issues need attention" summary="1 error · 2 warnings" [issues]="issues" />
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">Toast</h2>
+      <p class="text-body text-secondary">
+        A short message about something that just happened, in the bottom-right corner. Toasts close by themselves,
+        except errors: those stay until you close them.
+      </p>
+    </header>
+    <div id="toasts" class="flex w-fit flex-col gap-2 p-1">
+      <ff-toast status="success" title="Configuration applied" message="Version 1.1.0 is now running on Test." />
+      <ff-toast status="error" title="Deployment failed" message="The image could not be pulled." />
+      <ff-toast status="warning" title="Certificate expires soon" message="In 12 days, on Acceptance." />
+      <ff-toast status="info" title="New version available" />
+    </div>
+    <div class="flex gap-3">
+      <button ff-button variant="secondary" (click)="showToast('success')">Show a success toast</button>
+      <button ff-button variant="secondary" (click)="showToast('error')">Show an error toast</button>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">Progress meter</h2>
+      <p class="text-body text-secondary">
+        How full a resource is. The level follows the value (busy from 70%, near limit from 85%), in colour and in
+        words.
+      </p>
+    </header>
+    <div id="meters" class="grid w-[640px] grid-cols-2 gap-6 p-1">
+      <ff-progress-meter label="Processor (CPU)" [value]="45" valueText="45% of 500m" />
+      <ff-progress-meter label="Memory (RAM)" [value]="72" valueText="72% of 1 GiB" />
+      <ff-progress-meter label="Memory (RAM)" [value]="88" valueText="88% of 1 GiB" />
+      <ff-progress-meter label="Storage" [value]="100" valueText="10 of 10 GiB" />
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">Empty state</h2>
+      <p class="text-body text-secondary">Shown where content will appear, with what to do next.</p>
+    </header>
+    <div id="empty" class="w-[480px] rounded-lg border border-default bg-surface">
+      <ff-empty-state
+        title="No configuration yet"
+        description="Upload a .jar to Test. From there you promote it to Acceptance and Production."
+      >
+        <svg lucideInbox></svg>
+        <button ff-button><svg lucideUpload></svg> Upload configuration</button>
+      </ff-empty-state>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">File upload</h2>
+      <p class="text-body text-secondary">
+        Drop a file on the area or browse for one; the browse button works with the keyboard. File rows show the chosen
+        or current file with its check result. Try dropping a file: a toast shows what arrived.
+      </p>
+    </header>
+    <div id="files" class="flex w-[480px] flex-col gap-3 p-1">
+      <ff-file-drop-area
+        accept=".pem,.crt,.cer,.p12,.pfx"
+        hint="Supports .pem, .crt, .cer, .p12 and .pfx files"
+        (files)="received($event)"
+      />
+      <ff-file-drop-area accept=".jar" hint=".jar · max 50 MB" error="File type not supported." />
+      <ff-file-drop-area size="compact" accept=".jar" hint=".jar · max 50 MB" (files)="received($event)" />
+      <ff-file-row name="documenten2archief-1.2.0.jar" meta="24.3 MB" state="valid" />
+      <ff-file-row name="documenten2archief-1.2.0.zip" meta="24.3 MB" state="invalid" />
+      <ff-file-row name="documenten2archief-1.1.0.jar" meta="Uploaded 7 Aug 2026" state="current" />
+    </div>
+  </section>
+
+  <ff-toaster />
 </main>
