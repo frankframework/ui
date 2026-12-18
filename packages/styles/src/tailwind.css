@@ -118,6 +118,8 @@
   --background-color-nav-selected: var(--ff-color-nav-selected-bg);
   --background-color-table-header: var(--ff-color-table-header-bg);
   --background-color-scrim: var(--ff-color-overlay-scrim);
+  /* Tooltips: the text colour as background, so it inverts with the theme. Not in Penpot yet. */
+  --background-color-inverse: var(--ff-color-text-primary);
   /* Toggle track when off. */
   --background-color-track: var(--ff-color-border-strong);
   --background-color-success: var(--ff-color-status-success-bg);

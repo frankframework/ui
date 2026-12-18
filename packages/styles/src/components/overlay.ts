@@ -1,0 +1,74 @@
+import type { VariantProps } from 'tailwind-variants';
+import { tv } from '../tv.js';
+
+/*
+ * Overlays: dropdown menu, modal, popover and tooltip.
+ * Spec: design-system/components/dropdown-menu.md, menu-item.md, modal.md (popover and tooltip have no design yet)
+ *
+ * The frameworks' own libraries do the behaviour (React Aria; Angular CDK menu, dialog and overlay):
+ * positioning, focus, keyboard, closing with Escape. These recipes only style them.
+ */
+
+export const menu = tv({
+  slots: {
+    root: 'min-w-55 rounded-lg border border-default bg-surface py-1 shadow-overlay outline-none',
+    item: [
+      'flex h-option w-full cursor-pointer items-center gap-2.5 px-inset-sm text-left text-body text-primary outline-none select-none',
+      '[&_svg]:size-icon-md [&_svg]:shrink-0 [&_svg]:text-secondary',
+      // Hover and keyboard focus look the same. Opening the menu focuses the first item, also after a click, so
+      // keyboard focus is marked with data-focus-visible (React Aria; FfMenuItem in Angular), not :focus-visible.
+      'hover:bg-hover hover:[&_svg]:text-primary',
+      'data-focus-visible:bg-hover data-focus-visible:[&_svg]:text-primary',
+      'aria-disabled:cursor-not-allowed aria-disabled:bg-transparent aria-disabled:text-muted aria-disabled:[&_svg]:text-muted',
+    ],
+    separator: 'my-1 border-t border-default',
+  },
+  variants: {
+    destructive: {
+      true: {
+        item: 'text-error [&_svg]:text-error-solid hover:[&_svg]:text-error-solid data-focus-visible:[&_svg]:text-error-solid',
+      },
+    },
+  },
+});
+
+export const modal = tv({
+  slots: {
+    // React: ModalOverlay. Angular: the CDK backdrop gets `backdrop`, the pane is centred by the CDK.
+    overlay: 'fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4',
+    backdrop: 'bg-scrim',
+    dialog: [
+      'flex max-h-[calc(100vh-2rem)] w-120 max-w-full flex-col rounded-lg border border-default bg-surface shadow-overlay',
+      'outline-none',
+    ],
+    header: 'flex items-start justify-between gap-4 px-6 py-5',
+    titles: 'flex min-w-0 flex-col gap-0.5',
+    title: 'font-heading text-title-section text-primary',
+    subtitle: 'text-body text-secondary',
+    body: 'flex min-h-0 flex-col gap-4 overflow-y-auto px-6 text-body text-primary',
+    footer: 'flex items-center justify-end gap-2 px-6 py-4',
+  },
+  variants: {
+    layout: {
+      // Lines between header, body and footer: for forms.
+      form: { header: 'border-b border-default', body: 'py-5', footer: 'border-t border-default' },
+      // A question and its answer buttons, no lines.
+      confirm: { body: 'py-1' },
+    },
+  },
+  defaultVariants: { layout: 'form' },
+});
+
+export type ModalLayout = NonNullable<VariantProps<typeof modal>['layout']>;
+
+/** A floating panel next to its trigger, for extra details or a small form. Extrapolated: no design yet. */
+export const popover = tv({
+  base: 'max-w-80 rounded-lg border border-default bg-surface p-4 text-body text-primary shadow-overlay outline-none',
+});
+
+/** A short hint on hover or keyboard focus. Extrapolated: no design yet (#19). */
+export const tooltip = tv({
+  // Its own layer (will-change): Chrome then draws the text the same inside the CDK's fixed overlay
+  // container (Angular) and in React Aria's absolutely positioned one.
+  base: 'pointer-events-none max-w-60 rounded-md bg-inverse px-2 py-1 text-body-small text-inverse shadow-overlay will-change-transform',
+});

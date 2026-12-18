@@ -1,0 +1,91 @@
+import { Dialog, type DialogRef } from '@angular/cdk/dialog';
+import { Component, computed, effect, inject, input, model, TemplateRef, viewChild } from '@angular/core';
+import { LucideX } from '@lucide/angular';
+import { iconButton, modal, type ModalLayout } from '@frankframework/ui-styles';
+
+let nextId = 0;
+
+/**
+ * A dialog on top of the page. Behaviour from the Angular CDK dialog: focus stays inside, Escape and the
+ * backdrop close it, focus returns to where it was, the page does not scroll.
+ * Spec: design-system/components/modal.md
+ *
+ * ```html
+ * <ff-modal [(open)]="restartOpen" title="Restart Test?" layout="confirm">
+ *   The app is unavailable for about a minute.
+ *   <ng-container footer>
+ *     <button ff-button variant="secondary" (click)="restartOpen.set(false)">Cancel</button>
+ *     <button ff-button (click)="restart()">Restart</button>
+ *   </ng-container>
+ * </ff-modal>
+ * ```
+ */
+@Component({
+  selector: 'ff-modal',
+  imports: [LucideX],
+  // The dialog renders in an overlay; the element itself takes no room.
+  host: { class: 'hidden' },
+  template: `
+    <ng-template #content>
+      <div [class]="styles().dialog()">
+        <div [class]="styles().header()">
+          <div [class]="styles().titles()">
+            <h2 [id]="titleId" [class]="styles().title()">{{ title() }}</h2>
+            @if (subtitle()) {
+              <p [id]="subtitleId" [class]="styles().subtitle()">{{ subtitle() }}</p>
+            }
+          </div>
+          <button type="button" aria-label="Close" [class]="closeClasses" (click)="open.set(false)">
+            <svg lucideX aria-hidden="true"></svg>
+          </button>
+        </div>
+        <div [class]="styles().body()"><ng-content /></div>
+        <div [class]="styles().footer()"><ng-content select="[footer]" /></div>
+      </div>
+    </ng-template>
+  `,
+})
+export class FfModal {
+  /** Two-way bindable: `[(open)]`. Escape, the backdrop and the close button set it to false. */
+  readonly open = model(false);
+  readonly title = input.required<string>();
+  readonly subtitle = input<string>();
+  /** `form` has lines between header, body and footer; `confirm` is a question and its buttons. Default: `form`. */
+  readonly layout = input<ModalLayout>('form');
+  /** `alertdialog` for questions that need an answer, like confirming a delete. */
+  readonly role = input<'dialog' | 'alertdialog'>('dialog');
+
+  private readonly dialog = inject(Dialog);
+  private readonly content = viewChild.required<TemplateRef<unknown>>('content');
+  private ref: DialogRef | null = null;
+
+  protected readonly titleId = `ff-modal-${nextId++}-title`;
+  protected readonly subtitleId = `${this.titleId}-subtitle`;
+  protected readonly closeClasses = iconButton({ size: 'sm' });
+  protected readonly styles = computed(() => modal({ layout: this.layout() }));
+
+  constructor() {
+    effect(() => {
+      if (this.open() && !this.ref) this.show();
+      if (!this.open() && this.ref) this.ref.close();
+    });
+  }
+
+  private show(): void {
+    const { backdrop } = this.styles();
+    const ref = this.dialog.open(this.content(), {
+      role: this.role(),
+      ariaLabelledBy: this.titleId,
+      ariaDescribedBy: this.subtitle() ? this.subtitleId : null,
+      // The dialog itself gets focus, like React Aria; Tab then goes to the first control.
+      autoFocus: 'dialog',
+      // The CDK centres the dialog; React Aria's overlay does the same with flexbox.
+      backdropClass: backdrop(),
+    });
+    ref.closed.subscribe(() => {
+      this.ref = null;
+      this.open.set(false);
+    });
+    this.ref = ref;
+  }
+}

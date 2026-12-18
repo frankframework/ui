@@ -6,6 +6,9 @@ export * from './feedback/feedback';
 export * from './file-upload/file-upload';
 export * from './form-field/form-field';
 export * from './icon-button/icon-button';
+export * from './overlay/menu';
+export * from './overlay/modal';
+export * from './overlay/popover';
 export * from './search/search';
 export * from './select/select';
 export * from './status/status-badge';
@@ -19,6 +22,7 @@ export type {
   IconButtonSize,
   IconButtonVariant,
   MeterLevel,
+  ModalLayout,
   SpinnerSize,
   Status,
   StatusBadgeSize,
