@@ -1,21 +1,59 @@
-<main class="flex flex-col gap-8 p-8">
-  <!-- h-[1.5em]: whole-pixel height in both densities (24px → 36, 32px → 48). React Aria rounds popover positions and the CDK does not, so a sub-pixel trigger would make the parity screenshots differ. -->
-  <h1 class="h-[1.5em] text-title-page">Playground · Angular</h1>
+<main class="flex max-w-[960px] flex-col gap-12 p-8">
+  <header class="flex flex-col gap-2">
+    <h1 class="font-heading text-title-page">Playground · Angular</h1>
+    <p class="text-body text-secondary">
+      Every component in every variant and state. The Angular and React playgrounds show the same page, and the
+      parity tests compare them pixel by pixel.
+    </p>
+    <p class="text-body-small text-muted">
+      Add <code class="font-mono text-mono-small">?theme=dark</code> or
+      <code class="font-mono text-mono-small">?density=comfortable</code> to the address to switch the theme.
+    </p>
+  </header>
 
-  <section id="buttons" class="flex w-fit flex-col gap-4 p-1">
-    @for (variant of variants; track variant) {
-      <div class="flex items-center gap-3">
-        @for (size of sizes; track size) {
-          <button ff-button [variant]="variant" [size]="size">Button</button>
-        }
-        <button ff-button [variant]="variant" disabled>Disabled</button>
-      </div>
-    }
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">Button</h2>
+      <p class="text-body text-secondary">
+        Starts an action. The variant shows how important or risky the action is: primary for the main action on a
+        screen, secondary and ghost for the rest, danger and danger outline for destructive actions. Three sizes;
+        md is the default.
+      </p>
+    </header>
+    <div id="buttons" class="flex w-fit flex-col gap-4 p-1">
+      @for (variant of variants; track variant.value) {
+        <div class="flex items-center gap-3">
+          <span class="w-28 text-label text-secondary">{{ variant.label }}</span>
+          @for (size of sizes; track size) {
+            <button ff-button [variant]="variant.value" [size]="size">Button</button>
+          }
+          <button ff-button [variant]="variant.value" disabled>Disabled</button>
+        </div>
+      }
+    </div>
   </section>
 
-  <section id="selects" class="grid w-[760px] grid-cols-3 gap-4 p-1">
-    <ff-select id="select-placeholder" aria-label="Time range" [options]="ranges" />
-    <ff-select id="select-filled" aria-label="Time range" [options]="ranges" [(value)]="range" />
-    <ff-select id="select-disabled" aria-label="Time range" [options]="ranges" value="1h" disabled />
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">Select</h2>
+      <p class="text-body text-secondary">
+        Picks one value from a short list. Opens with a click, Enter, Space or the arrow keys; disabled options are
+        skipped. Works with Angular forms and as a controlled React component.
+      </p>
+    </header>
+    <div id="selects" class="grid w-[760px] grid-cols-3 gap-4 p-1">
+      <div class="flex flex-col gap-1.5">
+        <span class="text-label text-secondary">Placeholder</span>
+        <ff-select id="select-placeholder" aria-label="Time range" [options]="ranges" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <span class="text-label text-secondary">Filled</span>
+        <ff-select id="select-filled" aria-label="Time range" [options]="ranges" [(value)]="range" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <span class="text-label text-secondary">Disabled</span>
+        <ff-select id="select-disabled" aria-label="Time range" [options]="ranges" value="1h" disabled />
+      </div>
+    </div>
   </section>
 </main>

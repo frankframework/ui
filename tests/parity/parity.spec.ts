@@ -19,6 +19,19 @@ function selectTrigger(page: Page, id: string) {
   return page.locator(`#${id}[aria-haspopup], #${id} [aria-haspopup]`);
 }
 
+/**
+ * Moves the page down by a fraction of a pixel so the element starts on a whole pixel.
+ * React Aria rounds popover positions and the CDK does not, so on a sub-pixel trigger the open popups
+ * would differ by less than a pixel: invisible, but enough to change anti-aliasing.
+ */
+async function alignToWholePixel(page: Page, selector: string): Promise<void> {
+  await page.evaluate((selector) => {
+    const y = document.querySelector(selector)!.getBoundingClientRect().y;
+    const fraction = y - Math.floor(y);
+    if (fraction > 0) document.querySelector('main')!.style.marginTop = `${1 - fraction}px`;
+  }, selector);
+}
+
 /** Compares two screenshots; attaches both and a diff image to the report when they differ. */
 async function expectIdentical(testInfo: TestInfo, name: string, react: Buffer, angular: Buffer): Promise<void> {
   const a = PNG.sync.read(react);
@@ -75,6 +88,7 @@ for (const theme of themes) {
         for (const [name, url] of Object.entries(apps)) {
           const page = await browser.newPage();
           await open(page, `${url}${query}`);
+          await alignToWholePixel(page, '#select-filled');
           await selectTrigger(page, 'select-filled').click();
           await page.getByRole('listbox').waitFor();
           await page.mouse.move(0, 0); // no hover on an option
@@ -84,10 +98,10 @@ for (const theme of themes) {
           shots[name] = await page.screenshot({
             animations: 'disabled',
             clip: {
-              x: trigger.x - 8,
-              y: trigger.y - 8,
-              width: trigger.width + 16,
-              height: popup.y + popup.height - trigger.y + 32,
+              x: Math.floor(trigger.x - 8),
+              y: Math.floor(trigger.y - 8),
+              width: Math.ceil(trigger.width + 16),
+              height: Math.ceil(popup.y + popup.height - trigger.y + 32),
             },
           });
           await page.close();
@@ -113,6 +127,30 @@ for (const [name, url] of Object.entries(apps)) {
       };
     }
     expect(heights).toEqual({ compact: { button: 32, select: 32 }, comfortable: { button: 44, select: 44 } });
+  });
+
+  test(`${name}: comfortable density uses the heading font and, in light only, the surface tint`, async ({ page }) => {
+    const looks: Record<string, { heading: string; surface: string }> = {};
+    for (const query of ['?density=compact', '?density=comfortable', '?density=comfortable&theme=dark']) {
+      await open(page, `${url}${query}`);
+      looks[query] = await page.evaluate(() => ({
+        // The font that actually rendered: named first in the CSS *and* loaded.
+        heading: (() => {
+          const family = getComputedStyle(document.querySelector('h1')!).fontFamily.split(',')[0]!.replaceAll('"', '');
+          const loaded = [...document.fonts].some(
+            (font) => font.family.replaceAll('"', '') === family && font.status === 'loaded',
+          );
+          return loaded ? family : `${family} (not loaded)`;
+        })(),
+        surface: getComputedStyle(
+          document.querySelector('#select-filled[aria-haspopup], #select-filled [aria-haspopup]')!,
+        ).backgroundColor,
+      }));
+    }
+    expect(looks['?density=compact']).toEqual({ heading: 'Inter', surface: 'rgb(255, 255, 255)' });
+    expect(looks['?density=comfortable']).toEqual({ heading: 'Poppins', surface: 'rgb(255, 253, 245)' });
+    expect(looks['?density=comfortable&theme=dark']!.heading).toBe('Poppins');
+    expect(looks['?density=comfortable&theme=dark']!.surface).not.toBe('rgb(255, 253, 245)');
   });
 }
 

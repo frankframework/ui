@@ -8,7 +8,13 @@ import { FfButton, FfSelect, type ButtonSize, type ButtonVariant, type SelectOpt
   templateUrl: './app.html',
 })
 export class App {
-  protected readonly variants: ButtonVariant[] = ['primary', 'secondary', 'ghost', 'danger', 'danger-outline'];
+  protected readonly variants: { value: ButtonVariant; label: string }[] = [
+    { value: 'primary', label: 'Primary' },
+    { value: 'secondary', label: 'Secondary' },
+    { value: 'ghost', label: 'Ghost' },
+    { value: 'danger', label: 'Danger' },
+    { value: 'danger-outline', label: 'Danger outline' },
+  ];
   protected readonly sizes: ButtonSize[] = ['sm', 'md', 'lg'];
   protected readonly ranges: SelectOption[] = [
     { value: '15m', label: 'Last 15 minutes' },
