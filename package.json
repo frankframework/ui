@@ -11,7 +11,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "pnpm build:styles && pnpm --filter @frankframework/ui-styles test",
+    "test": "pnpm build:styles && pnpm --filter './packages/*' --if-present test",
     "test:parity": "pnpm build:styles && pnpm --filter parity-tests test",
     "typecheck": "pnpm -r --if-present typecheck"
   },
