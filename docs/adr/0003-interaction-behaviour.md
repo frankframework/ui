@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-18
-- **Context:** #17 form controls, #18 feedback & status, #19 overlays
+- **Context:** #17 form controls, #18 feedback & status, #19 overlays, #20 data display
 
 ## Context
 
@@ -51,6 +51,22 @@ This ADR lists those choices, so nobody undoes one by accident.
   Aria to position it, so the timing is the same code path as the Angular directive.
 - **Positions:** menus and popovers open below their trigger, left-aligned, 4 px apart, or above when there
   is no room. Tooltips open 6 px above, or below.
+
+### Tables and tabs
+
+- **Tables are building blocks on a native `<table>`**, not a data grid: header row, header cell, row, cell
+  and a yes/no mark. The app owns the data, the sorting and the filtering. A headless library such as TanStack
+  Table can drive them when an app needs more, so the library does not depend on one.
+- **Row details** open with a button in the first column (`aria-expanded`, `aria-controls`), not by clicking the
+  row, so the row can hold its own buttons. The details are a row of their own below it, with any content.
+- **Sorting:** a sortable header is a button; it goes ascending first, then back and forth. The header cell
+  says the order (`aria-sort`).
+- **Yes / no / not set** in a cell is a check, a cross or a dash; screen readers hear the word.
+- **Tabs:** the arrow keys move between tabs and select them at once, skipping disabled tabs, and wrap; Home
+  and End go to the first and last; Tab goes to the panel. React Aria does this; Angular Aria's tabs always
+  focus disabled tabs and cannot be told not to, so the Angular tabs are our own (about 100 lines). They
+  render right after a key press, as React does, so a quick Tab lands on the new panel.
+- **Pagination buttons** stay focusable at the first and last page (`aria-disabled`), like the loading button.
 
 ### Feedback
 
