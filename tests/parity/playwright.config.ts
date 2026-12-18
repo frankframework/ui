@@ -11,6 +11,6 @@ export default defineConfig({
   use: { ...devices['Desktop Chrome'], viewport: { width: 1000, height: 900 } },
   webServer: [
     { command: 'pnpm --filter playground-react dev', url: 'http://localhost:5174', reuseExistingServer: true, timeout: 120_000 },
-    { command: 'pnpm --filter playground-angular start', url: 'http://localhost:4300', reuseExistingServer: true, timeout: 180_000 },
+    { command: 'pnpm --filter playground-angular dev', url: 'http://localhost:4300', reuseExistingServer: true, timeout: 180_000 },
   ],
 });

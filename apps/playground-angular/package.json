@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "start": "ng serve",
-    "build": "ng build"
+    "build": "ng build",
+    "dev": "ng serve"
   },
   "dependencies": {
     "@angular/aria": "^22.3.4",
