@@ -1,0 +1,86 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    ":configMigration",
+    "security:minimumReleaseAgeNpm"
+  ],
+  "labels": ["Dependencies"],
+  "ignoreDeps": ["pnpm"],
+  "dependencyDashboard": true,
+  "rebaseWhen": "conflicted",
+  "rangeStrategy": "bump",
+  "commitMessageTopic": "{{depName}}",
+  "commitMessageAction": "Update",
+  "commitMessageExtra": "to {{#if isMajor}}v{{newMajor}}{{else}}v{{newVersion}}{{/if}}",
+  "commitMessageSuffix": "",
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 5am on monday"]
+  },
+  "packageRules": [
+    {
+      "description": "Never raise PRs for peerDependencies: those ranges are a promise to consumers, change them on purpose",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["peerDependencies"],
+      "enabled": false
+    },
+    {
+      "description": "npm minor/patch updates: grouped, weekly, with a supply-chain cool-off",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "npm-dependencies",
+      "schedule": ["before 6am on monday"],
+      "minimumReleaseAge": "5 days"
+    },
+    {
+      "description": "Angular: framework, CDK, Aria and tooling move together",
+      "matchManagers": ["npm"],
+      "groupName": "Angular",
+      "matchPackageNames": ["/^@angular\\//", "/^@angular-devkit\\//", "ng-packagr", "angular-eslint", "typescript"],
+      "schedule": ["before 6am on monday"],
+      "minimumReleaseAge": "5 days"
+    },
+    {
+      "description": "React and React Aria move together",
+      "matchManagers": ["npm"],
+      "groupName": "React",
+      "matchPackageNames": ["react", "react-dom", "/^@types\\/react/", "react-aria-components", "@vitejs/plugin-react"],
+      "schedule": ["before 6am on monday"],
+      "minimumReleaseAge": "5 days"
+    },
+    {
+      "description": "Tailwind CSS and tailwind-variants",
+      "matchManagers": ["npm"],
+      "groupName": "Tailwind",
+      "matchPackageNames": ["tailwindcss", "/^@tailwindcss\\//", "tailwind-variants", "prettier-plugin-tailwindcss"],
+      "schedule": ["before 6am on monday"],
+      "minimumReleaseAge": "5 days"
+    },
+    {
+      "description": "ESLint & Prettier tooling",
+      "matchManagers": ["npm"],
+      "groupName": "Linting",
+      "matchPackageNames": ["/eslint/", "prettier"],
+      "schedule": ["before 6am on monday"],
+      "minimumReleaseAge": "5 days"
+    },
+    {
+      "description": "Playwright and the screenshot comparison",
+      "matchManagers": ["npm"],
+      "groupName": "Playwright",
+      "matchPackageNames": ["@playwright/test", "pixelmatch", "pngjs", "/^@types\\/(pixelmatch|pngjs)/"],
+      "schedule": ["before 6am on monday"],
+      "minimumReleaseAge": "5 days"
+    },
+    {
+      "description": "Icons and fonts",
+      "matchManagers": ["npm"],
+      "groupName": "Icons & fonts",
+      "matchPackageNames": ["lucide-react", "@lucide/angular", "/^@fontsource\\//"],
+      "schedule": ["before 6am on monday"],
+      "minimumReleaseAge": "5 days"
+    }
+  ]
+}
