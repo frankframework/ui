@@ -90,6 +90,9 @@ Work through these in order. Use Button and Select as examples.
   overlay; give such a host `class: 'hidden'`, or it becomes an empty flex item with a gap around it.
 - **When the libraries differ, pick one behaviour and make both do it**, then add a parity test. The
   choices so far are in [ADR 0003](docs/adr/0003-interaction-behaviour.md); add new ones there.
+- **Angular renders a moment after an event** (zoneless); React renders keyboard events at once. When the next
+  key press depends on the new state (a quick Tab after an arrow key), call `detectChanges()` after the change,
+  as `FfTabs` does. The parity tests press keys fast enough to catch this.
 - **Keyboard focus in menus:** style `data-focus-visible`, not `:focus-visible` (see ADR 0003).
 - **Shared data goes in the styles package**, next to the recipes: the statuses, toast durations, meter
   levels. Then both frameworks read the same values.

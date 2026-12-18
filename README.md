@@ -57,6 +57,7 @@ landing pages (larger controls, Poppins headings).
 | Files             | File drop area, File row                                                                                        |
 | Feedback & status | Status badge, Tag, File type tag, Page banner, Grouped page banner, Toast, Progress meter, Empty state, Spinner |
 | Menus & dialogs   | Dropdown menu, Modal, Popover, Tooltip                                                                          |
+| Data display      | Card, Key-value list, Table (sorting, row details, yes/no mark), Filter toolbar, Tabs, Pagination               |
 
 All of them are on the playground page (see below), in every variant and state. How they behave, and why the
 two frameworks behave the same: [ADR 0003](docs/adr/0003-interaction-behaviour.md).
