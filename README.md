@@ -52,6 +52,7 @@ landing pages (larger controls, Poppins headings).
 
 | Group             | Components                                                                                                      |
 | ----------------- | --------------------------------------------------------------------------------------------------------------- |
+| Layout            | Container, Stack, Grid, Page section, Panel, Divider                                                            |
 | Actions           | Button (icons, loading), Icon button                                                                            |
 | Form controls     | Form field, Text input, Textarea, Select, Combobox, Search, Checkbox, Radio group, Toggle, Segmented control    |
 | Files             | File drop area, File row                                                                                        |
