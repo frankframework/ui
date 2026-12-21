@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import pixelmatch from 'pixelmatch';
 import { writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
@@ -12,6 +12,20 @@ async function open(page: Page, url: string): Promise<void> {
   await page.goto(url);
   await page.locator('#buttons').waitFor();
   await page.evaluate(() => document.fonts.ready);
+}
+
+/**
+ * Waits until a combobox can open its list. React Aria builds its collection a moment after the first render; keys
+ * typed before that find no options, and the list stays closed.
+ */
+async function comboboxReady(page: Page, input: Locator): Promise<void> {
+  await input.focus();
+  await expect(async () => {
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('option').first()).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('option')).toHaveCount(0);
 }
 
 /** The element that opens a select. React puts the id on the trigger itself, Angular on the <ff-select> host. */
@@ -562,7 +576,7 @@ for (const [name, url] of Object.entries(apps)) {
     test('typing filters and highlights the first match; Enter picks it', async ({ page }) => {
       await open(page, url);
       const input = page.locator('#comboboxes').getByRole('combobox', { name: 'Application' }).first();
-      await input.click();
+      await comboboxReady(page, input);
       await page.keyboard.type('fr');
       await expect(page.getByRole('option')).toHaveText(['Frank!Console', 'Frank!Flow']);
       await expect(input).toHaveAttribute('aria-expanded', 'true');
@@ -581,12 +595,9 @@ for (const [name, url] of Object.entries(apps)) {
       // CSS, not role: React Aria hides the other comboboxes from screen readers while a list is open.
       const input = page.locator('#comboboxes input').nth(1);
       await expect(input).toHaveValue('Ladybug');
-      await input.focus();
-      // React Aria opens the list only once it has built its collection, a moment after the first render.
-      await expect(async () => {
-        await page.keyboard.press('ArrowDown');
-        await expect(page.getByRole('option')).toHaveCount(8, { timeout: 500 });
-      }).toPass();
+      await comboboxReady(page, input);
+      await page.keyboard.press('ArrowDown');
+      await expect(page.getByRole('option')).toHaveCount(8);
       await expect(input).toHaveAttribute(
         'aria-activedescendant',
         (await page.getByRole('option', { name: 'Ladybug' }).getAttribute('id'))!,
@@ -623,7 +634,7 @@ for (const [name, url] of Object.entries(apps)) {
     test('Tab picks the highlighted option', async ({ page }) => {
       await open(page, url);
       const input = page.locator('#comboboxes input').first();
-      await input.click();
+      await comboboxReady(page, input);
       await page.keyboard.type('brug');
       await expect(page.getByRole('option')).toHaveText(['Bewaarbrug', 'ZaakBrug']);
       await page.keyboard.press('Tab');
@@ -634,7 +645,7 @@ for (const [name, url] of Object.entries(apps)) {
     test('a disabled option cannot be picked', async ({ page }) => {
       await open(page, url);
       const input = page.locator('#comboboxes').getByRole('combobox').first();
-      await input.click();
+      await comboboxReady(page, input);
       await page.keyboard.type('legacy');
       await expect(page.getByRole('option', { name: 'Legacy app' })).toHaveAttribute('aria-disabled', 'true');
       await page.keyboard.press('Enter');
