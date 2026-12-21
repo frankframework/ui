@@ -34,6 +34,25 @@ the Angular screenshot and a diff. In CI, the same report is attached to the run
 element and, for contrast, both colours. A colour fix goes in `packages/styles/src/contrast.css`, never in the
 generated `tokens.css`.
 
+A pull request that changes a package (anything users of `@frankframework/ui-*` would notice) also needs a
+changeset: run `pnpm changeset`, choose patch, minor or major and write a line for the changelog. Docs, tests and
+the showcase need none.
+
+## Releasing
+
+All three packages share one version and are released together.
+
+1. Pull requests add changesets (above).
+2. On master, the Release workflow keeps a **"Version packages"** pull request open: it raises the version and
+   writes the changelogs from the changesets.
+3. Merging that pull request publishes to npm (with provenance) and makes a GitHub release.
+
+During the pilot the repository is in pre-release mode: versions look like `0.1.0-next.2` and go out under the
+`next` tag (`npm install @frankframework/ui-react@next`). To leave it, for the first stable version: run
+`pnpm changeset pre exit` in a pull request; the next "Version packages" pull request then makes `0.1.0`.
+
+`node scripts/publish.mjs --dry-run` shows what would be published, without publishing.
+
 ## Where things live
 
 | Path                                | What                                                                                                             |
