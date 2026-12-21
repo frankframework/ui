@@ -26,8 +26,9 @@ export const select = tv({
     icon: 'size-icon-md shrink-0 text-secondary',
     popup: 'w-full rounded-lg border border-default bg-surface py-1 shadow-overlay outline-none',
     list: 'outline-none',
+    // Hover is styled here, not left to `active`: React Aria makes the hovered option active, Angular Aria does not.
     option:
-      'flex h-option cursor-pointer items-center gap-2.5 px-inset-sm text-body text-primary outline-none select-none',
+      'flex h-option cursor-pointer items-center gap-2.5 px-inset-sm text-body text-primary outline-none select-none hover:bg-hover',
     check: 'ml-auto size-icon-md shrink-0 text-action',
   },
   variants: {
@@ -44,7 +45,7 @@ export const select = tv({
       true: {
         trigger: 'cursor-not-allowed border-default bg-subtle text-muted',
         icon: 'text-muted',
-        option: 'cursor-not-allowed text-muted',
+        option: 'cursor-not-allowed text-muted hover:bg-transparent',
       },
     },
     // Per-option states: pass them to styles.option({ … }).

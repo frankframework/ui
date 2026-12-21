@@ -1,23 +1,33 @@
 import type { Preview } from '@storybook/angular';
+import {
+  applyTheme,
+  defaultGlobals,
+  docsStoryClass,
+  themeToolbar,
+  type ThemeGlobals,
+} from '../../storybook-shared/theme';
 
-/** Theme and density are attributes on <html>, as in an app. The toolbar sets them. */
+// Inside the composed showcase the React manager's toolbar decides (see storybook-shared/theme.ts).
+let fromShowcase: ThemeGlobals | undefined;
+if (window.parent !== window) {
+  window.addEventListener('message', ({ data }) => {
+    if (data?.type !== 'frank:globals') return;
+    fromShowcase = data.globals;
+    applyTheme(data.globals);
+  });
+  window.parent.postMessage({ type: 'frank:hello' }, '*');
+}
+
 const preview: Preview = {
-  globalTypes: {
-    theme: {
-      description: 'Theme',
-      toolbar: { title: 'Theme', icon: 'mirror', items: ['light', 'dark'], dynamicTitle: true },
-    },
-    density: {
-      description: 'Density',
-      toolbar: { title: 'Density', icon: 'component', items: ['compact', 'comfortable'], dynamicTitle: true },
-    },
-  },
-  initialGlobals: { theme: 'light', density: 'compact' },
+  globalTypes: themeToolbar,
+  initialGlobals: defaultGlobals,
   decorators: [
-    (story, { globals }) => {
-      document.documentElement.dataset['theme'] = globals['theme'];
-      document.documentElement.dataset['density'] = globals['density'];
-      return story();
+    (story, { globals, viewMode }) => {
+      applyTheme(fromShowcase ?? globals);
+      const result = story();
+      return viewMode === 'docs' && result.template
+        ? { ...result, template: `<div class="${docsStoryClass}">${result.template}</div>` }
+        : result;
     },
   ],
   parameters: {
