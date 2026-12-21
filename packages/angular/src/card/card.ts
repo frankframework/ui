@@ -23,7 +23,11 @@ import { card } from '@frankframework/ui-styles';
  */
 @Component({
   selector: 'ff-card',
-  host: { '[class]': 'styles().root()' },
+  host: {
+    '[class]': 'styles().root()',
+    // `title` is an input here, not the browser's tooltip on the whole element.
+    '[attr.title]': 'null',
+  },
   template: `
     <div [class]="styles().header()">
       <div [class]="styles().titles()">

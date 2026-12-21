@@ -72,7 +72,11 @@ export class FfProgressMeter {
  */
 @Component({
   selector: 'ff-empty-state',
-  host: { '[class]': 'styles.root()' },
+  host: {
+    '[class]': 'styles.root()',
+    // `title` is an input here, not the browser's tooltip on the whole element.
+    '[attr.title]': 'null',
+  },
   template: `
     <div [class]="styles.icon()" aria-hidden="true"><ng-content select="svg" /></div>
     <h3 [class]="styles.title()">{{ title() }}</h3>
