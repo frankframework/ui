@@ -1,0 +1,5 @@
+/* What an app using the library with Tailwind needs: fonts, Tailwind, and the library's theme. Tailwind leaves
+   the fonts' URLs alone (.postcssrc.json), so webpack finds the files next to the @fontsource stylesheets. */
+@import '@frankframework/ui-styles/fonts.css';
+@import 'tailwindcss';
+@import '@frankframework/ui-styles/tailwind.css';

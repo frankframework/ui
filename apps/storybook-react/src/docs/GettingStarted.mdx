@@ -1,0 +1,69 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Docs/Getting started" />
+
+# Getting started
+
+## 1. Install
+
+Install the package for your framework. It brings the shared styles along.
+
+```sh
+npm install @frankframework/ui-angular    # Angular
+npm install @frankframework/ui-react      # React
+```
+
+## 2. Styles
+
+With Tailwind 4 (recommended), in the app's global stylesheet:
+
+```css
+@import '@frankframework/ui-styles/fonts.css'; /* Inter, JetBrains Mono, Poppins */
+@import 'tailwindcss';
+@import '@frankframework/ui-styles/tailwind.css'; /* tokens, theme and the components' classes */
+```
+
+The app can then use the same theme names as the components: `bg-surface`, `text-muted`, `px-inset-md` …
+(see [Tokens](?path=/docs/docs-tokens--docs)). Without Tailwind, import `@frankframework/ui-styles/ui.css`
+(precompiled) and `fonts.css` instead.
+
+## 3. Theme and density
+
+On `<html>`. Both have defaults, so this is optional. See [Theming](?path=/docs/docs-theming--docs).
+
+```html
+<html data-theme="light" data-density="compact"></html>
+```
+
+## 4. Toasts
+
+If the app shows any, once at the root:
+
+- **Angular:** `<ff-toaster />` in the root template; show one with `inject(FfToasts).show({ title: 'Saved' })`.
+- **React:** wrap the app in `<ToastProvider>`; show one with `useToast().show({ title: 'Saved' })`.
+
+## 5. Use the components
+
+Every component has the same name and options in both frameworks. In Angular most are attributes on the
+native element, so it keeps its own behaviour:
+
+```html
+<!-- Angular: import FfButton in the component -->
+<button ff-button variant="secondary" (click)="restart()">Restart</button>
+```
+
+```tsx
+// React
+<Button variant="secondary" onClick={restart}>
+  Restart
+</Button>
+```
+
+## Links and the router
+
+Components that link (nav items, breadcrumbs, rail items) mark the current page with `aria-current="page"`.
+
+- **Angular:** use `routerLink` with `routerLinkActive` and `ariaCurrentWhenActive="page"`. The library does
+  not depend on the router.
+- **React:** set `current` on the item, and wrap the app in React Aria's `RouterProvider` so links use your
+  router.

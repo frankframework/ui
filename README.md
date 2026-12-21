@@ -62,7 +62,8 @@ landing pages (larger controls, Poppins headings).
 | Environments      | Env chip, Env stripe, Env switcher, Env summary                                                                 |
 | App shell         | App layout, App rail, Sidebar, Nav item, Breadcrumb, Page header, App logo                                      |
 
-All of them are on the playground page (see below), in every variant and state. How they behave, and why the
+All of them are in the showcase, a Storybook with both frameworks, docs pages, controls and a theme and
+density switch, and on the playground page (see below), in every variant and state. How they behave, and why the
 two frameworks behave the same: [ADR 0003](docs/adr/0003-interaction-behaviour.md).
 
 ## Working on it
@@ -73,9 +74,11 @@ Requires Node 24 and pnpm 10.
 pnpm install
 pnpm dev:react      # playground on http://localhost:5174, reloads on every change
 pnpm dev:angular    # playground on http://localhost:4300, reloads on every change
+pnpm dev:storybook  # the showcase on http://localhost:6006 (React and, composed in, Angular on 6007)
 pnpm test           # unit tests of the styles package
 pnpm test:parity    # compares Angular and React screenshots and keyboard behaviour
 pnpm build          # builds all packages
+pnpm build:storybook  # builds the showcase into apps/storybook-react/dist
 ```
 
 In the playgrounds, `?theme=dark` and `?density=comfortable` switch the theme (combine with `&`).

@@ -1,0 +1,53 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "analytics": false,
+    "packageManager": "pnpm"
+  },
+  "projects": {
+    "storybook-angular": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "",
+            "tsConfig": ".storybook/tsconfig.json",
+            "styles": ["src/styles.css"],
+            "outputPath": "dist/app"
+          }
+        },
+        "storybook": {
+          "builder": "@storybook/angular:start-storybook",
+          "options": {
+            "browserTarget": "storybook-angular:build",
+            "configDir": ".storybook",
+            "tsConfig": ".storybook/tsconfig.json",
+            "styles": ["src/styles.css"],
+            "experimentalZoneless": true,
+            "port": 6007,
+            "open": false,
+            "compodoc": false,
+            "ci": true,
+            "quiet": true
+          }
+        },
+        "build-storybook": {
+          "builder": "@storybook/angular:build-storybook",
+          "options": {
+            "browserTarget": "storybook-angular:build",
+            "configDir": ".storybook",
+            "tsConfig": ".storybook/tsconfig.json",
+            "styles": ["src/styles.css"],
+            "experimentalZoneless": true,
+            "outputDir": "dist",
+            "compodoc": false
+          }
+        }
+      }
+    }
+  }
+}

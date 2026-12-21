@@ -9,3 +9,6 @@ playwright-report/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Storybook dev-server lock
+storybook.lock

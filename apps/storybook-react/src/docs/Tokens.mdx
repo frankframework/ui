@@ -1,0 +1,44 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { Palette, SemanticColours, Shapes, Sizes, Typography } from './blocks/Tokens';
+
+<Meta title="Docs/Tokens" />
+
+# Tokens
+
+The values come from the design in Penpot (`design-system/tokens.css`) as CSS variables named `--ff-*`. In an
+app you use them through Tailwind classes: `bg-surface`, `text-secondary`, `border-strong`, `h-control-md`,
+`text-body` … This page reads the tokens file, so it always shows what there is.
+
+## Colours
+
+Each colour is a role, with a value per theme. A role is used as `bg-<role>`, `text-<role>` or
+`border-<role>`: `--ff-color-bg-surface` is `bg-surface`, `--ff-color-text-muted` is `text-muted`,
+`--ff-color-status-error-fg` is `text-error`.
+
+<SemanticColours />
+
+## Palette
+
+The roles point to these. Apps use the roles, not the palette.
+
+<Palette />
+
+## Text styles
+
+The size, line height and weight together. Page title, body and small text grow with the density.
+
+<Typography />
+
+## Sizes
+
+Named sizes follow the density; use them as `h-*`, `w-*`, `size-*`, `p-*`, `gap-*` …. Other spacing is
+Tailwind's 4px scale (`gap-2` is 8px).
+
+<Sizes />
+
+## Corners and shadows
+
+Controls use `rounded-md`, cards and panels `rounded-lg`. Shadows are only for overlays (`shadow-overlay`)
+and for a clickable card on hover (`shadow-hover`); depth comes from borders and background tints.
+
+<Shapes />

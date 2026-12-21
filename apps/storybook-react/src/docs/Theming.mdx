@@ -1,0 +1,42 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Docs/Theming" />
+
+# Theming
+
+Two attributes on `<html>` (or on any element, for a part of the page) choose how everything looks. The
+toolbar of this site sets them.
+
+```html
+<html data-theme="dark" data-density="comfortable"></html>
+```
+
+## Theme: light or dark
+
+`data-theme="light"` (default) or `"dark"`. Every colour is a role (`bg-surface`, `text-secondary`,
+`border-default` …) with a value per theme, so components and apps that use the roles follow the theme by
+themselves. Never use a palette colour or a hex value in an app: it does not change with the theme.
+
+## Density: compact or comfortable
+
+`data-density="compact"` (default) for apps people use all day: small text and controls, more on the screen.
+`"comfortable"` for docs, landing pages and other friendly sites: larger text and controls, rounder
+corners, Poppins headings and a warm tint on surfaces. Components never mention density; they use names
+like `h-control-md` and `text-body` that the density fills in.
+
+| Value                   | Compact | Comfortable |
+| ----------------------- | ------- | ----------- |
+| Body text               | 13px    | 16px        |
+| Page title              | 24px    | 32px        |
+| Control height (medium) | 32px    | 44px        |
+| Radius, control / card  | 5 / 8px | 10 / 14px   |
+| Section gap             | 24px    | 40px        |
+| Heading font            | Inter   | Poppins     |
+
+A site that is friendly before login and dense after it switches the attribute once: the same components,
+one change.
+
+## Breakpoints
+
+Tailwind's defaults: `sm` 640, `md` 768, `lg` 1024, `xl` 1280, `2xl` 1536. Below `lg` the sidebar of the
+app shell opens over the page. Use the names (`lg:grid-cols-3`), never a width of your own.

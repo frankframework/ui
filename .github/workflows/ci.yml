@@ -52,6 +52,9 @@ jobs:
       - name: Build playgrounds
         run: pnpm build:apps
 
+      - name: Build showcase (both Storybooks, same stories)
+        run: pnpm build:storybook
+
       - name: Install Playwright browser
         run: pnpm --filter parity-tests exec playwright install --with-deps chromium
 
