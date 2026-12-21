@@ -25,3 +25,4 @@ export * from './components/tabs.js';
 export * from './components/text-field.js';
 export * from './components/toast.js';
 export { themeNames, tv } from './tv.js';
+export * from './theme.js';

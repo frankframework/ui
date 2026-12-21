@@ -17,6 +17,35 @@ toolbar of this site sets them.
 `border-default` …) with a value per theme, so components and apps that use the roles follow the theme by
 themselves. Never use a palette colour or a hex value in an app: it does not change with the theme.
 
+## Following the OS, remembering the choice
+
+`FfTheme` (Angular) and `useTheme()` (React) do it for you: the theme follows the OS's dark mode until the
+user picks light or dark, and that choice is remembered (in `localStorage`) for the next visit. `system` goes
+back to following the OS. They set the attributes on `<html>`, so nothing else is needed.
+
+```ts
+// Angular
+readonly theme = inject(FfTheme);
+// theme.theme() is 'light' or 'dark'; theme.preference() is 'light', 'dark' or 'system'
+this.theme.setPreference('dark');
+```
+
+```tsx
+// React
+const { theme, preference, setPreference } = useTheme();
+```
+
+Both also have `density` and `setDensity`; the density starts from the `data-density` the app put on `<html>`.
+
+**No flash of the wrong theme.** The app sets the theme once it has loaded, so a dark page would show light
+for a moment. This script sets it before the page is drawn. Put it in the `<head>` of `index.html` (it is
+also exported as `themeScript`, for apps that render the page themselves):
+
+{/* prettier-ignore */}
+```html
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem('ff-theme'),n=localStorage.getItem('ff-density');d.dataset.theme=t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(n==='compact'||n==='comfortable')d.dataset.density=n}catch(e){}})()</script>
+```
+
 ## Density: compact or comfortable
 
 `data-density="compact"` (default) for apps people use all day: small text and controls, more on the screen.

@@ -43,6 +43,10 @@ Without Tailwind, import `@frankframework/ui-styles/ui.css` (precompiled) and `f
 `data-theme`: `light` or `dark`. `data-density`: `compact` for apps used all day, `comfortable` for docs and
 landing pages (larger controls, Poppins headings).
 
+To follow the OS's dark mode and remember what the user picks, use `FfTheme` (Angular) or `useTheme()` (React),
+and put `themeScript` in the page's `<head>` so a dark page does not flash light while loading. See the
+showcase's Theming page.
+
 **4. Toasts**, if the app shows any: once, at the root.
 
 - Angular: `<ff-toaster />` in the root template; show one with `inject(FfToasts).show({ title: 'Saved' })`.
