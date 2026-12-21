@@ -1,24 +1,20 @@
 import type { Preview } from '@storybook/react-vite';
+import { applyTheme, defaultGlobals, docsStoryClass, themeToolbar } from '../../storybook-shared/theme';
 import '../src/styles.css';
 
-/** Theme and density are attributes on <html>, as in an app. The toolbar sets them. */
 const preview: Preview = {
-  globalTypes: {
-    theme: {
-      description: 'Theme',
-      toolbar: { title: 'Theme', icon: 'mirror', items: ['light', 'dark'], dynamicTitle: true },
-    },
-    density: {
-      description: 'Density',
-      toolbar: { title: 'Density', icon: 'component', items: ['compact', 'comfortable'], dynamicTitle: true },
-    },
-  },
-  initialGlobals: { theme: 'light', density: 'compact' },
+  globalTypes: themeToolbar,
+  initialGlobals: defaultGlobals,
   decorators: [
-    (Story, { globals }) => {
-      document.documentElement.dataset['theme'] = globals['theme'];
-      document.documentElement.dataset['density'] = globals['density'];
-      return <Story />;
+    (Story, { globals, viewMode }) => {
+      applyTheme(globals);
+      return viewMode === 'docs' ? (
+        <div className={docsStoryClass}>
+          <Story />
+        </div>
+      ) : (
+        <Story />
+      );
     },
   ],
   parameters: {
