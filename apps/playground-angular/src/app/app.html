@@ -522,6 +522,53 @@
 
   <section class="flex flex-col gap-4">
     <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">Layout</h2>
+      <p class="text-body text-secondary">
+        The boxes a page is built from. A container centres the page; a stack puts things in a column or a row; a grid
+        puts them in columns that fit the screen; a panel is a bordered surface; a divider is a line; a page section
+        gives a part of the page a title. Sections sit a density's section gap apart (24 compact, 40 comfortable).
+      </p>
+    </header>
+    <div id="layout" class="flex w-[896px] flex-col gap-6 p-1">
+      <div ff-stack direction="horizontal" gap="sm" alignItems="center" wrap>
+        <button ff-button>Deploy</button>
+        <button ff-button variant="secondary">Restart</button>
+        <hr ff-divider orientation="vertical" />
+        <button ff-button variant="danger-outline">Delete</button>
+      </div>
+      <div ff-grid minColumnWidth="12rem" gap="sm">
+        <div ff-panel padding="sm">Test</div>
+        <div ff-panel padding="sm">Acceptance</div>
+        <div ff-panel padding="sm">Production</div>
+        <div ff-panel padding="sm">Development</div>
+        <div ff-panel padding="sm">Sandbox</div>
+      </div>
+      <div ff-grid columns="3">
+        <div ff-panel padding="sm">Surface, small padding</div>
+        <div ff-panel background="subtle">Subtle, medium padding</div>
+        <div ff-panel background="canvas" padding="lg">Canvas, large padding</div>
+      </div>
+      <hr ff-divider />
+      <div ff-stack gap="section">
+        <section ff-page-section title="Environments" description="Where this application runs.">
+          <button ff-button variant="secondary" section-actions><svg lucidePlus></svg>Add environment</button>
+          <div ff-panel>Test, Acceptance and Production.</div>
+        </section>
+        <section ff-page-section background="subtle">
+          <div ff-container size="narrow" class="flex flex-col gap-2">
+            <h2 class="text-title-section">Full width</h2>
+            <p class="text-body text-secondary">
+              A section with a background runs from edge to edge; a narrow container inside keeps its text at a width
+              that reads well.
+            </p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
       <h2 class="font-heading text-title-section">App shell</h2>
       <p class="text-body text-secondary">
         The frame of an app: the env stripe, the app rail with the main sections (their names show as tooltips), the

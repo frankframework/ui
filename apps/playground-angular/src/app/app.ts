@@ -22,6 +22,12 @@ import {
   LucideUpload,
 } from '@lucide/angular';
 import {
+  FfContainer,
+  FfDivider,
+  FfGrid,
+  FfPageSection,
+  FfPanel,
+  FfStack,
   FfAppLayout,
   FfAppLogo,
   FfAppRail,
@@ -116,6 +122,12 @@ interface Secret {
 @Component({
   selector: 'app-root',
   imports: [
+    FfContainer,
+    FfDivider,
+    FfGrid,
+    FfPageSection,
+    FfPanel,
+    FfStack,
     FfAppLayout,
     FfAppLogo,
     FfAppRail,

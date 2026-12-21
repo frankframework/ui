@@ -38,6 +38,7 @@ export const themeNames = {
     'icon-sm',
     'icon-md',
     'icon-lg',
+    'section',
   ],
   /** `font-<name>`: font families (--font-*), not weights. */
   font: ['sans', 'mono', 'heading'],

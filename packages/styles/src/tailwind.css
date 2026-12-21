@@ -98,6 +98,7 @@
   --spacing-icon-sm: var(--ff-size-icon-sm);
   --spacing-icon-md: var(--ff-size-icon-md);
   --spacing-icon-lg: var(--ff-size-icon-lg);
+  --spacing-section: var(--ff-gap-section);
 
   /* ── Colours shared by all properties (bg-*, text-*, border-*, outline-* …) ── */
   --color-action: var(--ff-color-action-primary);

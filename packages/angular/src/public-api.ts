@@ -12,6 +12,7 @@ export * from './filter-toolbar/filter-toolbar';
 export * from './form-field/form-field';
 export * from './icon-button/icon-button';
 export * from './key-value/key-value';
+export * from './layout/layout';
 export * from './overlay/menu';
 export * from './overlay/modal';
 export * from './overlay/popover';
@@ -29,16 +30,25 @@ export type {
   BannerIssueSeverity,
   BannerTone,
   CheckMarkValue,
+  ContainerSize,
+  DividerOrientation,
   EnvChipSize,
   Environment,
+  GridColumns,
   ButtonSize,
   ButtonVariant,
   IconButtonSize,
   IconButtonVariant,
+  LayoutBackground,
+  LayoutGap,
   MeterLevel,
   ModalLayout,
+  PanelPadding,
   SortDirection,
   SpinnerSize,
+  StackAlign,
+  StackDirection,
+  StackJustify,
   Status,
   StatusBadgeSize,
   TableCellKind,
