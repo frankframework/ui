@@ -124,12 +124,23 @@ import {
   FfToolbar,
   FfToolbarSeparator,
   FfTree,
+  FfDataGrid,
+  type DataGridColumn,
+  type DataGridCellChange,
   type TreeNode,
   FfTagGroup,
   type TagItem,
   FfNumberField,
   FfSlider,
   FfSplitView,
+  FfReorderList,
+  FfCommandPalette,
+  FfCalendar,
+  FfDatePicker,
+  FfTimeField,
+  FfFeed,
+  FfFeedItem,
+  type FeedEntry,
 } from '@frankframework/ui-angular';
 
 type Environment = 'test' | 'acceptance' | 'production';
@@ -201,10 +212,18 @@ interface Secret {
     FfToolbar,
     FfToolbarSeparator,
     FfTree,
+    FfDataGrid,
     FfTagGroup,
     FfNumberField,
     FfSlider,
     FfSplitView,
+    FfReorderList,
+    FfCommandPalette,
+    FfCalendar,
+    FfDatePicker,
+    FfTimeField,
+    FfFeed,
+    FfFeedItem,
     LucideCopy,
     LucideMaximize,
     LucidePencil,
@@ -375,6 +394,52 @@ export class App {
     { id: 'archive', label: 'Archive' },
   ];
   protected readonly adapter = signal<string | undefined>('orders-validate');
+  protected readonly propertyColumns: DataGridColumn[] = [
+    { key: 'name', label: 'Name', sortable: true, kind: 'mono' },
+    { key: 'value', label: 'Value', editable: true },
+    { key: 'source', label: 'Source', sortable: true, kind: 'muted' },
+  ];
+  protected readonly properties = signal([
+    { id: 'timeout', name: 'jdbc.timeout', value: '30', source: 'Application' },
+    { id: 'retries', name: 'http.retries', value: '3', source: 'Environment' },
+    { id: 'queue', name: 'jms.queue', value: 'orders.in', source: 'Configuration' },
+    { id: 'loglevel', name: 'log.level', value: 'INFO', source: 'Application' },
+  ]);
+
+  protected changeProperty({ rowId, column, value }: DataGridCellChange): void {
+    this.properties.update((all) => all.map((p) => (p.id === rowId ? { ...p, [column]: value } : p)));
+  }
+
+  protected readonly pipeline = signal([
+    { id: 'validate', label: 'Validate input' },
+    { id: 'transform', label: 'Transform to XML' },
+    { id: 'enrich', label: 'Enrich customer' },
+    { id: 'send', label: 'Send to queue' },
+  ]);
+
+  protected readonly paletteOpen = signal(false);
+  protected readonly paletteCommands = [
+    { id: 'adapters', label: 'Go to adapters', group: 'Navigation' },
+    { id: 'configurations', label: 'Go to configurations', group: 'Navigation' },
+    { id: 'logs', label: 'Go to logs', group: 'Navigation', keywords: ['logging'] },
+    { id: 'reload', label: 'Reload configuration', group: 'Actions', shortcut: 'Ctrl+R' },
+    { id: 'preferences', label: 'Preferences', group: 'Actions', keywords: ['settings'] },
+    { id: 'export', label: 'Export logs', group: 'Actions', disabled: true },
+  ];
+
+  protected readonly allActivity = [
+    { id: 'a1', title: 'Orders 1.4.2 deployed to Test', when: '09:12' },
+    { id: 'a2', title: 'Invoices adapter restarted', when: '09:05' },
+    { id: 'a3', title: 'Certificate for Acceptance renewed', when: '08:47' },
+    { id: 'a4', title: 'Customers 2.0.0 deployed to Production', when: '08:30' },
+    { id: 'a5', title: 'Nightly backup finished', when: '03:00' },
+    { id: 'a6', title: 'Maintenance window ended', when: '04:00' },
+    { id: 'a7', title: 'Payments adapter paused', when: 'Yesterday 17:20' },
+    { id: 'a8', title: 'Orders 1.4.1 deployed to Test', when: 'Yesterday 15:02' },
+  ];
+  protected readonly activity = signal(this.allActivity.slice(0, 5));
+  protected readonly activityTitle = (event: FeedEntry) => String(event['title']);
+
   protected readonly statusFilters: TagItem[] = [
     { id: 'healthy', label: 'Healthy' },
     { id: 'attention', label: 'Needs attention' },

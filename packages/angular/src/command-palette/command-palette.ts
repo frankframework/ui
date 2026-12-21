@@ -1,0 +1,201 @@
+import { Dialog, type DialogRef } from '@angular/cdk/dialog';
+import { Overlay } from '@angular/cdk/overlay';
+import { DOCUMENT } from '@angular/common';
+import {
+  ApplicationRef,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  model,
+  output,
+  signal,
+  TemplateRef,
+  viewChild,
+} from '@angular/core';
+import { LucideSearch } from '@lucide/angular';
+import {
+  commandPalette,
+  filterCommands,
+  firstCommand,
+  flattenCommands,
+  isCommandPaletteKey,
+  nextCommand,
+  type Command,
+} from '@frankframework/ui-styles';
+
+let nextId = 0;
+
+/**
+ * Every action of the app behind one key: Ctrl+K (Cmd+K) opens a dialog with a search field; typing filters the
+ * commands, Up and Down move through them (wrapping), Enter or a click runs one, Escape closes and focus goes back.
+ * The field is a combobox that keeps focus while the active command is shown with `aria-activedescendant`. Our own
+ * code in both frameworks on the shared model in @frankframework/ui-styles (ADR 0003); the CDK dialog.
+ *
+ * ```html
+ * <ff-command-palette [commands]="commands" (action)="run($event.id)" />
+ * ```
+ */
+@Component({
+  selector: 'ff-command-palette',
+  imports: [LucideSearch],
+  // The dialog renders in an overlay; the element itself takes no room.
+  host: { class: 'hidden' },
+  template: `
+    <ng-template #content>
+      <div [class]="styles.dialog()">
+        <div [class]="styles.search()">
+          <svg lucideSearch aria-hidden="true"></svg>
+          <input
+            #search
+            role="combobox"
+            aria-label="Command"
+            aria-expanded="true"
+            [attr.aria-controls]="id + '-list'"
+            aria-autocomplete="list"
+            [attr.aria-activedescendant]="activeCommand() ? optionId(activeCommand()!) : null"
+            autocomplete="off"
+            spellcheck="false"
+            [placeholder]="placeholder()"
+            [class]="styles.input()"
+            [value]="query()"
+            (input)="onQuery($event)"
+            (keydown)="onKeydown($event)"
+          />
+        </div>
+        <div [id]="id + '-list'" role="listbox" aria-label="Commands" [class]="styles.list()">
+          @for (group of groups(); track group.name) {
+            <div
+              role="group"
+              [attr.aria-labelledby]="group.name ? id + '-group-' + group.name : null"
+              [class]="styles.group()"
+            >
+              @if (group.name) {
+                <div [id]="id + '-group-' + group.name" role="presentation" [class]="styles.groupLabel()">
+                  {{ group.name }}
+                </div>
+              }
+              @for (command of group.commands; track command.id) {
+                <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+                <div
+                  [id]="optionId(command)"
+                  role="option"
+                  [attr.aria-selected]="command === activeCommand()"
+                  [attr.aria-disabled]="command.disabled || null"
+                  [class]="styles.option()"
+                  (pointermove)="command.disabled || active.set(flat().indexOf(command))"
+                  (click)="command.disabled || run(command)"
+                >
+                  {{ command.label }}
+                  @if (command.shortcut) {
+                    <kbd [class]="styles.shortcut()">{{ command.shortcut }}</kbd>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+        @if (groups().length === 0) {
+          <p role="status" [class]="styles.empty()">No commands found</p>
+        }
+      </div>
+    </ng-template>
+  `,
+})
+export class FfCommandPalette {
+  readonly commands = input.required<readonly Command[]>();
+  /** Two-way bindable: `[(open)]`. Ctrl+K or Cmd+K toggles it, unless `shortcut` is false. */
+  readonly open = model(false);
+  /** Listen for Ctrl+K and Cmd+K on the page. */
+  readonly shortcut = input(true);
+  readonly placeholder = input('Type a command or search');
+  /** A command was chosen; the palette closes. */
+  readonly action = output<Command>();
+
+  protected readonly id = `ff-command-palette-${nextId++}`;
+  protected readonly styles = commandPalette();
+  protected readonly query = signal('');
+  protected readonly groups = computed(() => filterCommands(this.commands(), this.query()));
+  protected readonly flat = computed(() => flattenCommands(this.groups()));
+  protected readonly active = signal(-1);
+  protected readonly activeCommand = computed(() => this.flat()[this.active()]);
+
+  private readonly dialog = inject(Dialog);
+  private readonly overlay = inject(Overlay);
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly app = inject(ApplicationRef);
+  private readonly content = viewChild.required<TemplateRef<unknown>>('content');
+  private readonly search = viewChild<ElementRef<HTMLInputElement>>('search');
+  private ref: DialogRef | null = null;
+
+  constructor() {
+    effect(() => {
+      if (this.open() && !this.ref) this.show();
+      if (!this.open() && this.ref) this.ref.close();
+    });
+    const document = inject(DOCUMENT);
+    const onKey = (event: KeyboardEvent) => {
+      if (!this.shortcut() || !isCommandPaletteKey(event)) return;
+      event.preventDefault();
+      this.open.set(!this.open());
+    };
+    document.addEventListener('keydown', onKey);
+    inject(DestroyRef).onDestroy(() => document.removeEventListener('keydown', onKey));
+  }
+
+  protected optionId(command: Command): string {
+    return `${this.id}-option-${command.id}`;
+  }
+
+  private show(): void {
+    // The search starts empty every time, with the first command active.
+    this.query.set('');
+    this.active.set(firstCommand(this.flat()));
+    const ref = this.dialog.open(this.content(), {
+      ariaLabel: 'Command palette',
+      autoFocus: false,
+      backdropClass: this.styles.backdrop(),
+      positionStrategy: this.overlay.position().global().centerHorizontally().top('15vh'),
+    });
+    ref.closed.subscribe(() => {
+      this.ref = null;
+      this.open.set(false);
+    });
+    this.ref = ref;
+    // Render the dialog now, then type in it.
+    this.changeDetector.detectChanges();
+    this.search()?.nativeElement.focus();
+  }
+
+  protected onQuery(event: Event): void {
+    this.query.set((event.target as HTMLInputElement).value);
+    this.active.set(firstCommand(this.flat()));
+  }
+
+  protected run(command: Command): void {
+    this.open.set(false);
+    this.action.emit(command);
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    const flat = this.flat();
+    const next = nextCommand(event.key, this.active(), flat);
+    if (next !== undefined) {
+      event.preventDefault();
+      this.active.set(next);
+      // Render now (the list is in the CDK overlay, outside this view), so the next key sees the new option.
+      this.app.tick();
+      document.getElementById(this.optionId(flat[next]))?.scrollIntoView({ block: 'nearest' });
+    } else if (event.key === 'Enter') {
+      const command = this.activeCommand();
+      if (command && !command.disabled) {
+        event.preventDefault();
+        this.run(command);
+      }
+    }
+  }
+}

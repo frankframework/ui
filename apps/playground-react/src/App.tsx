@@ -81,12 +81,20 @@ import {
   Toolbar,
   ToolbarSeparator,
   Tree,
+  DataGrid,
+  type DataGridColumn,
   type TreeNode,
   TagGroup,
   type TagItem,
   NumberField,
   Slider,
   SplitView,
+  ReorderList,
+  CommandPalette,
+  Calendar,
+  DatePicker,
+  TimeField,
+  Feed,
   Button,
   DropdownMenu,
   MenuItem,
@@ -163,6 +171,53 @@ const adapterTree: TreeNode[] = [
     ],
   },
   { id: 'archive', label: 'Archive' },
+];
+
+interface Property {
+  id: string;
+  name: string;
+  value: string;
+  source: string;
+}
+
+const propertyColumns: DataGridColumn<Property>[] = [
+  { key: 'name', label: 'Name', sortable: true, kind: 'mono' },
+  { key: 'value', label: 'Value', editable: true },
+  { key: 'source', label: 'Source', sortable: true, kind: 'muted' },
+];
+
+const initialProperties: Property[] = [
+  { id: 'timeout', name: 'jdbc.timeout', value: '30', source: 'Application' },
+  { id: 'retries', name: 'http.retries', value: '3', source: 'Environment' },
+  { id: 'queue', name: 'jms.queue', value: 'orders.in', source: 'Configuration' },
+  { id: 'loglevel', name: 'log.level', value: 'INFO', source: 'Application' },
+];
+
+const initialPipeline = [
+  { id: 'validate', label: 'Validate input' },
+  { id: 'transform', label: 'Transform to XML' },
+  { id: 'enrich', label: 'Enrich customer' },
+  { id: 'send', label: 'Send to queue' },
+];
+
+const paletteCommands = [
+  { id: 'adapters', label: 'Go to adapters', group: 'Navigation' },
+  { id: 'configurations', label: 'Go to configurations', group: 'Navigation' },
+  { id: 'logs', label: 'Go to logs', group: 'Navigation', keywords: ['logging'] },
+  { id: 'reload', label: 'Reload configuration', group: 'Actions', shortcut: 'Ctrl+R' },
+  { id: 'preferences', label: 'Preferences', group: 'Actions', keywords: ['settings'] },
+  { id: 'export', label: 'Export logs', group: 'Actions', disabled: true },
+];
+
+const allActivity = [
+  { id: 'a1', title: 'Orders 1.4.2 deployed to Test', when: '09:12' },
+  { id: 'a2', title: 'Invoices adapter restarted', when: '09:05' },
+  { id: 'a3', title: 'Certificate for Acceptance renewed', when: '08:47' },
+  { id: 'a4', title: 'Customers 2.0.0 deployed to Production', when: '08:30' },
+  { id: 'a5', title: 'Nightly backup finished', when: '03:00' },
+  { id: 'a6', title: 'Maintenance window ended', when: '04:00' },
+  { id: 'a7', title: 'Payments adapter paused', when: 'Yesterday 17:20' },
+  { id: 'a8', title: 'Orders 1.4.1 deployed to Test', when: 'Yesterday 15:02' },
 ];
 
 const statusFilters: TagItem[] = [
@@ -320,6 +375,10 @@ export function App() {
   const [restartOpen, setRestartOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [adapter, setAdapter] = useState('orders-validate');
+  const [properties, setProperties] = useState(initialProperties);
+  const [pipeline, setPipeline] = useState(initialPipeline);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [activity, setActivity] = useState(allActivity.slice(0, 5));
   const [labels, setLabels] = useState(initialLabels);
 
   function chose(action: string) {
@@ -946,6 +1005,18 @@ export function App() {
               className="w-72"
             />
           </div>
+          <div id="data-grids">
+            <DataGrid
+              aria-label="Properties"
+              columns={propertyColumns}
+              rows={properties}
+              selectionMode="multiple"
+              defaultSort={{ column: 'name', direction: 'ascending' }}
+              onCellChange={(id, column, value) =>
+                setProperties(properties.map((p) => (p.id === id ? { ...p, [column]: value } : p)))
+              }
+            />
+          </div>
         </div>
       </section>
 
@@ -988,6 +1059,33 @@ export function App() {
             className="h-full"
             start={<p className="p-3 text-body text-secondary">Adapters</p>}
             end={<p className="p-3 text-body text-secondary">Details</p>}
+          />
+        </div>
+        <div id="reorder-lists" className="w-full max-w-sm">
+          <ReorderList aria-label="Pipeline" items={pipeline} onReorder={setPipeline} />
+        </div>
+        <div id="date-pickers" className="grid w-full max-w-xl grid-cols-2 items-start gap-4">
+          <FormField label="Start date" help="From 3 December 2026">
+            <DatePicker defaultValue="2026-12-21" min="2026-12-03" max="2027-03-31" />
+          </FormField>
+          <FormField label="Maintenance at">
+            <TimeField defaultValue="02:30" />
+          </FormField>
+          <Calendar aria-label="Release date" defaultValue="2026-12-21" min="2026-12-03" />
+        </div>
+        <div id="feeds" className="w-full max-w-md">
+          <Feed
+            aria-label="Activity"
+            items={activity}
+            total={allActivity.length}
+            itemLabel={(event) => event.title}
+            renderItem={(event) => (
+              <>
+                <p className="text-body-strong">{event.title}</p>
+                <p className="text-body-small text-secondary">{event.when}</p>
+              </>
+            )}
+            onLoadMore={() => setActivity(allActivity.slice(0, activity.length + 3))}
           />
         </div>
         <div id="tag-groups" className="flex flex-col gap-6">
@@ -1254,6 +1352,15 @@ export function App() {
           </p>
         </header>
         <div id="overlays" className="flex w-fit flex-wrap items-center gap-3 p-1">
+          <Button variant="secondary" onClick={() => setPaletteOpen(true)}>
+            Command palette
+          </Button>
+          <CommandPalette
+            commands={paletteCommands}
+            open={paletteOpen}
+            onOpenChange={setPaletteOpen}
+            onAction={(command) => chose(command.label)}
+          />
           <ContextMenu
             aria-label="Actions for Orders"
             onAction={(id) => chose(id)}

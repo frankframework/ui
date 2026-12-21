@@ -58,17 +58,17 @@ showcase's Theming page.
 
 ## Components
 
-| Group             | Components                                                                                                                                    |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Layout            | Container, Stack, Grid, Page section, Panel, Divider, Split view                                                                              |
-| Actions           | Button (icons, loading), Icon button, Toolbar                                                                                                 |
-| Form controls     | Form field, Text input, Textarea, Select, Combobox, Search, Checkbox, Radio group, Toggle, Segmented control, Number field, Slider, Tag group |
-| Files             | File drop area, File row                                                                                                                      |
-| Feedback & status | Status badge, Tag, File type tag, Page banner, Grouped page banner, Toast, Progress meter, Empty state, Spinner, Announcer                    |
-| Menus & dialogs   | Dropdown menu, Context menu, Modal, Popover, Tooltip                                                                                          |
-| Data display      | Card, Key-value list, Table (sorting, row details, yes/no mark), Filter toolbar, Tabs, Disclosure, Accordion, Tree, Pagination                |
-| Environments      | Env chip, Env stripe, Env switcher, Env summary                                                                                               |
-| App shell         | App layout (with skip link), App rail, Sidebar, Nav item, Breadcrumb, Page header, App logo                                                   |
+| Group             | Components                                                                                                                                                                       |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Layout            | Container, Stack, Grid, Page section, Panel, Divider, Split view                                                                                                                 |
+| Actions           | Button (icons, loading), Icon button, Toolbar                                                                                                                                    |
+| Form controls     | Form field, Text input, Textarea, Select, Combobox, Search, Checkbox, Radio group, Toggle, Segmented control, Number field, Slider, Tag group, Date picker, Calendar, Time field |
+| Files             | File drop area, File row                                                                                                                                                         |
+| Feedback & status | Status badge, Tag, File type tag, Page banner, Grouped page banner, Toast, Progress meter, Empty state, Spinner, Announcer                                                       |
+| Menus & dialogs   | Dropdown menu, Context menu, Modal, Popover, Tooltip, Command palette                                                                                                            |
+| Data display      | Card, Key-value list, Table (sorting, row details, yes/no mark), Filter toolbar, Tabs, Disclosure, Accordion, Tree, Pagination, Data grid, Reorder list, Feed                    |
+| Environments      | Env chip, Env stripe, Env switcher, Env summary                                                                                                                                  |
+| App shell         | App layout (with skip link), App rail, Sidebar, Nav item, Breadcrumb, Page header, App logo                                                                                      |
 
 All of them are in the showcase, a Storybook with both frameworks, docs pages, controls and a theme and
 density switch, and on the playground page (see below), in every variant and state. How they behave, and why the

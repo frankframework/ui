@@ -54,6 +54,15 @@ This ADR lists those choices, so nobody undoes one by accident.
   Enter to select, Delete or Backspace to remove (all selected tags, if the focused one is selected), after which
   focus moves to the next tag. React Aria puts the remove buttons in the Tab order; both leave them out, as
   Delete does the same from the tag. With no tags left, the empty text gets focus.
+- **Dates are ISO strings** (`2026-12-21`), without time zones: what forms and APIs exchange. The date picker is a
+  text field (`YYYY-MM-DD`) with a button that opens a calendar in a popover; a typed date is checked on Enter or
+  when the field is left and, when wrong or out of range, marks the field invalid and keeps the text. Not React
+  Aria's DateField (a field per part): our own code in both, on one model (`calendar-model.ts`).
+- **Calendar:** the WAI-ARIA date picker grid with one Tab stop: arrows by a day and a week, Home and End to the
+  start and end of the week, Page Up and Page Down by a month, with Shift by a year. Days out of range are
+  `aria-disabled` and skipped by the keys (they stop at the limit). Weeks start on Monday (`firstDay`). Opened
+  from the date picker, the chosen (or today's) day gets focus; choosing closes it and focus returns to the button.
+- **Time field:** the browser's own time input, in both frameworks the same element.
 
 ### Menus and overlays
 
@@ -74,6 +83,10 @@ This ADR lists those choices, so nobody undoes one by accident.
   it when there is no room). The CDK's context menu does this in Angular; React Aria has none, so the React menu
   opens at an empty element placed at the pointer. It works like the dropdown menu otherwise, and focus returns to
   the area. The area must be focusable, or the keyboard cannot reach the menu.
+- **Command palette:** Ctrl+K (⌘K) opens it anywhere on the page; a modal with a combobox and a listbox. Focus
+  stays in the input; the arrow keys move the active option (`aria-activedescendant`), skip disabled ones and
+  wrap; Enter runs it and closes the palette. Filtering matches every typed word, ignoring case and accents,
+  with commands that start with the text first (`command-model.ts`). "No commands found" is a status outside the list.
 - **Positions:** menus and popovers open below their trigger, left-aligned, 4 px apart, or above when there
   is no room. Tooltips open 6 px above, or below.
 
@@ -107,6 +120,18 @@ This ADR lists those choices, so nobody undoes one by accident.
   then goes to the first child; Left closes, then goes to the parent; Home and End; Enter and Space select;
   typing goes to the next item that starts with the letters. A click on the chevron opens without selecting. At the
   start the path to the selected item is open.
+- **Data grid**, next to the table, for property pages and other cells to edit: the WAI-ARIA grid with one Tab
+  stop. Arrows move between cells, Home and End along the row, Ctrl+Home and Ctrl+End to the first and last cell,
+  Page Up and Page Down by a page. Enter, F2 or typing edits an editable cell; Enter saves, Escape cancels, both
+  return focus to the cell. Space selects the row, or sorts in a sortable header; Ctrl+A selects all. Our own
+  code in both, on one model (`grid-model.ts`).
+- **Reorder list:** drag by the handle, or with the keyboard: Space or Enter picks up an item, the arrows (Home,
+  End) move it, Space or Enter drops it, Escape or Tab puts it back. Every step is announced. Our own code in
+  both (`reorder-model.ts`); dragging from one place to another (a palette onto a canvas) is not part of it.
+- **Feed:** the WAI-ARIA feed: each item is an article in the Tab order, with `aria-posinset` and `aria-setsize`
+  (-1 when the total is unknown). Page Down and Page Up move between articles, Ctrl+End and Ctrl+Home leave the
+  feed. More loads when its end scrolls into view or on Page Down at the last article; while loading, the feed is
+  `aria-busy` and the status below says so (`feed-model.ts`).
 - **Pagination buttons** stay focusable at the first and last page (`aria-disabled`), like the loading button.
 
 ### Environments
