@@ -70,6 +70,8 @@ export interface AppLayoutProps {
   /** Whether the sidebar shows (controlled). */
   sidebarOpen?: boolean;
   onSidebarOpenChange?: (open: boolean) => void;
+  /** Text of the link that skips to the page, the first thing the Tab key reaches. Default: "Skip to content". */
+  skipLinkLabel?: string;
   className?: string;
 }
 
@@ -91,6 +93,7 @@ export function AppLayout({
   children,
   sidebarOpen,
   onSidebarOpenChange,
+  skipLinkLabel = 'Skip to content',
   className,
 }: AppLayoutProps) {
   const overlay = useOverlay();
@@ -112,6 +115,8 @@ export function AppLayout({
   }, [overlay, setOpen]);
 
   const sidebarId = useId();
+  const mainId = useId();
+  const main = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const registerToggle = useCallback((button: HTMLButtonElement | null) => {
     toggleRef.current = button;
@@ -144,12 +149,25 @@ export function AppLayout({
   return (
     <LayoutContext.Provider value={{ open, overlay, setOpen, sidebarId, registerToggle }}>
       <div ref={root} className={styles.root({ class: className })}>
+        <a
+          href={`#${mainId}`}
+          className={styles.skipLink()}
+          onClick={(event) => {
+            // Focus the page without changing the URL, which a router may watch.
+            event.preventDefault();
+            main.current?.focus();
+          }}
+        >
+          {skipLinkLabel}
+        </a>
         {environment && <EnvStripe environment={environment} />}
         <div className={styles.frame()}>
           {rail}
           <div className={styles.body()}>
             {sidebar}
-            <main className={styles.main()}>{children}</main>
+            <main ref={main} id={mainId} tabIndex={-1} className={styles.main()}>
+              {children}
+            </main>
           </div>
         </div>
       </div>

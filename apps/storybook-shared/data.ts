@@ -21,3 +21,19 @@ export const adapterTree = [
   },
   { id: 'archive', label: 'Archive' },
 ];
+
+/** Tag group: status filters, one of them disabled. */
+export const statusFilters = [
+  { id: 'healthy', label: 'Healthy' },
+  { id: 'attention', label: 'Needs attention' },
+  { id: 'failed', label: 'Failed' },
+  { id: 'nothing', label: 'Nothing deployed', disabled: true },
+];
+
+/** Tag group: removable labels on an adapter. */
+export const labels = [
+  { id: 'api', label: 'api' },
+  { id: 'orders', label: 'orders' },
+  { id: 'deprecated', label: 'deprecated' },
+  { id: 'internal', label: 'internal' },
+];

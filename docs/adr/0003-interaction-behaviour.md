@@ -41,6 +41,19 @@ This ADR lists those choices, so nobody undoes one by accident.
   list open), so both are adjusted to this.
 - **Loading button:** shows a spinner, ignores clicks (also Enter, Space and submit), but keeps its colours
   and stays focusable (`aria-disabled`, `aria-busy`) so focus is not lost.
+- **Number field:** React Aria's NumberField; Angular copies it on the shared step model (`number-model.ts`, from
+  React Stately) and `@internationalized/number`, the parser React Aria uses. The input is a text box ("Number
+  field"), not a spin button. Up, Down, Page Up and Page Down step, Home and End go to the limits, and so does the
+  wheel while focused. Only number characters go in; the number is clamped and snapped when the field is left or
+  Enter is pressed. The − and + buttons are not in the Tab order and repeat while held. Numbers follow the browser's
+  language. Changes are announced.
+- **Slider:** React Aria's Slider, copied in Angular. Each thumb is a hidden native range input. Shift with an
+  arrow, Page Up and Page Down move by a tenth; a click on the track moves the nearest thumb; the thumbs of a
+  range cannot pass each other, and each is named by its own label and the slider's ("Fastest Response time").
+- **Tag group:** React Aria's TagGroup, copied in Angular: a grid with one Tab stop, arrows that wrap, Space or
+  Enter to select, Delete or Backspace to remove (all selected tags, if the focused one is selected), after which
+  focus moves to the next tag. React Aria puts the remove buttons in the Tab order; both leave them out, as
+  Delete does the same from the tag. With no tags left, the empty text gets focus.
 
 ### Menus and overlays
 
@@ -123,6 +136,11 @@ This ADR lists those choices, so nobody undoes one by accident.
 
 ### Layout
 
+- **Split view:** the WAI-ARIA window splitter, our own code in both on one model (`split-model.ts`). The
+  separator is focusable, its value is the first pane's size in percent; arrows along the split move 5%, Home and
+  End go to the limits, Enter collapses the first pane and brings it back.
+- **Skip link:** the app layout starts with "Skip to main content", shown when it gets keyboard focus; it moves
+  focus to the main landmark.
 - **Breakpoints are Tailwind's defaults** (sm 640, md 768, lg 1024, xl 1280, 2xl 1536), decided in #15. The
   apps run on laptops and desktops, these widths fit that, and Tailwind users already know them. Below `lg`
   (1024) the sidebar opens over the page. Use the names (`lg:`), never a width of your own.
@@ -142,6 +160,8 @@ This ADR lists those choices, so nobody undoes one by accident.
   info and success use `role="status"` or the toaster's polite live region.
 - **Toasts close by themselves, except errors:** 5 s, warnings 8 s; error toasts stay until closed, so there
   is time to read them.
+- **Announcements without a toast:** `announce(message, politeness)` from the styles package, re-exported by
+  both, speaks a message through one shared live region; for changes that show no message, like "Draft saved".
 - **Progress meter level follows the value:** busy from 70%, near limit from 85%, at limit at 100%.
   Screen readers hear the value and the level ("45% of 500m, Comfortable").
 

@@ -148,6 +148,10 @@ for (const theme of themes) {
         'disclosures',
         'toolbars',
         'trees',
+        'number-fields',
+        'sliders',
+        'split-views',
+        'tag-groups',
         'environments',
         'comboboxes',
         'page-headers',
@@ -253,9 +257,17 @@ for (const theme of themes) {
           await page.keyboard.press('Shift+Tab');
           await page.keyboard.press('Tab');
           shots[`${name}-disclosures`] = await page.locator('#disclosures').screenshot({ animations: 'disabled' });
+          await page.getByRole('row', { name: 'Healthy' }).focus();
+          await page.keyboard.press('ArrowRight');
+          await page.keyboard.press('Space');
+          await expect(page.getByRole('row', { name: 'Needs attention' })).toHaveAttribute(
+            'data-focus-visible',
+            'true',
+          );
+          shots[`${name}-tag-groups`] = await page.locator('#tag-groups').screenshot({ animations: 'disabled' });
           await page.close();
         }
-        for (const key of ['trees', 'toolbars', 'disclosures']) {
+        for (const key of ['trees', 'toolbars', 'disclosures', 'tag-groups']) {
           await expectIdentical(testInfo, `${key}-focus-${label}`, shots[`react-${key}`]!, shots[`angular-${key}`]!);
         }
       });
@@ -656,6 +668,18 @@ for (const [name, url] of Object.entries(apps)) {
       await expect(crumbs.locator('[aria-current=page]')).toHaveText('Test');
       await expect(shell.getByRole('heading', { level: 1, name: 'Test' })).toBeVisible();
       await expect(shell.getByRole('main')).toBeVisible();
+    });
+
+    test('a skip link, shown on keyboard focus, takes focus to the page', async ({ page }) => {
+      await open(page, url);
+      const shell = page.locator('#app-shell');
+      const skip = shell.getByRole('link', { name: 'Skip to content' });
+      expect((await skip.boundingBox())!.width).toBeLessThanOrEqual(1);
+      await skip.focus();
+      expect((await skip.boundingBox())!.width).toBeGreaterThan(50);
+      await page.keyboard.press('Enter');
+      await expect(shell.getByRole('main')).toBeFocused();
+      expect(new URL(page.url()).hash).toBe('');
     });
 
     test('a rail item shows its name as a tooltip, without repeating it as a description', async ({ page }) => {
@@ -1172,6 +1196,199 @@ for (const [name, url] of Object.entries(apps)) {
       await expect(page.getByRole('tabpanel', { name: 'Overview' })).toBeFocused();
       await list.getByRole('tab', { name: 'Logs' }).click({ force: true });
       await expect(page.getByRole('tabpanel')).toHaveText('Health and versions of the application.');
+    });
+  });
+
+  test.describe(`${name}: tag group`, () => {
+    test('selectable: one Tab stop, arrows wrap and skip disabled tags, Space, Enter and a click select', async ({
+      page,
+    }) => {
+      await open(page, url);
+      const grid = page.getByRole('grid', { name: 'Status' });
+      const tag = (name: string) => grid.getByRole('row', { name });
+      await expect(grid).toHaveAttribute('aria-multiselectable', 'true');
+      await expect(tag('Healthy')).toHaveAttribute('aria-selected', 'true');
+      await expect(tag('Nothing deployed')).toHaveAttribute('aria-disabled', 'true');
+      await tag('Healthy').focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(tag('Needs attention')).toBeFocused();
+      await page.keyboard.press('End');
+      await expect(tag('Failed')).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(tag('Healthy')).toBeFocused();
+      await page.keyboard.press('ArrowUp');
+      await expect(tag('Failed')).toBeFocused();
+      await page.keyboard.press('Space');
+      await expect(tag('Failed')).toHaveAttribute('aria-selected', 'true');
+      await page.keyboard.press('Enter');
+      await expect(tag('Failed')).toHaveAttribute('aria-selected', 'false');
+      await tag('Needs attention').click();
+      await expect(tag('Needs attention')).toHaveAttribute('aria-selected', 'true');
+      // One Tab stop: Tab goes on to the next group, Shift+Tab comes back to the tag used last.
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('grid', { name: 'Labels' }).getByRole('row').first()).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(tag('Needs attention')).toBeFocused();
+    });
+
+    test('removable: Delete and Backspace remove, focus moves on; the cross is not a Tab stop', async ({ page }) => {
+      await open(page, url);
+      const grid = page.getByRole('grid', { name: 'Labels' });
+      const tag = (name: string) => grid.getByRole('row', { name });
+      await expect(tag('api').getByRole('button', { name: 'Remove api' })).toHaveAttribute('tabindex', '-1');
+      await tag('orders').focus();
+      await page.keyboard.press('Delete');
+      await expect(tag('orders')).toHaveCount(0);
+      await expect(tag('deprecated')).toBeFocused();
+      await page.keyboard.press('End');
+      await page.keyboard.press('Backspace');
+      await expect(tag('internal')).toHaveCount(0);
+      await expect(tag('deprecated')).toBeFocused();
+      await tag('api').getByRole('button', { name: 'Remove api' }).click();
+      await expect(tag('api')).toHaveCount(0);
+      await expect(tag('deprecated')).toBeFocused();
+      await page.keyboard.press('Delete');
+      const empty = page.getByRole('group', { name: 'Labels' });
+      await expect(empty).toHaveText('No labels');
+      await expect(empty).toBeFocused();
+    });
+  });
+
+  test.describe(`${name}: number field`, () => {
+    test('keys step and stop at the limits; typing is committed, clamped and snapped; buttons step', async ({
+      page,
+    }) => {
+      await open(page, url);
+      const field = (name: string) => page.locator('#number-fields').getByRole('textbox', { name, exact: true });
+      const replicas = field('Replicas');
+      await expect(replicas).toHaveAttribute('aria-roledescription', 'Number field');
+      await replicas.focus();
+      for (const [key, value] of [
+        ['ArrowUp', '3'],
+        ['ArrowDown', '2'],
+        ['PageUp', '3'],
+        ['End', '10'],
+        ['ArrowUp', '10'],
+        ['Home', '0'],
+        ['ArrowDown', '0'],
+      ]) {
+        await page.keyboard.press(key);
+        await expect(replicas).toHaveValue(value);
+      }
+      await replicas.fill('abc');
+      await expect(replicas).toHaveValue('0');
+      await replicas.fill('99');
+      await page.keyboard.press('Tab');
+      await expect(replicas).toHaveValue('10');
+      const cpu = field('CPU limit');
+      await cpu.fill('33');
+      await page.keyboard.press('Enter');
+      await expect(cpu).toHaveValue('35%');
+      const group = page.locator('#number-fields [role=group]').first();
+      await expect(group.getByRole('button', { name: 'Increase' })).toBeDisabled();
+      await group.getByRole('button', { name: 'Decrease' }).click();
+      await expect(replicas).toHaveValue('9');
+      await expect(replicas).toBeFocused();
+      await expect(group.getByRole('button', { name: 'Decrease' })).toHaveAttribute('tabindex', '-1');
+      await expect(field('Port')).toBeDisabled();
+    });
+  });
+
+  test.describe(`${name}: slider`, () => {
+    test('keys step, page and jump; the track moves the nearest thumb; thumbs drag and cannot pass', async ({
+      page,
+    }) => {
+      await open(page, url);
+      const sliders = page.locator('#sliders');
+      const retention = sliders.getByRole('slider', { name: 'Retention', exact: true });
+      await expect(sliders.getByRole('group', { name: 'Retention' }).getByRole('status')).toHaveText('30 days');
+      await retention.focus();
+      for (const [key, value] of [
+        ['ArrowRight', '31'],
+        ['ArrowDown', '30'],
+        ['PageUp', '39'],
+        ['End', '90'],
+        ['Home', '0'],
+        ['Shift+ArrowRight', '9'],
+      ]) {
+        await page.keyboard.press(key);
+        await expect(retention).toHaveValue(value);
+      }
+      await expect(retention).toHaveAttribute('aria-valuetext', '9 days');
+
+      const track = sliders.locator('> *').first().locator('.touch-none.relative');
+      const box = (await track.boundingBox())!;
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(retention).toHaveValue('45');
+      await expect(retention).toBeFocused();
+      const thumb = sliders.locator('> *').first().locator('.size-4');
+      const thumbBox = (await thumb.boundingBox())!;
+      await page.mouse.move(thumbBox.x + thumbBox.width / 2, thumbBox.y + thumbBox.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.2, thumbBox.y + 30, { steps: 5 });
+      await expect(thumb).toHaveAttribute('data-dragging', 'true');
+      await page.mouse.up();
+      await expect(retention).toHaveValue('18');
+      await expect(thumb).not.toHaveAttribute('data-dragging', 'true');
+
+      const fastest = sliders.getByRole('slider', { name: 'Fastest Response time' });
+      const slowest = sliders.getByRole('slider', { name: 'Slowest Response time' });
+      await fastest.focus();
+      await page.keyboard.press('End');
+      await expect(fastest).toHaveValue('800');
+      await expect(slowest).toHaveAttribute('min', '800');
+      await expect(sliders.getByRole('group', { name: 'Response time' }).getByRole('status')).toHaveText('~800');
+      const rangeBox = (await sliders.locator('> *').nth(2).locator('.touch-none.relative').boundingBox())!;
+      await page.mouse.click(rangeBox.x + rangeBox.width * 0.9, rangeBox.y + rangeBox.height / 2);
+      await expect(slowest).toHaveValue('1800');
+      await expect(sliders.getByRole('slider', { name: 'Locked' })).toBeDisabled();
+    });
+  });
+
+  test.describe(`${name}: split view`, () => {
+    test('the separator resizes with arrows, Home, End and Enter, and by dragging', async ({ page }) => {
+      await open(page, url);
+      const view = page.locator('#split-views');
+      const separator = view.getByRole('separator', { name: 'Adapters' });
+      await expect(separator).toHaveAttribute('aria-orientation', 'vertical');
+      const start = view.locator('[id$=start]');
+      await expect(separator).toHaveAttribute('aria-controls', (await start.getAttribute('id'))!);
+      await separator.focus();
+      for (const [key, value] of [
+        ['ArrowRight', '35'],
+        ['ArrowLeft', '30'],
+        ['ArrowUp', '30'],
+        ['Home', '10'],
+        ['End', '90'],
+        ['Enter', '10'],
+        ['Enter', '90'],
+      ]) {
+        await page.keyboard.press(key);
+        await expect(separator).toHaveAttribute('aria-valuenow', value);
+      }
+      const box = (await separator.boundingBox())!;
+      const root = (await view.locator('> *').boundingBox())!;
+      await page.mouse.move(box.x + 0.5, box.y + 40);
+      await page.mouse.down();
+      await page.mouse.move(root.x + root.width / 2, box.y + 40, { steps: 4 });
+      await expect(separator).toHaveAttribute('data-dragging', 'true');
+      await page.mouse.up();
+      await expect(separator).toHaveAttribute('aria-valuenow', '50');
+      await expect(separator).not.toHaveAttribute('data-dragging', 'true');
+      expect(Math.round((await start.boundingBox())!.width)).toBe(Math.round(root.width / 2));
+    });
+  });
+
+  test.describe(`${name}: announcer`, () => {
+    test('announces in a polite live region, also the same message twice', async ({ page }) => {
+      await open(page, url);
+      const live = page.locator('[data-ff-announcer="polite"]');
+      await page.getByRole('button', { name: 'Announce, without a toast' }).click();
+      await expect(live).toHaveAttribute('aria-live', 'polite');
+      await expect(live).toHaveText('Draft saved');
+      await page.getByRole('button', { name: 'Announce, without a toast' }).click();
+      await expect(live.locator('div')).toHaveCount(2);
+      expect((await live.boundingBox())!.width).toBeLessThanOrEqual(1);
     });
   });
 

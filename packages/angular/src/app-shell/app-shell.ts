@@ -77,6 +77,7 @@ export class FfCurrentPage {
   imports: [FfEnvStripe],
   host: { '[class]': 'styles.root()', '(keydown.escape)': 'closeOverlay()', '(click)': 'onClick($event)' },
   template: `
+    <a [href]="'#' + mainId" [class]="styles.skipLink()" (click)="skipToMain($event, main)">{{ skipLinkLabel() }}</a>
     @if (environment(); as environment) {
       <ff-env-stripe [environment]="environment" />
     }
@@ -84,7 +85,7 @@ export class FfCurrentPage {
       <ng-content select="ff-app-rail" />
       <div [class]="styles.body()">
         <ng-content select="ff-sidebar" />
-        <main [class]="styles.main()"><ng-content /></main>
+        <main #main [id]="mainId" tabindex="-1" [class]="styles.main()"><ng-content /></main>
       </div>
     </div>
   `,
@@ -98,6 +99,9 @@ export class FfAppLayout {
   /** Narrow screen: the sidebar opens over the page. */
   readonly overlay = signal(false);
   readonly sidebarId = `ff-sidebar-${nextId++}`;
+  protected readonly mainId = `ff-main-${nextId++}`;
+  /** Text of the link that skips to the page, the first thing the Tab key reaches. */
+  readonly skipLinkLabel = input('Skip to content');
   /** Gets focus back when the sidebar closes over the page. Set by FfSidebarToggle. */
   toggleElement?: HTMLElement;
   protected readonly styles = appLayout();
@@ -113,6 +117,12 @@ export class FfAppLayout {
     update();
     query.addEventListener('change', update);
     inject(DestroyRef).onDestroy(() => query.removeEventListener('change', update));
+  }
+
+  /** Focuses the page without changing the URL, which the router watches. */
+  protected skipToMain(event: Event, main: HTMLElement): void {
+    event.preventDefault();
+    main.focus();
   }
 
   protected closeOverlay(): void {

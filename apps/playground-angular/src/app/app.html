@@ -294,6 +294,7 @@
     <div class="flex gap-3">
       <button ff-button variant="secondary" (click)="showToast('success')">Show a success toast</button>
       <button ff-button variant="secondary" (click)="showToast('error')">Show an error toast</button>
+      <button ff-button variant="secondary" (click)="announce('Draft saved')">Announce, without a toast</button>
     </div>
   </section>
 
@@ -506,6 +507,57 @@
         </div>
         <ff-tree id="trees" aria-label="Adapters" [items]="adapterTree" [(selected)]="adapter" class="w-72" />
       </div>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">Tags, numbers and ranges</h2>
+      <p class="text-body text-secondary">
+        A tag group selects filters or removes labels: one Tab stop, arrow keys between the tags, Delete to remove.
+      </p>
+    </header>
+    <div id="number-fields" class="grid w-full max-w-xl grid-cols-2 gap-4">
+      <ff-form-field label="Replicas" help="0 to 10">
+        <ff-number-field [min]="0" [max]="10" [value]="2" />
+      </ff-form-field>
+      <ff-form-field label="CPU limit">
+        <ff-number-field [min]="0" [max]="1" [step]="0.05" [value]="0.25" [formatOptions]="{ style: 'percent' }" />
+      </ff-form-field>
+      <ff-form-field label="Timeout (s)" error="At least 5 seconds">
+        <ff-number-field [min]="5" [value]="5" />
+      </ff-form-field>
+      <ff-form-field label="Port">
+        <ff-number-field [value]="8080" disabled [formatOptions]="{ useGrouping: false }" />
+      </ff-form-field>
+    </div>
+    <div id="sliders" class="grid w-full max-w-xl grid-cols-2 gap-x-8 gap-y-6">
+      <ff-slider label="Retention" [value]="30" [max]="90" [formatOptions]="{ style: 'unit', unit: 'day' }" />
+      <ff-slider label="Sample rate" [value]="0.25" [max]="1" [step]="0.05" [formatOptions]="{ style: 'percent' }" />
+      <ff-slider
+        label="Response time"
+        [value]="[200, 800]"
+        [max]="2000"
+        [step]="50"
+        [thumbLabels]="['Fastest', 'Slowest']"
+      />
+      <ff-slider label="Locked" [value]="60" disabled />
+    </div>
+    <div id="split-views" class="h-40 w-full max-w-xl rounded-md border border-default">
+      <ff-split-view label="Adapters" class="h-full">
+        <p start class="p-3 text-body text-secondary">Adapters</p>
+        <p end class="p-3 text-body text-secondary">Details</p>
+      </ff-split-view>
+    </div>
+    <div id="tag-groups" class="flex flex-col gap-6">
+      <ff-tag-group label="Status" [items]="statusFilters" selectionMode="multiple" [(selected)]="statusFilter" />
+      <ff-tag-group
+        label="Labels"
+        [items]="labels()"
+        emptyText="No labels"
+        [removable]="true"
+        (remove)="dropLabels($event)"
+      />
     </div>
   </section>
 

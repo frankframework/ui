@@ -117,6 +117,7 @@ import {
   type ButtonVariant,
   type IconButtonVariant,
   type SelectOption,
+  announce,
   FfAccordion,
   FfContextMenu,
   FfDisclosure,
@@ -124,6 +125,11 @@ import {
   FfToolbarSeparator,
   FfTree,
   type TreeNode,
+  FfTagGroup,
+  type TagItem,
+  FfNumberField,
+  FfSlider,
+  FfSplitView,
 } from '@frankframework/ui-angular';
 
 type Environment = 'test' | 'acceptance' | 'production';
@@ -195,6 +201,10 @@ interface Secret {
     FfToolbar,
     FfToolbarSeparator,
     FfTree,
+    FfTagGroup,
+    FfNumberField,
+    FfSlider,
+    FfSplitView,
     LucideCopy,
     LucideMaximize,
     LucidePencil,
@@ -342,6 +352,7 @@ export class App {
   });
   protected readonly page = signal(1);
   protected readonly tab = signal('overview');
+  protected readonly announce = announce;
   protected readonly accordionOpen = signal(['network']);
   protected readonly adapterTree: TreeNode[] = [
     {
@@ -364,6 +375,23 @@ export class App {
     { id: 'archive', label: 'Archive' },
   ];
   protected readonly adapter = signal<string | undefined>('orders-validate');
+  protected readonly statusFilters: TagItem[] = [
+    { id: 'healthy', label: 'Healthy' },
+    { id: 'attention', label: 'Needs attention' },
+    { id: 'failed', label: 'Failed' },
+    { id: 'nothing', label: 'Nothing deployed', disabled: true },
+  ];
+  protected readonly statusFilter = signal(['healthy']);
+  protected readonly labels = signal<TagItem[]>([
+    { id: 'api', label: 'api' },
+    { id: 'orders', label: 'orders' },
+    { id: 'deprecated', label: 'deprecated' },
+    { id: 'internal', label: 'internal' },
+  ]);
+
+  protected dropLabels(ids: string[]): void {
+    this.labels.set(this.labels().filter((label) => !ids.includes(label.id)));
+  }
 
   /** Check: has a value, cross: missing, dash: not used there. */
   protected hasValue(secret: Secret, environment: Environment): boolean | null {

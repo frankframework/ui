@@ -75,12 +75,18 @@ import {
   Tabs,
   type SortDirection,
   Accordion,
+  announce,
   ContextMenu,
   Disclosure,
   Toolbar,
   ToolbarSeparator,
   Tree,
   type TreeNode,
+  TagGroup,
+  type TagItem,
+  NumberField,
+  Slider,
+  SplitView,
   Button,
   DropdownMenu,
   MenuItem,
@@ -157,6 +163,19 @@ const adapterTree: TreeNode[] = [
     ],
   },
   { id: 'archive', label: 'Archive' },
+];
+
+const statusFilters: TagItem[] = [
+  { id: 'healthy', label: 'Healthy' },
+  { id: 'attention', label: 'Needs attention' },
+  { id: 'failed', label: 'Failed' },
+  { id: 'nothing', label: 'Nothing deployed', disabled: true },
+];
+const initialLabels: TagItem[] = [
+  { id: 'api', label: 'api' },
+  { id: 'orders', label: 'orders' },
+  { id: 'deprecated', label: 'deprecated' },
+  { id: 'internal', label: 'internal' },
 ];
 
 const iconVariants: { value: IconButtonVariant; label: string }[] = [
@@ -301,6 +320,7 @@ export function App() {
   const [restartOpen, setRestartOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [adapter, setAdapter] = useState('orders-validate');
+  const [labels, setLabels] = useState(initialLabels);
 
   function chose(action: string) {
     toast.show({ status: 'info', title: `Chose: ${action}` });
@@ -672,6 +692,9 @@ export function App() {
           <Button variant="secondary" onClick={() => showToast('error')}>
             Show an error toast
           </Button>
+          <Button variant="secondary" onClick={() => announce('Draft saved')}>
+            Announce, without a toast
+          </Button>
         </div>
       </section>
 
@@ -923,6 +946,58 @@ export function App() {
               className="w-72"
             />
           </div>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h2 className="font-heading text-title-section">Tags, numbers and ranges</h2>
+          <p className="text-body text-secondary">
+            A tag group selects filters or removes labels: one Tab stop, arrow keys between the tags, Delete to remove.
+          </p>
+        </header>
+        <div id="number-fields" className="grid w-full max-w-xl grid-cols-2 gap-4">
+          <FormField label="Replicas" help="0 to 10">
+            <NumberField min={0} max={10} defaultValue={2} />
+          </FormField>
+          <FormField label="CPU limit">
+            <NumberField min={0} max={1} step={0.05} defaultValue={0.25} formatOptions={{ style: 'percent' }} />
+          </FormField>
+          <FormField label="Timeout (s)" error="At least 5 seconds">
+            <NumberField min={5} defaultValue={2} />
+          </FormField>
+          <FormField label="Port">
+            <NumberField defaultValue={8080} disabled formatOptions={{ useGrouping: false }} />
+          </FormField>
+        </div>
+        <div id="sliders" className="grid w-full max-w-xl grid-cols-2 gap-x-8 gap-y-6">
+          <Slider label="Retention" defaultValue={30} max={90} formatOptions={{ style: 'unit', unit: 'day' }} />
+          <Slider label="Sample rate" defaultValue={0.25} max={1} step={0.05} formatOptions={{ style: 'percent' }} />
+          <Slider
+            label="Response time"
+            defaultValue={[200, 800]}
+            max={2000}
+            step={50}
+            thumbLabels={['Fastest', 'Slowest']}
+          />
+          <Slider label="Locked" defaultValue={60} disabled />
+        </div>
+        <div id="split-views" className="h-40 w-full max-w-xl rounded-md border border-default">
+          <SplitView
+            label="Adapters"
+            className="h-full"
+            start={<p className="p-3 text-body text-secondary">Adapters</p>}
+            end={<p className="p-3 text-body text-secondary">Details</p>}
+          />
+        </div>
+        <div id="tag-groups" className="flex flex-col gap-6">
+          <TagGroup label="Status" items={statusFilters} selectionMode="multiple" defaultSelected={['healthy']} />
+          <TagGroup
+            label="Labels"
+            items={labels}
+            emptyText="No labels"
+            onRemove={(ids) => setLabels(labels.filter((label) => !ids.includes(label.id)))}
+          />
         </div>
       </section>
 
