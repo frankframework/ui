@@ -11,6 +11,8 @@
 [data-theme='light'] {
   /* Warning text on the warning background: 700 gives 3.8, 800 gives 6.2. */
   --ff-color-status-warning-fg: var(--ff-color-warning-800);
+  /* Muted text (hints, timestamps): neutral-500 gives 3.1 on white, 600 gives 5.4. Same as secondary text. */
+  --ff-color-text-muted: var(--ff-color-neutral-600);
   /* Danger button on hover (bg-error-strong). Penpot has no token; this is the light error text colour. */
   --ff-color-status-error-hover: var(--ff-color-error-700);
 }

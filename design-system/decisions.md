@@ -91,3 +91,7 @@ Besluiten fase 1 (Foundations):
 - Iconen: Lucide v0.468, componenten "Icon / <naam>", gelijk aan @lucide/angular / lucide-react.
 
 Volgende fasen: 2 basiscomponenten · 3 samengestelde componenten · 4 app-frame · 5 portal-patronen · 6 schermen omzetten + spec voor FE.
+
+## Neutrals terug naar koel (dec 2026)
+
+De primitive-tokens `color.neutral.*` waren warm (beige, b.v. 50 = #FCF8F5), in strijd met besluit 1 en met alle ontwerpen (pagina 01–04 gebruiken de koele grijzen). Teruggezet naar de koele schaal van de Foundations-pagina (50 = #F8F9FA … 950 = #0D0F11); 450 (geen swatch) = #9CA3AD, tussen 400 en 500. `border.control` (light) wijst nu naar 500, zoals getekend. De library zet muted tekst in light op 600, want 500 haalt geen WCAG AA op wit (3,1:1).
