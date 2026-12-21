@@ -26,10 +26,13 @@ pnpm lint           # ESLint
 pnpm build          # build the packages
 pnpm test           # unit tests of the styles package
 pnpm test:parity    # Angular and React must look and behave the same
+pnpm build:storybook && pnpm test:a11y   # every story passes axe (WCAG 2.1 AA), light and dark
 ```
 
 When a parity test fails, open `tests/parity/playwright-report/index.html`: it shows the React screenshot,
-the Angular screenshot and a diff. In CI, the same report is attached to the run as `parity-report`.
+the Angular screenshot and a diff. In CI, the same report is attached to the run as `parity-report`. A failing accessibility test names the rule, the
+element and, for contrast, both colours. A colour fix goes in `packages/styles/src/contrast.css`, never in the
+generated `tokens.css`.
 
 ## Where things live
 

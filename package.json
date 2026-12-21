@@ -15,6 +15,7 @@
     "format:check": "prettier --check .",
     "test": "pnpm build:styles && pnpm --filter './packages/*' --if-present test",
     "test:parity": "pnpm build:styles && pnpm --filter parity-tests test",
+    "test:a11y": "pnpm --filter a11y-tests test",
     "typecheck": "pnpm -r --if-present typecheck"
   },
   "devDependencies": {

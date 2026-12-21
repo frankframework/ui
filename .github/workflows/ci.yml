@@ -71,6 +71,9 @@ jobs:
       - name: Parity tests (Angular vs React)
         run: pnpm test:parity
 
+      - name: Accessibility tests (every story, WCAG 2.1 AA)
+        run: pnpm test:a11y
+
       - name: Upload parity report
         if: failure()
         uses: actions/upload-artifact@v7
