@@ -1,0 +1,88 @@
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { feed, feedKeyAction, focusOutside } from '@frankframework/ui-styles';
+
+export interface FeedProps<T extends { id: string }> {
+  'aria-label': string;
+  items: readonly T[];
+  /** Name of an article, read when it gets focus: its title. */
+  itemLabel: (item: T) => string;
+  renderItem: (item: T) => ReactNode;
+  /** How many there are in all, when known: screen readers hear "3 of 40". */
+  total?: number;
+  /** More are being loaded: the feed is busy and says so. */
+  loading?: boolean;
+  /** Asked when the end of the feed comes into view, or Page Down is pressed on the last article. */
+  onLoadMore?: () => void;
+  className?: string;
+}
+
+/**
+ * A list that grows while you read it, as the WAI-ARIA feed: each item is an article in the Tab order; Page Down
+ * and Page Up move between them, Ctrl+End and Ctrl+Home leave the feed. More loads when its end comes into view.
+ * Our own code in both frameworks on the shared model in @frankframework/ui-styles (ADR 0003).
+ *
+ * ```tsx
+ * <Feed aria-label="Activity" items={events} itemLabel={(e) => e.title} renderItem={(e) => <Event {...e} />} />
+ * ```
+ */
+export function Feed<T extends { id: string }>({
+  items,
+  itemLabel,
+  renderItem,
+  total,
+  loading = false,
+  onLoadMore,
+  className,
+  ...aria
+}: FeedProps<T>) {
+  const root = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const latest = useRef({ loading, onLoadMore });
+  useEffect(() => {
+    latest.current = { loading, onLoadMore };
+  });
+  const styles = feed();
+
+  // Load more when the end comes into view.
+  useEffect(() => {
+    if (!end.current || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting) && !latest.current.loading) latest.current.onLoadMore?.();
+    });
+    observer.observe(end.current);
+    return () => observer.disconnect();
+  }, []);
+
+  const onKeyDown = (event: KeyboardEvent, index: number) => {
+    const action = feedKeyAction(event, index, items.length);
+    if (!action) return;
+    event.preventDefault();
+    if (action.type === 'focus') root.current?.querySelectorAll<HTMLElement>('article')[action.index]?.focus();
+    else if (action.type === 'loadMore') {
+      if (!loading) onLoadMore?.();
+    } else if (root.current) focusOutside(root.current, action.to);
+  };
+
+  return (
+    <div className={className}>
+      <div ref={root} role="feed" aria-label={aria['aria-label']} aria-busy={loading} className={styles.root()}>
+        {items.map((item, index) => (
+          <article
+            key={item.id}
+            tabIndex={0}
+            aria-label={itemLabel(item)}
+            aria-posinset={index + 1}
+            aria-setsize={total ?? -1}
+            className={styles.article()}
+            onKeyDown={(event) => onKeyDown(event, index)}
+          >
+            {renderItem(item)}
+          </article>
+        ))}
+      </div>
+      <div ref={end} role="status" className={styles.status()}>
+        {loading ? 'Loading more…' : total !== undefined && items.length >= total ? `All ${total} loaded` : ''}
+      </div>
+    </div>
+  );
+}

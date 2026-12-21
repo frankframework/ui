@@ -8,6 +8,7 @@ import {
   Separator,
   type Key,
 } from 'react-aria-components';
+import { createPortal } from 'react-dom';
 import { menu } from '@frankframework/ui-styles';
 import { asDomElement } from './as-dom-element.js';
 
@@ -117,13 +118,15 @@ export function ContextMenu({ menu: items, onAction, children, ...aria }: Contex
     setPoint({ x: event.clientX, y: event.clientY });
   };
   // The menu opens at a point, the same as the CDK's context menu in Angular: an empty element there is its anchor.
+  // It goes in the body: inside a transformed ancestor (a Storybook docs page, an animated drawer) `fixed` would be
+  // relative to that ancestor, not the window, and the menu would open away from the pointer.
   const at: CSSProperties = { position: 'fixed', left: point?.x, top: point?.y, width: 0, height: 0 };
   return (
     <>
       <div className="contents" onContextMenu={open}>
         {children}
       </div>
-      {point && <div ref={anchor} style={at} />}
+      {point && createPortal(<div ref={anchor} style={at} />, document.body)}
       <AriaPopover
         triggerRef={anchor}
         isOpen={!!point}

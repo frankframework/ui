@@ -1,5 +1,5 @@
 import { booleanAttribute, computed, Directive, inject, input } from '@angular/core';
-import { textarea, textInput } from '@frankframework/ui-styles';
+import { textarea, textInput, timeField } from '@frankframework/ui-styles';
 import { FfFormField } from '../form-field/form-field';
 
 /*
@@ -66,4 +66,20 @@ export class FfTextInput extends FieldControl {
 })
 export class FfTextarea extends FieldControl {
   protected readonly classes = textarea();
+}
+
+/**
+ * A time of day: the browser's own time input (`HH:mm`, or with `step` seconds), styled like the text input. Every
+ * native attribute and Angular forms work; the browser handles the keys and screen readers, as in React.
+ *
+ * ```html
+ * <input type="time" ff-time-field formControlName="at" />
+ * ```
+ */
+@Directive({
+  selector: 'input[type=time][ff-time-field]',
+  host: { ...host, '[class]': 'classes' },
+})
+export class FfTimeField extends FieldControl {
+  protected readonly classes = timeField();
 }

@@ -36,6 +36,9 @@ build.
 | Form controls   | Number field      | Default, Percent            |
 | Form controls   | Slider            | Default, Range              |
 | Form controls   | Tag group         | Default, Removable          |
+| Form controls   | Date picker       | Default                     |
+| Form controls   | Calendar          | Default                     |
+| Form controls   | Time field        | Default                     |
 | Files           | File drop area    | Default                     |
 | Files           | File row          | Default, Statuses           |
 | Feedback        | Status badge      | Default, Statuses           |
@@ -50,16 +53,20 @@ build.
 | Menus & dialogs | Dropdown menu     | Default                     |
 | Menus & dialogs | Context menu      | Default                     |
 | Menus & dialogs | Modal             | Default, Destructive        |
+| Menus & dialogs | Command palette   | Default                     |
 | Menus & dialogs | Popover           | Default                     |
 | Menus & dialogs | Tooltip           | Default                     |
 | Data display    | Card              | Default, WithAction, Flush  |
 | Data display    | Key-value list    | Default                     |
+| Data display    | Feed              | Default                     |
 | Data display    | Table             | Default, Sortable           |
+| Data display    | Data grid         | Default, Selectable         |
 | Data display    | Filter toolbar    | Default                     |
 | Data display    | Tabs              | Default                     |
 | Data display    | Disclosure        | Default                     |
 | Data display    | Accordion         | Default, Multiple           |
 | Data display    | Tree              | Default                     |
+| Data display    | Reorder list      | Default                     |
 | Data display    | Pagination        | Default                     |
 | Environments    | Env chip          | Default, Environments       |
 | Environments    | Env stripe        | Default                     |

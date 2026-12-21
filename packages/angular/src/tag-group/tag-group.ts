@@ -1,5 +1,6 @@
 import { InputModalityDetector } from '@angular/cdk/a11y';
 import {
+  ChangeDetectorRef,
   afterNextRender,
   Component,
   computed,
@@ -130,6 +131,7 @@ export class FfTagGroup {
   protected readonly focusedId = signal<string | undefined>(undefined);
   protected readonly focusVisibleId = signal<string | undefined>(undefined);
   private readonly modality = inject(InputModalityDetector);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   protected readonly keyboard = toSignal(this.modality.modalityDetected, { initialValue: null });
 
   private readonly rows = viewChildren<ElementRef<HTMLElement>>('row');
@@ -140,6 +142,8 @@ export class FfTagGroup {
   protected onRowFocus(id: string): void {
     this.focusedId.set(id);
     this.focusVisibleId.set(this.modality.mostRecentModality === 'keyboard' ? id : undefined);
+    // Move the Tab stop now: a Tab right after a click must come back here, as in React.
+    this.changeDetector.detectChanges();
   }
 
   protected isSelected(id: string): boolean {

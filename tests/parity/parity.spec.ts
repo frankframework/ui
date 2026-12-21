@@ -38,6 +38,10 @@ function selectTrigger(page: Page, id: string) {
  * React Aria's popover (absolute) are composited differently, which changes the anti-aliasing of a few pixels.
  */
 async function fitWindowToPage(page: Page): Promise<void> {
+  // The feed loads more when its end shows, which a page-tall window does: load it first, or the page grows after.
+  await page.locator('#feeds').scrollIntoViewIfNeeded();
+  await expect(page.locator('#feeds [role=status]')).toHaveText('All 8 loaded');
+  await page.evaluate(() => window.scrollTo(0, 0));
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   // Some room to spare: alignToWholePixel may push the page down by up to a pixel.
   await page.setViewportSize({ width: page.viewportSize()!.width, height: height + 16 });
@@ -148,9 +152,13 @@ for (const theme of themes) {
         'disclosures',
         'toolbars',
         'trees',
+        'data-grids',
         'number-fields',
         'sliders',
         'split-views',
+        'reorder-lists',
+        'date-pickers',
+        'feeds',
         'tag-groups',
         'environments',
         'comboboxes',
@@ -330,7 +338,7 @@ for (const theme of themes) {
         await expectIdentical(testInfo, `environments-focus-${label}`, shots['react']!, shots['angular']!);
       });
 
-      test('overlays look identical: menu, modal, popover, tooltip', async ({ browser }, testInfo) => {
+      test('overlays look identical: menu, modal, command palette, popover, tooltip', async ({ browser }, testInfo) => {
         const shots: Record<string, Buffer> = {};
         for (const [name, url] of Object.entries(apps)) {
           const page = await browser.newPage();
@@ -353,6 +361,14 @@ for (const theme of themes) {
           shots[`${name}-modal-confirm`] = await page.getByRole('dialog').screenshot({ animations: 'disabled' });
           await page.keyboard.press('Escape');
           await expect(page.getByRole('dialog')).toHaveCount(0);
+          await page.getByRole('button', { name: 'Command palette' }).click();
+          const palette = page.getByRole('dialog', { name: 'Command palette' });
+          shots[`${name}-command-palette`] = await palette.screenshot({ animations: 'disabled' });
+          await page.keyboard.type('go');
+          await page.keyboard.press('ArrowDown');
+          shots[`${name}-command-palette-filtered`] = await palette.screenshot({ animations: 'disabled' });
+          await page.keyboard.press('Escape');
+          await expect(page.getByRole('dialog')).toHaveCount(0);
 
           await page.locator('#popover-trigger').click();
           shots[`${name}-popover`] = await page.getByRole('dialog').screenshot({ animations: 'disabled' });
@@ -365,7 +381,16 @@ for (const theme of themes) {
           shots[`${name}-tooltip`] = await page.getByRole('tooltip').screenshot({ animations: 'disabled' });
           await page.close();
         }
-        for (const key of ['menu', 'menu-keyboard', 'modal-form', 'modal-confirm', 'popover', 'tooltip']) {
+        for (const key of [
+          'menu',
+          'menu-keyboard',
+          'modal-form',
+          'modal-confirm',
+          'command-palette',
+          'command-palette-filtered',
+          'popover',
+          'tooltip',
+        ]) {
           await expectIdentical(testInfo, `${key}-${label}`, shots[`react-${key}`]!, shots[`angular-${key}`]!);
         }
       });
@@ -1376,6 +1401,254 @@ for (const [name, url] of Object.entries(apps)) {
       await expect(separator).toHaveAttribute('aria-valuenow', '50');
       await expect(separator).not.toHaveAttribute('data-dragging', 'true');
       expect(Math.round((await start.boundingBox())!.width)).toBe(Math.round(root.width / 2));
+    });
+  });
+
+  test.describe(`${name}: data grid`, () => {
+    test('one Tab stop, cell by cell, sorting, selection and editing', async ({ page }) => {
+      await open(page, url);
+      const grid = page.getByRole('grid', { name: 'Properties' });
+      const cell = (row: number, col: number) => grid.locator(`[data-row="${row}"][data-col="${col}"]`);
+      const names = () => grid.locator('tbody tr td:nth-child(2)').allTextContents();
+      await expect(grid.locator('[tabindex="0"]')).toHaveCount(1);
+      await grid.locator('[tabindex="0"]').focus();
+      await expect(cell(0, 0)).toBeFocused();
+      for (const [key, row, col] of [
+        ['ArrowDown', 1, 0],
+        ['ArrowRight', 1, 1],
+        ['End', 1, 3],
+        ['Home', 1, 0],
+        ['Control+End', 4, 3],
+        ['Control+Home', 0, 0],
+        ['PageDown', 4, 0],
+        ['PageUp', 1, 0],
+      ] as const) {
+        await page.keyboard.press(key);
+        await expect(cell(row, col)).toBeFocused();
+      }
+
+      // Sorting: the Name header, already ascending, turns descending.
+      await expect(grid.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'ascending');
+      await cell(0, 1).focus();
+      await page.keyboard.press('Enter');
+      await expect(grid.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'descending');
+      expect((await names()).map((n) => n.trim())).toEqual(['log.level', 'jms.queue', 'jdbc.timeout', 'http.retries']);
+      await page.keyboard.press(' ');
+      await expect(grid.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'ascending');
+
+      // Selection: Space on a row, Ctrl+A all and none.
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press(' ');
+      await expect(grid.locator('tbody tr[aria-selected=true]')).toHaveCount(1);
+      await page.keyboard.press('Control+a');
+      await expect(grid.locator('tbody tr[aria-selected=true]')).toHaveCount(4);
+      await expect(grid.getByRole('checkbox', { name: 'Select all' })).toBeChecked();
+      await page.keyboard.press('Control+a');
+      await expect(grid.locator('tbody tr[aria-selected=true]')).toHaveCount(0);
+
+      // Editing: Enter edits, Enter commits; typing starts editing, Escape cancels.
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Home');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+      await expect(cell(2, 2)).toBeFocused();
+      await expect(cell(2, 2)).toHaveText('30');
+      await page.keyboard.press('Enter');
+      const editor = grid.getByRole('textbox', { name: 'Value' });
+      await expect(editor).toBeFocused();
+      await expect(editor).toHaveValue('30');
+      await editor.fill('60');
+      await page.keyboard.press('Enter');
+      await expect(cell(2, 2)).toBeFocused();
+      await expect(cell(2, 2)).toHaveText('60');
+      await page.keyboard.press('9');
+      await expect(editor).toHaveValue('9');
+      await page.keyboard.press('Escape');
+      await expect(cell(2, 2)).toHaveText('60');
+      await expect(cell(2, 2)).toBeFocused();
+      // Only the value column edits.
+      await page.keyboard.press('ArrowLeft');
+      await page.keyboard.press('Enter');
+      await expect(editor).toHaveCount(0);
+      await cell(3, 2).dblclick();
+      await expect(editor).toBeFocused();
+    });
+  });
+
+  test.describe(`${name}: reorder list`, () => {
+    test('the keyboard picks up, moves, drops and cancels; a pointer drags by the handle; all announced', async ({
+      page,
+    }) => {
+      await open(page, url);
+      const list = page.getByRole('list', { name: 'Pipeline' });
+      const order = async () => (await list.locator('li').allTextContents()).map((text) => text.trim());
+      const handle = (name: string) => list.getByRole('button', { name: `Reorder ${name}` });
+      const spoken = page.locator('[data-ff-announcer=assertive]');
+
+      await handle('Transform to XML').focus();
+      await page.keyboard.press(' ');
+      await expect(handle('Transform to XML')).toHaveAttribute('aria-pressed', 'true');
+      await expect(spoken).toContainText('Picked up Transform to XML. Position 2 of 4.');
+      await page.keyboard.press('ArrowDown');
+      await expect(handle('Transform to XML')).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      await expect(handle('Transform to XML')).toHaveAttribute('aria-pressed', 'false');
+      await expect(handle('Transform to XML')).toBeFocused();
+      await expect(spoken).toContainText('Dropped Transform to XML at position 4 of 4.');
+      expect(await order()).toEqual(['Validate input', 'Enrich customer', 'Send to queue', 'Transform to XML']);
+
+      await page.keyboard.press(' ');
+      await page.keyboard.press('Home');
+      await expect.poll(order).toEqual(['Transform to XML', 'Validate input', 'Enrich customer', 'Send to queue']);
+      await page.keyboard.press('Escape');
+      await expect(spoken).toContainText('Cancelled. Transform to XML is back at position 4 of 4.');
+      expect(await order()).toEqual(['Validate input', 'Enrich customer', 'Send to queue', 'Transform to XML']);
+      await expect(handle('Transform to XML')).toBeFocused();
+
+      await list.scrollIntoViewIfNeeded();
+      const from = (await handle('Send to queue').boundingBox())!;
+      const top = (await list.locator('li').first().boundingBox())!;
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(from.x + from.width / 2, top.y + 5, { steps: 8 });
+      await expect(list.locator('li[data-grabbed]')).toHaveCount(1);
+      await page.mouse.up();
+      await expect(list.locator('li[data-grabbed]')).toHaveCount(0);
+      await expect.poll(order).toEqual(['Send to queue', 'Validate input', 'Enrich customer', 'Transform to XML']);
+    });
+  });
+
+  test.describe(`${name}: command palette`, () => {
+    test('Ctrl+K opens it; typing filters, arrows wrap past disabled commands, Enter runs, Escape closes', async ({
+      page,
+    }) => {
+      await open(page, url);
+      const button = page.locator('#overlays').getByRole('button', { name: 'Command palette' });
+      await button.focus();
+      await page.keyboard.press('Control+k');
+      const palette = page.getByRole('dialog', { name: 'Command palette' });
+      const input = palette.getByRole('combobox', { name: 'Command' });
+      await expect(input).toBeFocused();
+      const active = () =>
+        input.evaluate((element) => {
+          const id = element.getAttribute('aria-activedescendant');
+          return (id && document.getElementById(id)?.firstChild?.textContent?.trim()) ?? null;
+        });
+      await expect.poll(active).toBe('Go to adapters');
+      await expect(palette.getByRole('group', { name: 'Actions' }).getByRole('option')).toHaveCount(3);
+      for (const [key, label] of [
+        ['ArrowUp', 'Preferences'],
+        ['ArrowDown', 'Go to adapters'],
+        ['ArrowDown', 'Go to configurations'],
+      ]) {
+        await page.keyboard.press(key);
+        await expect.poll(active).toBe(label);
+      }
+      await page.keyboard.type('settings');
+      await expect(palette.getByRole('option')).toHaveText(['Preferences']);
+      await expect.poll(active).toBe('Preferences');
+      await input.fill('zzz');
+      await expect(palette.getByRole('status')).toHaveText('No commands found');
+      await input.fill('log');
+      await expect(palette.getByRole('option', { name: 'Export logs' })).toHaveAttribute('aria-disabled', 'true');
+      await page.keyboard.press('Enter');
+      await expect(palette).toHaveCount(0);
+      await expect(page.getByText('Go to logs').first()).toBeVisible();
+      await expect(button).toBeFocused();
+
+      await page.keyboard.press('Control+k');
+      await expect(input).toHaveValue('');
+      await page.keyboard.press('Escape');
+      await expect(palette).toHaveCount(0);
+      await expect(button).toBeFocused();
+      await button.click();
+      await palette.getByRole('option', { name: 'Preferences' }).click();
+      await expect(palette).toHaveCount(0);
+    });
+  });
+
+  test.describe(`${name}: dates`, () => {
+    test('calendar keys, limits and choosing; the date picker popover and typed dates; the time field', async ({
+      page,
+    }) => {
+      await open(page, url);
+      const section = page.locator('#date-pickers');
+      const calendar = section.getByRole('group', { name: 'Release date' });
+      const focusedDate = () => page.evaluate(() => (document.activeElement as HTMLElement).dataset['date']);
+      await expect(calendar.locator('[aria-selected=true]')).toHaveAttribute('data-date', '2026-12-21');
+      await calendar.locator('[tabindex="0"]').focus();
+      for (const [key, date] of [
+        ['ArrowRight', '2026-12-22'],
+        ['ArrowDown', '2026-12-29'],
+        ['Home', '2026-12-28'],
+        ['End', '2027-01-03'],
+        ['PageDown', '2027-02-03'],
+        ['Shift+PageUp', '2026-12-03'],
+        ['ArrowUp', '2026-12-03'],
+      ]) {
+        await page.keyboard.press(key);
+        expect(await focusedDate()).toBe(date);
+      }
+      await expect(calendar.locator('[data-date="2026-12-02"]')).toHaveAttribute('aria-disabled', 'true');
+      await page.keyboard.press('Enter');
+      await expect(calendar.locator('[aria-selected=true]')).toHaveAttribute('data-date', '2026-12-03');
+      await calendar.getByRole('button', { name: 'Next month' }).click();
+      await expect(calendar.getByRole('button', { name: 'Next month' })).toBeFocused();
+      await expect(calendar.locator('[data-date="2027-01-03"]')).toHaveAttribute('tabindex', '0');
+
+      const input = section.getByRole('textbox', { name: 'Start date' });
+      const button = section.getByRole('button', { name: 'Choose date' });
+      await expect(input).toHaveValue('2026-12-21');
+      await button.click();
+      const popover = page.getByRole('dialog', { name: 'Choose date' });
+      await expect(popover).toBeVisible();
+      expect(await focusedDate()).toBe('2026-12-21');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Enter');
+      await expect(popover).toHaveCount(0);
+      await expect(input).toHaveValue('2026-12-22');
+      await expect(button).toBeFocused();
+      await button.click();
+      await expect(popover).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(popover).toHaveCount(0);
+      await expect(button).toBeFocused();
+
+      await input.fill('2026-13-01');
+      await page.keyboard.press('Enter');
+      await expect(input).toHaveAttribute('aria-invalid', 'true');
+      await input.fill('2026-12-01');
+      await page.keyboard.press('Enter');
+      await expect(input).toHaveAttribute('aria-invalid', 'true');
+      await input.fill('2027-01-05');
+      await page.keyboard.press('Enter');
+      await expect(input).not.toHaveAttribute('aria-invalid', 'true');
+      await expect(input).toHaveValue('2027-01-05');
+
+      const time = section.getByLabel('Maintenance at');
+      await expect(time).toHaveAttribute('type', 'time');
+      await expect(time).toHaveValue('02:30');
+    });
+  });
+
+  test.describe(`${name}: feed`, () => {
+    test('loads more at its end; Page Down and Page Up between articles; Ctrl+End leaves', async ({ page }) => {
+      await open(page, url);
+      const feed = page.getByRole('feed', { name: 'Activity' });
+      const articles = feed.getByRole('article');
+      await articles.first().focus();
+      await expect(articles).toHaveCount(8);
+      await expect(page.locator('#feeds [role=status]')).toHaveText('All 8 loaded');
+      await expect(articles.first()).toHaveAttribute('aria-posinset', '1');
+      await expect(articles.first()).toHaveAttribute('aria-setsize', '8');
+      await page.keyboard.press('PageDown');
+      await expect(articles.nth(1)).toBeFocused();
+      await page.keyboard.press('PageDown');
+      await page.keyboard.press('PageUp');
+      await expect(articles.nth(1)).toBeFocused();
+      await page.keyboard.press('Control+End');
+      expect(await feed.evaluate((element) => element.contains(document.activeElement))).toBe(false);
     });
   });
 
