@@ -103,8 +103,9 @@ This ADR lists those choices, so nobody undoes one by accident.
 
 ### Layout
 
-- **Breakpoints are Tailwind's** (sm 640, md 768, lg 1024, xl 1280), because the design system has none yet.
-  The sidebar's 1024 is `lg`. Open for WUIDS.
+- **Breakpoints are Tailwind's defaults** (sm 640, md 768, lg 1024, xl 1280, 2xl 1536), decided in #15. The
+  apps run on laptops and desktops, these widths fit that, and Tailwind users already know them. Below `lg`
+  (1024) the sidebar opens over the page. Use the names (`lg:`), never a width of your own.
 - **Sections follow the density:** `gap-section` and `py-section` are 24px compact and 40px comfortable
   (`--ff-density-gap-section`).
 - **Layout boxes are attributes in Angular** (`<main ff-container>`), so the app picks the element. In React,
