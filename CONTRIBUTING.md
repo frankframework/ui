@@ -44,6 +44,8 @@ the Angular screenshot and a diff. In CI, the same report is attached to the run
 | `packages/react/src/<component>/`   | React component                                                                                                  |
 | `apps/playground-*`                 | The same page in both frameworks, used by the parity tests                                                       |
 | `tests/parity/`                     | Playwright tests that compare the playgrounds                                                                    |
+| `apps/storybook-*`                  | The showcase: a Storybook per framework, composed into one site. The docs pages are in `storybook-react`         |
+| `apps/storybook-shared/`            | The story catalogue both Storybooks follow, and the shared controls                                              |
 
 ## Adding a component
 
@@ -71,6 +73,9 @@ Work through these in order. Use Button and Select as examples.
    Keep the two pages identical.
 7. **Parity tests** in `tests/parity/parity.spec.ts`: screenshots per theme and density, plus keyboard tests
    for anything interactive, run against both frameworks.
+8. **Stories** in `apps/storybook-react/src/stories/` and `apps/storybook-angular/src/stories/`: add the
+   component to the catalogue in `apps/storybook-shared/README.md` and write the same stories in both.
+   `pnpm build:storybook` fails when the two lists differ.
 
 ## Rules
 

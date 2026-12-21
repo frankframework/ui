@@ -1,0 +1,37 @@
+{
+  "name": "storybook-angular",
+  "private": true,
+  "scripts": {
+    "dev": "ng run storybook-angular:storybook",
+    "build": "ng run storybook-angular:build-storybook"
+  },
+  "dependencies": {
+    "@angular/aria": "^22.3.4",
+    "@angular/cdk": "^22.3.4",
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/forms": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
+    "@angular/platform-browser-dynamic": "^22.3.4",
+    "@frankframework/ui-angular": "workspace:*",
+    "@frankframework/ui-styles": "workspace:*",
+    "@lucide/angular": "^1.94.0",
+    "rxjs": "^7.8.0",
+    "tslib": "^2.8.0"
+  },
+  "devDependencies": {
+    "@angular-devkit/build-angular": "^22.3.2",
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.4",
+    "@storybook/addon-a11y": "^11.0.7",
+    "@storybook/addon-docs": "^11.0.7",
+    "@storybook/angular": "^11.0.7",
+    "@tailwindcss/postcss": "^4.3.5",
+    "postcss": "^8.5.0",
+    "storybook": "^11.0.7",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.0"
+  }
+}

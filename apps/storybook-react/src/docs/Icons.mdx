@@ -1,0 +1,28 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Docs/Icons" />
+
+# Icons
+
+The library uses [Lucide](https://lucide.dev/icons) directly: `@lucide/angular` and `lucide-react`. There is
+no `Icon` component; Lucide's own components are tree-shaken per icon.
+
+```html
+<!-- Angular -->
+<svg lucideCircleCheck class="size-icon-md text-success" aria-hidden="true"></svg>
+```
+
+```tsx
+// React
+<CircleCheck className="size-icon-md text-success" aria-hidden />
+```
+
+- **Size:** `size-icon-sm`, `size-icon-md` or `size-icon-lg` (14, 16, 20px).
+- **Colour:** an icon takes the text colour, so set a `text-*` class or leave it to its context.
+- **Stroke:** Lucide's default; it renders as the design's 1.33px at 16px. Never change it.
+- **Inside a component** (a button, a menu item, a tag) an icon gets its size and colour from the component.
+  Put it before or after the text.
+- **Decorative icons** get `aria-hidden`. A button with only an icon needs a name: use the Icon button,
+  which takes a `label`.
+
+The icons the design uses are listed, with their Lucide names, in `design-system/icons.md`.

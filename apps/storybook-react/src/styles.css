@@ -1,0 +1,4 @@
+/* What an app using the library with Tailwind needs: fonts, Tailwind, and the library's theme. */
+@import '@frankframework/ui-styles/fonts.css';
+@import 'tailwindcss';
+@import '@frankframework/ui-styles/tailwind.css';

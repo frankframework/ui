@@ -1,0 +1,4 @@
+/* Tailwind and the library's theme. The fonts are a separate entry in angular.json: through Tailwind's
+   PostCSS plugin webpack cannot find their files. */
+@import 'tailwindcss';
+@import '@frankframework/ui-styles/tailwind.css';
