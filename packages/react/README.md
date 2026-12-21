@@ -44,4 +44,4 @@ reloading the page, wrap the app in React Aria's `RouterProvider` once
 </NavItem>
 ```
 
-More: https://github.com/frankframework/ui-components
+More: https://github.com/frankframework/ui

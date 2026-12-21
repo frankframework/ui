@@ -1,4 +1,4 @@
-# ui-components
+# ui
 
 The Frank component library, for Angular and React. One design, two native implementations, identical
 styling. How and why: [docs/adr/0001-multi-framework-architecture.md](docs/adr/0001-multi-framework-architecture.md).
@@ -9,7 +9,7 @@ styling. How and why: [docs/adr/0001-multi-framework-architecture.md](docs/adr/0
 | `packages/angular` (`@frankframework/ui-angular`) | Angular components                                                                 |
 | `packages/react` (`@frankframework/ui-react`)     | React components                                                                   |
 
-**Showcase:** https://frankframework.github.io/ui-components/: every component in both frameworks, with
+**Showcase:** https://frankframework.github.io/ui/: every component in both frameworks, with
 controls, theme and density switches and docs pages.
 
 Design reference: [design-system/README.md](design-system/README.md).

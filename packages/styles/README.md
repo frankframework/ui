@@ -14,4 +14,4 @@ same in both frameworks. Apps normally get it through one of those.
 
 Theme and density: `<html data-theme="light|dark" data-density="compact|comfortable">`.
 
-More: https://github.com/frankframework/ui-components
+More: https://github.com/frankframework/ui
