@@ -19,6 +19,7 @@
  */
 
 @import './tokens.css';
+@import './contrast.css';
 @import './density.css';
 
 @source './components';
@@ -129,7 +130,7 @@
   --background-color-warning-solid: var(--ff-color-status-warning-solid);
   --background-color-error: var(--ff-color-status-error-bg);
   --background-color-error-solid: var(--ff-color-status-error-solid);
-  --background-color-error-strong: var(--ff-color-status-error-fg);
+  --background-color-error-strong: var(--ff-color-status-error-hover);
   --background-color-info: var(--ff-color-status-info-bg);
   --background-color-info-solid: var(--ff-color-status-info-solid);
 
