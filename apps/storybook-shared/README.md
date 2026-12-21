@@ -22,6 +22,7 @@ build.
 | --------------- | ----------------- | --------------------------- |
 | Actions         | Button            | Default, WithIcon, Variants |
 | Actions         | Icon button       | Default, Variants           |
+| Actions         | Toolbar           | Default, Vertical           |
 | Form controls   | Form field        | Default, WithError          |
 | Form controls   | Text input        | Default, Disabled           |
 | Form controls   | Textarea          | Default                     |
@@ -44,6 +45,7 @@ build.
 | Feedback        | Empty state       | Default                     |
 | Feedback        | Spinner           | Default, Sizes              |
 | Menus & dialogs | Dropdown menu     | Default                     |
+| Menus & dialogs | Context menu      | Default                     |
 | Menus & dialogs | Modal             | Default, Destructive        |
 | Menus & dialogs | Popover           | Default                     |
 | Menus & dialogs | Tooltip           | Default                     |
@@ -52,6 +54,9 @@ build.
 | Data display    | Table             | Default, Sortable           |
 | Data display    | Filter toolbar    | Default                     |
 | Data display    | Tabs              | Default                     |
+| Data display    | Disclosure        | Default                     |
+| Data display    | Accordion         | Default, Multiple           |
+| Data display    | Tree              | Default                     |
 | Data display    | Pagination        | Default                     |
 | Environments    | Env chip          | Default, Environments       |
 | Environments    | Env stripe        | Default                     |

@@ -5,6 +5,7 @@ export * from './card/card';
 export * from './choice/checkbox';
 export * from './choice/radio-group';
 export * from './combobox/combobox';
+export * from './disclosure/disclosure';
 export * from './environment/environment';
 export * from './feedback/feedback';
 export * from './file-upload/file-upload';
@@ -24,6 +25,8 @@ export * from './table/table';
 export * from './tabs/tabs';
 export * from './text-field/text-field';
 export * from './theme/theme';
+export * from './toolbar/toolbar';
+export * from './tree/tree';
 export * from './toast/toast';
 export type {
   AppLogoProduct,

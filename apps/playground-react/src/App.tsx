@@ -4,6 +4,14 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
+  Copy,
+  Maximize,
+  Pencil,
+  Play,
+  Redo,
+  Undo,
+  ZoomIn,
+  ZoomOut,
   Download,
   ExternalLink,
   FileCode,
@@ -66,6 +74,13 @@ import {
   TabPanel,
   Tabs,
   type SortDirection,
+  Accordion,
+  ContextMenu,
+  Disclosure,
+  Toolbar,
+  ToolbarSeparator,
+  Tree,
+  type TreeNode,
   Button,
   DropdownMenu,
   MenuItem,
@@ -121,6 +136,27 @@ const ranges: SelectOption[] = [
   { value: '1h', label: 'Last hour' },
   { value: '24h', label: 'Last 24 hours' },
   { value: '7d', label: 'Last 7 days', disabled: true },
+];
+
+const adapterTree: TreeNode[] = [
+  {
+    id: 'orders',
+    label: 'Orders',
+    children: [
+      { id: 'orders-receive', label: 'Receive order' },
+      { id: 'orders-validate', label: 'Validate order' },
+      { id: 'orders-store', label: 'Store order', disabled: true },
+    ],
+  },
+  {
+    id: 'invoices',
+    label: 'Invoices',
+    children: [
+      { id: 'invoices-pdf', label: 'Create PDF', children: [{ id: 'invoices-template', label: 'Template' }] },
+      { id: 'invoices-send', label: 'Send invoice' },
+    ],
+  },
+  { id: 'archive', label: 'Archive' },
 ];
 
 const iconVariants: { value: IconButtonVariant; label: string }[] = [
@@ -264,6 +300,7 @@ export function App() {
   const [certificateOpen, setCertificateOpen] = useState(false);
   const [restartOpen, setRestartOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [adapter, setAdapter] = useState('orders-validate');
 
   function chose(action: string) {
     toast.show({ status: 'info', title: `Chose: ${action}` });
@@ -835,6 +872,62 @@ export function App() {
 
       <section className="flex flex-col gap-4">
         <header className="flex flex-col gap-1">
+          <h2 className="font-heading text-title-section">Disclosure, toolbar and tree</h2>
+          <p className="text-body text-secondary">
+            A disclosure shows and hides content under its heading, an accordion stacks them. A toolbar is one Tab stop;
+            the arrow keys move between its buttons. A tree opens and closes nested items: arrow keys, Enter to select,
+            and typing a name.
+          </p>
+        </header>
+        <div className="grid grid-cols-2 gap-8">
+          <Accordion id="disclosures" defaultExpanded={['network']}>
+            <Disclosure value="general" title="General">
+              <p>Name, description and owner of the application.</p>
+            </Disclosure>
+            <Disclosure value="network" title="Network">
+              <p>Ports, ingress and the allowed origins.</p>
+            </Disclosure>
+            <Disclosure value="advanced" title="Advanced" disabled>
+              <p>Only for administrators.</p>
+            </Disclosure>
+          </Accordion>
+          <div className="flex flex-col gap-6">
+            <Toolbar id="toolbars" aria-label="Canvas">
+              <IconButton label="Zoom in">
+                <ZoomIn />
+              </IconButton>
+              <IconButton label="Zoom out">
+                <ZoomOut />
+              </IconButton>
+              <IconButton label="Fit to screen">
+                <Maximize />
+              </IconButton>
+              <ToolbarSeparator />
+              <IconButton label="Undo">
+                <Undo />
+              </IconButton>
+              <IconButton label="Redo" disabled>
+                <Redo />
+              </IconButton>
+              <ToolbarSeparator />
+              <Button variant="ghost" size="sm">
+                <Play /> Run
+              </Button>
+            </Toolbar>
+            <Tree
+              id="trees"
+              aria-label="Adapters"
+              items={adapterTree}
+              selected={adapter}
+              onSelectedChange={setAdapter}
+              className="w-72"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <header className="flex flex-col gap-1">
           <h2 className="font-heading text-title-section">Environments</h2>
           <p className="text-body text-secondary">
             Quiet environments, loud Production: the label tells them apart, colour is a hint. A chip names the
@@ -1086,6 +1179,32 @@ export function App() {
           </p>
         </header>
         <div id="overlays" className="flex w-fit flex-wrap items-center gap-3 p-1">
+          <ContextMenu
+            aria-label="Actions for Orders"
+            onAction={(id) => chose(id)}
+            menu={
+              <>
+                <MenuItem id="Rename" icon={<Pencil />}>
+                  Rename
+                </MenuItem>
+                <MenuItem id="Duplicate" icon={<Copy />}>
+                  Duplicate
+                </MenuItem>
+                <MenuSeparator />
+                <MenuItem id="Delete" icon={<Trash />} destructive>
+                  Delete
+                </MenuItem>
+              </>
+            }
+          >
+            <div
+              id="context-area"
+              tabIndex={0}
+              className="rounded-md border border-dashed border-strong px-4 py-2 text-body text-secondary outline-focus focus-visible:outline-2"
+            >
+              Right-click: Orders
+            </div>
+          </ContextMenu>
           <DropdownMenu
             trigger={
               <Button id="menu-trigger" variant="secondary">

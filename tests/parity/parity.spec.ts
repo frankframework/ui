@@ -145,6 +145,9 @@ for (const theme of themes) {
         'cards',
         'table',
         'tabs',
+        'disclosures',
+        'toolbars',
+        'trees',
         'environments',
         'comboboxes',
         'page-headers',
@@ -228,6 +231,32 @@ for (const theme of themes) {
             shots[control]!,
             shots[`angular-${key}`]!,
           );
+        }
+      });
+
+      test('tree, toolbar and accordion look identical with keyboard focus', async ({ browser }, testInfo) => {
+        const shots: Record<string, Buffer> = {};
+        for (const [name, url] of Object.entries(apps)) {
+          const page = await browser.newPage();
+          await open(page, `${url}${query}`);
+          // Open "Invoices" and focus its child by keyboard.
+          await page.getByRole('treeitem', { name: 'Validate order' }).focus();
+          await page.keyboard.press('ArrowDown');
+          await page.keyboard.press('ArrowRight');
+          await page.keyboard.press('ArrowRight');
+          await expect(page.getByRole('treeitem', { name: 'Create PDF' })).toBeFocused();
+          shots[`${name}-trees`] = await page.locator('#trees').screenshot({ animations: 'disabled' });
+          await page.getByRole('button', { name: 'Zoom in' }).focus();
+          await page.keyboard.press('ArrowRight');
+          shots[`${name}-toolbars`] = await page.locator('#toolbars').screenshot({ animations: 'disabled' });
+          await page.getByRole('button', { name: 'Network' }).focus();
+          await page.keyboard.press('Shift+Tab');
+          await page.keyboard.press('Tab');
+          shots[`${name}-disclosures`] = await page.locator('#disclosures').screenshot({ animations: 'disabled' });
+          await page.close();
+        }
+        for (const key of ['trees', 'toolbars', 'disclosures']) {
+          await expectIdentical(testInfo, `${key}-focus-${label}`, shots[`react-${key}`]!, shots[`angular-${key}`]!);
         }
       });
 
@@ -900,6 +929,36 @@ for (const [name, url] of Object.entries(apps)) {
 /** Menus, dialogs and hints: the same keyboard and focus behaviour in both frameworks. */
 for (const [name, url] of Object.entries(apps)) {
   test.describe(`${name}: overlays`, () => {
+    test('context menu: opens at the pointer and by keyboard, focuses the first item, gives focus back', async ({
+      page,
+    }) => {
+      await open(page, url);
+      const area = page.locator('#context-area');
+      await area.scrollIntoViewIfNeeded();
+      const box = (await area.boundingBox())!;
+      await area.click({ button: 'right', position: { x: 20, y: 10 } });
+      const menu = page.getByRole('menu', { name: 'Actions for Orders' });
+      await expect(menu.getByRole('menuitem', { name: 'Rename' })).toBeFocused();
+      // The menu's corner is at the pointer: below it, or above it when there is no room.
+      const menuBox = (await menu.boundingBox())!;
+      // Within a pixel: the click lands on a whole pixel, and React Aria rounds popover positions.
+      const pointer = { x: box.x + 20, y: box.y + 10 };
+      expect(Math.abs(menuBox.x - pointer.x)).toBeLessThanOrEqual(1);
+      expect(
+        Math.min(Math.abs(menuBox.y - pointer.y), Math.abs(menuBox.y + menuBox.height - pointer.y)),
+      ).toBeLessThanOrEqual(1);
+      await page.keyboard.press('Escape');
+      await expect(menu).toHaveCount(0);
+      await expect(area).toBeFocused();
+      await page.keyboard.press('Shift+F10');
+      await expect(menu.getByRole('menuitem', { name: 'Rename' })).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      await expect(menu).toHaveCount(0);
+      await expect(page.getByText('Chose: Duplicate')).toBeVisible();
+      await expect(area).toBeFocused();
+    });
+
     test('menu: Enter opens on the first item, arrows skip disabled items, Enter chooses', async ({ page }) => {
       await open(page, url);
       const trigger = page.locator('#menu-trigger');
@@ -1113,6 +1172,100 @@ for (const [name, url] of Object.entries(apps)) {
       await expect(page.getByRole('tabpanel', { name: 'Overview' })).toBeFocused();
       await list.getByRole('tab', { name: 'Logs' }).click({ force: true });
       await expect(page.getByRole('tabpanel')).toHaveText('Health and versions of the application.');
+    });
+  });
+
+  test.describe(`${name}: disclosure, toolbar and tree`, () => {
+    test('accordion: a button in a heading opens one at a time; closed content is hidden but findable', async ({
+      page,
+    }) => {
+      await open(page, url);
+      const general = page.getByRole('heading', { name: 'General', level: 3 }).getByRole('button');
+      const network = page.getByRole('button', { name: 'Network' });
+      await expect(network).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.getByRole('group', { name: 'Network' })).toHaveText('Ports, ingress and the allowed origins.');
+      await expect(page.locator(`#${await general.getAttribute('aria-controls')}`)).toHaveAttribute(
+        'hidden',
+        'until-found',
+      );
+      await general.press('Enter');
+      await expect(general).toHaveAttribute('aria-expanded', 'true');
+      await expect(network).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.getByRole('group', { name: 'Network' })).toHaveCount(0);
+      await general.press('Space');
+      await expect(general).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.getByRole('button', { name: 'Advanced' })).toBeDisabled();
+    });
+
+    test('toolbar: arrows move and stop at the ends, Tab leaves, coming back returns to the last button', async ({
+      page,
+    }) => {
+      await open(page, url);
+      const toolbar = page.getByRole('toolbar', { name: 'Canvas' });
+      await expect(toolbar).toHaveAttribute('aria-orientation', 'horizontal');
+      await toolbar.getByRole('button', { name: 'Zoom in' }).focus();
+      await page.keyboard.press('ArrowLeft');
+      await expect(toolbar.getByRole('button', { name: 'Zoom in' })).toBeFocused();
+      for (const next of ['Zoom out', 'Fit to screen', 'Undo', 'Run']) {
+        await page.keyboard.press('ArrowRight');
+        await expect(toolbar.getByRole('button', { name: next })).toBeFocused();
+      }
+      await page.keyboard.press('ArrowRight');
+      await expect(toolbar.getByRole('button', { name: 'Run' })).toBeFocused();
+      await page.keyboard.press('ArrowLeft');
+      await expect(toolbar.getByRole('button', { name: 'Undo' })).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(toolbar.locator(':focus')).toHaveCount(0);
+      await page.keyboard.press('Tab');
+      await expect(toolbar.getByRole('button', { name: 'Undo' })).toBeFocused();
+    });
+
+    test('tree: one Tab stop; arrows move, open and close; Enter selects; typing finds an item', async ({ page }) => {
+      await open(page, url);
+      const tree = page.getByRole('tree', { name: 'Adapters' });
+      const item = (name: string) => tree.getByRole('treeitem', { name, exact: true });
+      // The path to the selected item is open; only the selected item is in the Tab order.
+      await expect(item('Validate order')).toHaveAttribute('aria-selected', 'true');
+      await expect(item('Orders')).toHaveAttribute('aria-expanded', 'true');
+      await expect(tree.locator('[tabindex="0"]')).toHaveCount(1);
+      await expect(item('Validate order')).toHaveAttribute('tabindex', '0');
+      await expect(item('Validate order')).toHaveAttribute('aria-level', '2');
+      await expect(item('Validate order')).toHaveAttribute('aria-posinset', '2');
+      await expect(item('Validate order')).toHaveAttribute('aria-setsize', '3');
+
+      await item('Validate order').focus();
+      await page.keyboard.press('ArrowDown'); // skips the disabled "Store order"
+      await expect(item('Invoices')).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(item('Invoices')).toHaveAttribute('aria-expanded', 'true');
+      await page.keyboard.press('ArrowRight');
+      await expect(item('Create PDF')).toBeFocused();
+      await page.keyboard.press('ArrowLeft');
+      await expect(item('Invoices')).toBeFocused();
+      await page.keyboard.press('ArrowLeft');
+      await expect(item('Invoices')).toHaveAttribute('aria-expanded', 'false');
+      await expect(item('Create PDF')).toHaveCount(0);
+      await page.keyboard.press('Home');
+      await expect(item('Orders')).toBeFocused();
+      await page.keyboard.press('End');
+      await expect(item('Archive')).toBeFocused();
+      await page.keyboard.press('r');
+      await expect(item('Receive order')).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(item('Receive order')).toHaveAttribute('aria-selected', 'true');
+      await expect(item('Validate order')).toHaveAttribute('aria-selected', 'false');
+      // Leaving and coming back lands on the item focused last.
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      await expect(item('Receive order')).toBeFocused();
+      // A click on the chevron opens without selecting; a click on the row selects.
+      await item('Invoices').locator('[aria-hidden="true"]').first().click();
+      await expect(item('Invoices')).toHaveAttribute('aria-expanded', 'true');
+      await expect(item('Invoices')).toHaveAttribute('aria-selected', 'false');
+      await item('Send invoice').click();
+      await expect(item('Send invoice')).toHaveAttribute('aria-selected', 'true');
+      await item('Store order').click({ force: true });
+      await expect(item('Store order')).toHaveAttribute('aria-selected', 'false');
     });
   });
 }

@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import {
   Menu as AriaMenu,
   MenuItem as AriaMenuItem,
@@ -85,4 +85,62 @@ export function MenuItem({ id, icon, destructive, disabled, onAction, children }
 /** A line between groups of menu items. */
 export function MenuSeparator() {
   return <Separator className={menu().separator()} />;
+}
+
+export interface ContextMenuProps {
+  /** MenuItem and MenuSeparator elements. */
+  menu: ReactNode;
+  /** Called with the id of the chosen item. Items can also have their own onAction. */
+  onAction?: (id: string) => void;
+  /** Accessible name of the menu, for example "Actions for Orders". */
+  'aria-label': string;
+  /** The area that has the menu. Make it focusable, so the keyboard can open it too (Shift+F10, the menu key). */
+  children: ReactNode;
+}
+
+/**
+ * A menu that opens with a right-click (or Shift+F10 or the menu key) on an area, where the pointer is.
+ * It works like the dropdown menu: the first item is focused, arrow keys, typeahead, Escape, and focus returns.
+ *
+ * ```tsx
+ * <ContextMenu aria-label="Actions for Orders" menu={<MenuItem id="rename">Rename</MenuItem>} onAction={run}>
+ *   <div tabIndex={0}>Orders</div>
+ * </ContextMenu>
+ * ```
+ */
+export function ContextMenu({ menu: items, onAction, children, ...aria }: ContextMenuProps) {
+  const [point, setPoint] = useState<{ x: number; y: number }>();
+  const anchor = useRef<HTMLDivElement>(null);
+  const styles = menu();
+  const open = (event: MouseEvent) => {
+    event.preventDefault();
+    setPoint({ x: event.clientX, y: event.clientY });
+  };
+  // The menu opens at a point, the same as the CDK's context menu in Angular: an empty element there is its anchor.
+  const at: CSSProperties = { position: 'fixed', left: point?.x, top: point?.y, width: 0, height: 0 };
+  return (
+    <>
+      <div className="contents" onContextMenu={open}>
+        {children}
+      </div>
+      {point && <div ref={anchor} style={at} />}
+      <AriaPopover
+        triggerRef={anchor}
+        isOpen={!!point}
+        onOpenChange={(isOpen) => !isOpen && setPoint(undefined)}
+        offset={0}
+        placement="bottom start"
+      >
+        <AriaMenu
+          {...aria}
+          autoFocus="first"
+          className={styles.root()}
+          onAction={(key: Key) => onAction?.(String(key))}
+          onClose={() => setPoint(undefined)}
+        >
+          {items}
+        </AriaMenu>
+      </AriaPopover>
+    </>
+  );
 }

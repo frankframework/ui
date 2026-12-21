@@ -20,6 +20,14 @@ import {
   LucideSettings,
   LucideTrash,
   LucideUpload,
+  LucideCopy,
+  LucideMaximize,
+  LucidePencil,
+  LucidePlay,
+  LucideRedo,
+  LucideUndo,
+  LucideZoomIn,
+  LucideZoomOut,
 } from '@lucide/angular';
 import {
   FfContainer,
@@ -109,6 +117,13 @@ import {
   type ButtonVariant,
   type IconButtonVariant,
   type SelectOption,
+  FfAccordion,
+  FfContextMenu,
+  FfDisclosure,
+  FfToolbar,
+  FfToolbarSeparator,
+  FfTree,
+  type TreeNode,
 } from '@frankframework/ui-angular';
 
 type Environment = 'test' | 'acceptance' | 'production';
@@ -174,6 +189,20 @@ interface Secret {
     FfTabList,
     FfTabPanel,
     FfTabs,
+    FfAccordion,
+    FfContextMenu,
+    FfDisclosure,
+    FfToolbar,
+    FfToolbarSeparator,
+    FfTree,
+    LucideCopy,
+    LucideMaximize,
+    LucidePencil,
+    LucidePlay,
+    LucideRedo,
+    LucideUndo,
+    LucideZoomIn,
+    LucideZoomOut,
     FfButton,
     FfMenu,
     FfMenuItem,
@@ -313,6 +342,28 @@ export class App {
   });
   protected readonly page = signal(1);
   protected readonly tab = signal('overview');
+  protected readonly accordionOpen = signal(['network']);
+  protected readonly adapterTree: TreeNode[] = [
+    {
+      id: 'orders',
+      label: 'Orders',
+      children: [
+        { id: 'orders-receive', label: 'Receive order' },
+        { id: 'orders-validate', label: 'Validate order' },
+        { id: 'orders-store', label: 'Store order', disabled: true },
+      ],
+    },
+    {
+      id: 'invoices',
+      label: 'Invoices',
+      children: [
+        { id: 'invoices-pdf', label: 'Create PDF', children: [{ id: 'invoices-template', label: 'Template' }] },
+        { id: 'invoices-send', label: 'Send invoice' },
+      ],
+    },
+    { id: 'archive', label: 'Archive' },
+  ];
+  protected readonly adapter = signal<string | undefined>('orders-validate');
 
   /** Check: has a value, cross: missing, dash: not used there. */
   protected hasValue(secret: Secret, environment: Environment): boolean | null {

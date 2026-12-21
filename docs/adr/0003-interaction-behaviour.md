@@ -57,6 +57,10 @@ This ADR lists those choices, so nobody undoes one by accident.
   element (`aria-describedby`) and never replace its name, so an icon button still needs its `label`. They
   follow the element when the page scrolls. The React tooltip keeps its own open state and only uses React
   Aria to position it, so the timing is the same code path as the Angular directive.
+- **Context menu:** a right-click, Shift+F10 or the menu key opens it with its top left corner at the pointer (above
+  it when there is no room). The CDK's context menu does this in Angular; React Aria has none, so the React menu
+  opens at an empty element placed at the pointer. It works like the dropdown menu otherwise, and focus returns to
+  the area. The area must be focusable, or the keyboard cannot reach the menu.
 - **Positions:** menus and popovers open below their trigger, left-aligned, 4 px apart, or above when there
   is no room. Tooltips open 6 px above, or below.
 
@@ -74,6 +78,22 @@ This ADR lists those choices, so nobody undoes one by accident.
   and End go to the first and last; Tab goes to the panel. React Aria does this; Angular Aria's tabs always
   focus disabled tabs and cannot be told not to, so the Angular tabs are our own (about 100 lines). They
   render right after a key press, as React does, so a quick Tab lands on the new panel.
+- **Disclosure and accordion:** the title is a button in a heading (`aria-expanded`, `aria-controls`); Enter and
+  Space toggle it. Closed content is `hidden="until-found"` and `aria-hidden`, so find-in-page still finds it and
+  opens it. An accordion opens one at a time unless `multiple`; there are no arrow keys between the titles, Tab
+  goes through them. React Aria's Disclosure; in Angular our own, with the same markup (Angular Aria's accordion
+  adds arrow keys).
+- **Toolbar:** React Aria's behaviour, in Angular our own: the arrow keys move between the buttons and stop at the
+  ends (no wrapping, no Home or End); every button stays in the Tab order, but Tab from inside leaves the whole
+  toolbar; coming back with the keyboard returns to the button used last. A separator runs across the toolbar
+  (`aria-orientation`).
+- **Tree:** the WAI-ARIA tree pattern, drawn flat (`aria-level`, `aria-setsize`, `aria-posinset`). React Aria's tree
+  is a treegrid and Angular Aria's a tree, which screen readers announce differently, so neither is used: the
+  behaviour is one framework-free model in the styles package (`tree-model.ts`, with unit tests) that both
+  components drive. One Tab stop (the selected item, else the first); Up and Down skip disabled items; Right opens,
+  then goes to the first child; Left closes, then goes to the parent; Home and End; Enter and Space select;
+  typing goes to the next item that starts with the letters. A click on the chevron opens without selecting. At the
+  start the path to the selected item is open.
 - **Pagination buttons** stay focusable at the first and last page (`aria-disabled`), like the loading button.
 
 ### Environments

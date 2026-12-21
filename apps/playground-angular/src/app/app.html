@@ -478,6 +478,39 @@
 
   <section class="flex flex-col gap-4">
     <header class="flex flex-col gap-1">
+      <h2 class="font-heading text-title-section">Disclosure, toolbar and tree</h2>
+      <p class="text-body text-secondary">
+        A disclosure shows and hides content under its heading, an accordion stacks them. A toolbar is one Tab stop; the
+        arrow keys move between its buttons. A tree opens and closes nested items: arrow keys, Enter to select, and
+        typing a name.
+      </p>
+    </header>
+    <div class="grid grid-cols-2 gap-8">
+      <ff-accordion id="disclosures" [(expanded)]="accordionOpen">
+        <ff-disclosure value="general" title="General"
+          ><p>Name, description and owner of the application.</p></ff-disclosure
+        >
+        <ff-disclosure value="network" title="Network"><p>Ports, ingress and the allowed origins.</p></ff-disclosure>
+        <ff-disclosure value="advanced" title="Advanced" disabled><p>Only for administrators.</p></ff-disclosure>
+      </ff-accordion>
+      <div class="flex flex-col gap-6">
+        <div id="toolbars" ff-toolbar aria-label="Canvas">
+          <button ff-icon-button label="Zoom in"><svg lucideZoomIn></svg></button>
+          <button ff-icon-button label="Zoom out"><svg lucideZoomOut></svg></button>
+          <button ff-icon-button label="Fit to screen"><svg lucideMaximize></svg></button>
+          <div ff-toolbar-separator></div>
+          <button ff-icon-button label="Undo"><svg lucideUndo></svg></button>
+          <button ff-icon-button label="Redo" disabled><svg lucideRedo></svg></button>
+          <div ff-toolbar-separator></div>
+          <button ff-button variant="ghost" size="sm"><svg lucidePlay></svg> Run</button>
+        </div>
+        <ff-tree id="trees" aria-label="Adapters" [items]="adapterTree" [(selected)]="adapter" class="w-72" />
+      </div>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
       <h2 class="font-heading text-title-section">Environments</h2>
       <p class="text-body text-secondary">
         Quiet environments, loud Production: the label tells them apart, colour is a hint. A chip names the environment,
@@ -654,6 +687,15 @@
       </p>
     </header>
     <div id="overlays" class="flex w-fit flex-wrap items-center gap-3 p-1">
+      <div
+        id="context-area"
+        tabindex="0"
+        ff-context-menu
+        [menu]="orderActions"
+        class="rounded-md border border-dashed border-strong px-4 py-2 text-body text-secondary outline-focus focus-visible:outline-2"
+      >
+        Right-click: Orders
+      </div>
       <button id="menu-trigger" ff-button variant="secondary" ff-menu-trigger [menu]="versionActions">
         Version actions <svg lucideChevronDown></svg>
       </button>
@@ -674,6 +716,15 @@
       <button ff-button variant="secondary" (click)="restartOpen.set(true)">Restart Test</button>
       <button ff-button variant="danger-outline" (click)="deleteOpen.set(true)">Delete version</button>
     </div>
+
+    <ng-template #orderActions>
+      <div ff-menu aria-label="Actions for Orders">
+        <button ff-menu-item (triggered)="chose('Rename')"><svg lucidePencil></svg> Rename</button>
+        <button ff-menu-item (triggered)="chose('Duplicate')"><svg lucideCopy></svg> Duplicate</button>
+        <div ff-menu-separator></div>
+        <button ff-menu-item destructive (triggered)="chose('Delete')"><svg lucideTrash></svg> Delete</button>
+      </div>
+    </ng-template>
 
     <ng-template #versionActions>
       <div ff-menu>
