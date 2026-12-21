@@ -14,6 +14,9 @@ export * from './form-field/form-field';
 export * from './icon-button/icon-button';
 export * from './key-value/key-value';
 export * from './layout/layout';
+export * from './number-field/number-field';
+export * from './slider/slider';
+export * from './split-view/split-view';
 export * from './overlay/menu';
 export * from './overlay/modal';
 export * from './overlay/popover';
@@ -23,6 +26,7 @@ export * from './select/select';
 export * from './status/status-badge';
 export * from './table/table';
 export * from './tabs/tabs';
+export * from './tag-group/tag-group';
 export * from './text-field/text-field';
 export * from './theme/theme';
 export * from './toolbar/toolbar';
@@ -59,4 +63,12 @@ export type {
   TagTone,
   ToastStatus,
 } from '@frankframework/ui-styles';
-export { themeScript, type Density, type Theme, type ThemePreference } from '@frankframework/ui-styles';
+export {
+  announce,
+  clearAnnouncements,
+  themeScript,
+  type Density,
+  type Politeness,
+  type Theme,
+  type ThemePreference,
+} from '@frankframework/ui-styles';

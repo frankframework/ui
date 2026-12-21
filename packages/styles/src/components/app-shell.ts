@@ -11,10 +11,18 @@ const current = 'aria-[current=page]:bg-nav-selected aria-[current=page]:text-na
  */
 export const appLayout = tv({
   slots: {
-    root: 'flex h-full min-h-0 flex-col bg-canvas text-primary',
+    root: 'relative flex h-full min-h-0 flex-col bg-canvas text-primary',
+    /** First thing for the Tab key: jumps over the rail and the sidebar to the page. Shows only when focused. */
+    skipLink: [
+      'sr-only rounded-md bg-surface text-body-strong text-link shadow-overlay',
+      // Padding only when shown: on the hidden link it would make it larger than 1px.
+      'focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2',
+      focusRing,
+    ],
     frame: 'flex min-h-0 flex-1',
     body: 'relative flex min-w-0 flex-1',
-    main: 'min-w-0 flex-1 overflow-y-auto',
+    // tabindex=-1 for the skip link; focus there shows no ring, the page itself is not a control.
+    main: 'min-w-0 flex-1 overflow-y-auto outline-none',
   },
 });
 

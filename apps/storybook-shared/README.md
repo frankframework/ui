@@ -33,6 +33,9 @@ build.
 | Form controls   | Radio group       | Default, Disabled           |
 | Form controls   | Toggle            | Default, Disabled           |
 | Form controls   | Segmented control | Default                     |
+| Form controls   | Number field      | Default, Percent            |
+| Form controls   | Slider            | Default, Range              |
+| Form controls   | Tag group         | Default, Removable          |
 | Files           | File drop area    | Default                     |
 | Files           | File row          | Default, Statuses           |
 | Feedback        | Status badge      | Default, Statuses           |
@@ -68,6 +71,7 @@ build.
 | App shell       | App logo          | Default, Products           |
 | Layout          | Container         | Default, Sizes              |
 | Layout          | Stack             | Default                     |
+| Layout          | Split view        | Default, Vertical           |
 | Layout          | Grid              | Default, Columns            |
 | Layout          | Panel             | Default, Backgrounds        |
 | Layout          | Divider           | Default, Vertical           |

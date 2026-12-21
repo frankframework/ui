@@ -14,6 +14,9 @@ export * from './form-field/FormField.js';
 export * from './icon-button/IconButton.js';
 export * from './key-value/KeyValue.js';
 export * from './layout/Layout.js';
+export * from './number-field/NumberField.js';
+export * from './slider/Slider.js';
+export * from './split-view/SplitView.js';
 export * from './overlay/Menu.js';
 export * from './overlay/Modal.js';
 export * from './overlay/Popover.js';
@@ -23,12 +26,16 @@ export * from './select/Select.js';
 export * from './status/StatusBadge.js';
 export * from './table/Table.js';
 export * from './tabs/Tabs.js';
+export * from './tag-group/TagGroup.js';
 export * from './text-field/TextInput.js';
 export * from './theme/useTheme.js';
 export * from './toast/Toast.js';
 export * from './toolbar/Toolbar.js';
 export * from './tree/Tree.js';
 export {
+  announce,
+  clearAnnouncements,
+  type Politeness,
   themeScript,
   type Density,
   type Theme,
