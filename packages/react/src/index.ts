@@ -23,4 +23,12 @@ export * from './status/StatusBadge.js';
 export * from './table/Table.js';
 export * from './tabs/Tabs.js';
 export * from './text-field/TextInput.js';
+export * from './theme/useTheme.js';
 export * from './toast/Toast.js';
+export {
+  themeScript,
+  type Density,
+  type Theme,
+  type ThemePreference,
+  type ThemeState,
+} from '@frankframework/ui-styles';

@@ -23,6 +23,7 @@ export * from './status/status-badge';
 export * from './table/table';
 export * from './tabs/tabs';
 export * from './text-field/text-field';
+export * from './theme/theme';
 export * from './toast/toast';
 export type {
   AppLogoProduct,
@@ -55,3 +56,4 @@ export type {
   TagTone,
   ToastStatus,
 } from '@frankframework/ui-styles';
+export { themeScript, type Density, type Theme, type ThemePreference } from '@frankframework/ui-styles';
