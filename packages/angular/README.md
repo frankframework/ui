@@ -47,4 +47,4 @@ sets for you:
 </a>
 ```
 
-More: https://github.com/frankframework/ui-components
+More: https://github.com/frankframework/ui

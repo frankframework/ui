@@ -6,7 +6,7 @@ addons.setConfig({
   theme: create({
     base: 'light',
     brandTitle: 'Frank!Framework',
-    brandUrl: 'https://github.com/frankframework/ui-components',
+    brandUrl: 'https://github.com/frankframework/ui',
   }),
 });
 

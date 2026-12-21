@@ -107,7 +107,7 @@ Work through these in order. Use Button and Select as examples.
 - **Parity screenshots of overlays:** the CDK keeps half pixels, React Aria rounds. Before opening an
   overlay in a test, call `fitWindowToPage` (no scrolling) and `alignToWholePixel` on the trigger.
 - **Values without a design** (extrapolated): say so in a comment, and add them to the WUIDS list
-  ([#35](https://github.com/frankframework/ui-components/issues/35)) so the design team can confirm them.
+  ([#35](https://github.com/frankframework/ui/issues/35)) so the design team can confirm them.
 
 ## Commits and pull requests
 
