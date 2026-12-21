@@ -5,6 +5,7 @@ export * from './card/Card.js';
 export * from './choice/Checkbox.js';
 export * from './choice/RadioGroup.js';
 export * from './combobox/ComboBox.js';
+export * from './disclosure/Disclosure.js';
 export * from './environment/Environment.js';
 export * from './feedback/Feedback.js';
 export * from './file-upload/FileUpload.js';
@@ -25,6 +26,8 @@ export * from './tabs/Tabs.js';
 export * from './text-field/TextInput.js';
 export * from './theme/useTheme.js';
 export * from './toast/Toast.js';
+export * from './toolbar/Toolbar.js';
+export * from './tree/Tree.js';
 export {
   themeScript,
   type Density,

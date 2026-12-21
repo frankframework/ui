@@ -1,4 +1,4 @@
-import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { CdkContextMenuTrigger, CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { FocusMonitor, type FocusKeyManager } from '@angular/cdk/a11y';
 import {
   type AfterContentInit,
@@ -46,6 +46,40 @@ export class FfMenuTrigger {
     trigger.menuPosition = [
       { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 4 },
       { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -4 },
+    ];
+  }
+}
+
+/**
+ * Opens a menu with a right-click (or Shift+F10 or the menu key) on this element, where the pointer is. Make the
+ * element focusable, so the keyboard can open it too. Behaviour from the CDK's context menu, like the dropdown menu.
+ *
+ * ```html
+ * <div tabindex="0" ff-context-menu [menu]="actions">Orders</div>
+ * <ng-template #actions>
+ *   <div ff-menu aria-label="Actions for Orders"><button ff-menu-item (triggered)="rename()">Rename</button></div>
+ * </ng-template>
+ * ```
+ */
+@Directive({
+  selector: '[ff-context-menu]',
+  hostDirectives: [{ directive: CdkContextMenuTrigger, inputs: ['cdkContextMenuTriggerFor: menu'] }],
+})
+export class FfContextMenu {
+  constructor() {
+    const trigger = inject(CdkContextMenuTrigger);
+    const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    trigger.closed.subscribe(() => {
+      // Focus goes back to this element, as in React. The CDK settles focus after this event, so check a tick later.
+      setTimeout(() => {
+        const active = element.ownerDocument.activeElement;
+        if (!active || active === element.ownerDocument.body) element.focus();
+      });
+    });
+    // Top left corner at the pointer, as in React; above it when there is no room below.
+    trigger.menuPosition = [
+      { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'top' },
+      { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom' },
     ];
   }
 }
