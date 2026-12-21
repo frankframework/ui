@@ -26,6 +26,8 @@
   --ff-inset-y: var(--ff-density-control-padY); /* 8 */
   /* One row in a dropdown or menu. */
   --ff-option-height: 36px;
+  /* Between the sections of a page (gap-section, py-section). */
+  --ff-gap-section: var(--ff-density-gap-section); /* 24 */
 
   /* Checkbox, radio and toggle, as drawn. Penpot's compact density tokens are larger
      (box 18, toggle 40×22, knob 16) but not bound to the components yet: confirm at WUIDS. */
@@ -55,6 +57,7 @@
   --ff-inset-lg: 30px; /* extrapolated */
   --ff-inset-y: var(--ff-density-control-padY); /* 12 */
   --ff-option-height: 44px; /* extrapolated */
+  --ff-gap-section: var(--ff-density-gap-section); /* 40 */
 
   --ff-choice-size: var(--ff-density-control-box); /* 22 */
   --ff-radio-ring: 7px; /* extrapolated */

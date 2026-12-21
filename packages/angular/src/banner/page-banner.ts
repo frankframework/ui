@@ -15,6 +15,8 @@ import { pageBanner, pageBannerGrouped, type BannerIssueSeverity, type BannerTon
   imports: [LucideCircleCheck, LucideCircleX, LucideInfo, LucideTriangleExclamationPoint],
   host: {
     '[class]': 'styles().root()',
+    // `title` is an input here, not the browser's tooltip on the whole element.
+    '[attr.title]': 'null',
     '[attr.role]': "tone() === 'error' || tone() === 'warning' ? 'alert' : 'status'",
   },
   template: `
@@ -63,7 +65,12 @@ export interface BannerIssue {
 @Component({
   selector: 'ff-page-banner-grouped',
   imports: [LucideCircleX, LucideTriangleExclamationPoint],
-  host: { '[class]': 'styles().root()', role: 'alert' },
+  host: {
+    '[class]': 'styles().root()',
+    role: 'alert',
+    // `title` is an input here, not the browser's tooltip on the whole element.
+    '[attr.title]': 'null',
+  },
   template: `
     <div [class]="styles().header()">
       <div [class]="styles().heading()">

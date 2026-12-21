@@ -2,7 +2,8 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-18
-- **Context:** #17 form controls, #18 feedback & status, #19 overlays, #20 data display, #21 environments
+- **Context:** #17 form controls, #18 feedback & status, #19 overlays, #20 data display, #21 environments,
+  #16 app shell, #15 layout
 
 ## Context
 
@@ -99,6 +100,19 @@ This ADR lists those choices, so nobody undoes one by accident.
 - **The sidebar collapses.** The toggle in the rail hides and shows it. Below 1024px it starts closed and opens
   over the page. Escape, a click on the page or a click on a link in it closes it again, and Escape gives focus
   back to the toggle.
+
+### Layout
+
+- **Breakpoints are Tailwind's defaults** (sm 640, md 768, lg 1024, xl 1280, 2xl 1536), decided in #15. The
+  apps run on laptops and desktops, these widths fit that, and Tailwind users already know them. Below `lg`
+  (1024) the sidebar opens over the page. Use the names (`lg:`), never a width of your own.
+- **Sections follow the density:** `gap-section` and `py-section` are 24px compact and 40px comfortable
+  (`--ff-density-gap-section`).
+- **Layout boxes are attributes in Angular** (`<main ff-container>`), so the app picks the element. In React,
+  `as` does the same.
+- **Options never become attributes the browser reads.** Angular also writes a static input to the element.
+  So the stack's options are `alignItems` and `justifyContent`: an `align` attribute centres a div's text. And
+  a component with a `title` input removes the attribute, or the whole card shows its title as a tooltip.
 
 ### Feedback
 

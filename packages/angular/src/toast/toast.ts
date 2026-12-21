@@ -11,6 +11,8 @@ import { iconButton, toast, toastDuration, toaster, type ToastStatus } from '@fr
   imports: [LucideCircleCheck, LucideCircleX, LucideInfo, LucideTriangleExclamationPoint, LucideX],
   host: {
     '[class]': 'styles().root()',
+    // `title` is an input here, not the browser's tooltip on the whole element.
+    '[attr.title]': 'null',
     // Errors interrupt (alert); the rest wait for a pause (the toaster is a polite live region).
     '[attr.role]': "status() === 'error' ? 'alert' : null",
   },

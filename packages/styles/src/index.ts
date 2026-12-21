@@ -11,6 +11,7 @@ export * from './components/filter-toolbar.js';
 export * from './components/form-field.js';
 export * from './components/icon-button.js';
 export * from './components/key-value.js';
+export * from './components/layout.js';
 export * from './components/overlay.js';
 export * from './components/pagination.js';
 export * from './components/progress-meter.js';

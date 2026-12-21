@@ -21,6 +21,12 @@ import {
   Upload,
 } from 'lucide-react';
 import {
+  Container,
+  Divider,
+  Grid,
+  PageSection,
+  Panel,
+  Stack,
   AppLayout,
   AppLogo,
   AppRail,
@@ -868,6 +874,64 @@ export function App() {
               <EnvVersion label="Framework">10.2</EnvVersion>
             </EnvSummary>
           </div>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h2 className="font-heading text-title-section">Layout</h2>
+          <p className="text-body text-secondary">
+            The boxes a page is built from. A container centres the page; a stack puts things in a column or a row; a
+            grid puts them in columns that fit the screen; a panel is a bordered surface; a divider is a line; a page
+            section gives a part of the page a title. Sections sit a density's section gap apart (24 compact, 40
+            comfortable).
+          </p>
+        </header>
+        <div id="layout" className="flex w-[896px] flex-col gap-6 p-1">
+          <Stack direction="horizontal" gap="sm" alignItems="center" wrap>
+            <Button>Deploy</Button>
+            <Button variant="secondary">Restart</Button>
+            <Divider orientation="vertical" />
+            <Button variant="danger-outline">Delete</Button>
+          </Stack>
+          <Grid minColumnWidth="12rem" gap="sm">
+            <Panel padding="sm">Test</Panel>
+            <Panel padding="sm">Acceptance</Panel>
+            <Panel padding="sm">Production</Panel>
+            <Panel padding="sm">Development</Panel>
+            <Panel padding="sm">Sandbox</Panel>
+          </Grid>
+          <Grid columns={3}>
+            <Panel padding="sm">Surface, small padding</Panel>
+            <Panel background="subtle">Subtle, medium padding</Panel>
+            <Panel background="canvas" padding="lg">
+              Canvas, large padding
+            </Panel>
+          </Grid>
+          <Divider />
+          <Stack gap="section">
+            <PageSection
+              title="Environments"
+              description="Where this application runs."
+              actions={
+                <Button variant="secondary">
+                  <Plus />
+                  Add environment
+                </Button>
+              }
+            >
+              <Panel>Test, Acceptance and Production.</Panel>
+            </PageSection>
+            <PageSection background="subtle">
+              <Container size="narrow" className="flex flex-col gap-2">
+                <h2 className="text-title-section">Full width</h2>
+                <p className="text-body text-secondary">
+                  A section with a background runs from edge to edge; a narrow container inside keeps its text at a
+                  width that reads well.
+                </p>
+              </Container>
+            </PageSection>
+          </Stack>
         </div>
       </section>
 

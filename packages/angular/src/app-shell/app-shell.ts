@@ -380,7 +380,11 @@ export class FfBreadcrumbLink {
  */
 @Component({
   selector: 'ff-page-header',
-  host: { '[class]': 'styles.root()' },
+  host: {
+    '[class]': 'styles.root()',
+    // `title` is an input here, not the browser's tooltip on the whole element.
+    '[attr.title]': 'null',
+  },
   template: `
     <ng-content select="nav[ff-breadcrumb]" />
     <div [class]="styles.row()">
