@@ -1,0 +1,10 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config/schema.json",
+  "changelog": ["@changesets/changelog-github", { "repo": "frankframework/ui" }],
+  "commit": false,
+  "fixed": [["@frankframework/ui-styles", "@frankframework/ui-angular", "@frankframework/ui-react"]],
+  "access": "public",
+  "baseBranch": "master",
+  "updateInternalDependencies": "patch",
+  "privatePackages": { "version": false, "tag": false }
+}

@@ -1,0 +1,54 @@
+name: Release
+
+# On every push to master: if there are changesets, open or update the "Version packages" pull request.
+# When that pull request is merged (no changesets left), publish the new versions to npm.
+on:
+  push:
+    branches: [master]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write # version commit, tags and GitHub releases
+  pull-requests: write # the "Version packages" pull request
+  id-token: write # npm trusted publishing and provenance
+
+jobs:
+  release:
+    name: Version or publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+
+      - name: Use the newest npm (trusted publishing needs 11.5 or later)
+        run: npm install --global npm@latest
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Version pull request or publish
+        uses: changesets/action@v1
+        with:
+          version: pnpm changeset version
+          publish: pnpm release
+          title: Version packages
+          commit: Version packages
+          createGithubReleases: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Only for the very first publish, before trusted publishing is set up on npmjs.com; then remove it.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

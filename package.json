@@ -16,9 +16,13 @@
     "test": "pnpm build:styles && pnpm --filter './packages/*' --if-present test",
     "test:parity": "pnpm build:styles && pnpm --filter parity-tests test",
     "test:a11y": "pnpm --filter a11y-tests test",
-    "typecheck": "pnpm -r --if-present typecheck"
+    "typecheck": "pnpm -r --if-present typecheck",
+    "changeset": "changeset",
+    "release": "pnpm build && node scripts/publish.mjs"
   },
   "devDependencies": {
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.2.0",
     "@eslint/js": "^10.0.1",
     "angular-eslint": "^22.8.0",
     "eslint": "^10.17.0",

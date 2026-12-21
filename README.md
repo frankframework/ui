@@ -16,11 +16,12 @@ Design reference: [design-system/README.md](design-system/README.md).
 
 ## Using it in an app
 
-**1. Install** the package for your framework. It brings the shared styles along.
+**1. Install** the package for your framework. It brings the shared styles along. During the pilot there are
+only pre-releases, hence `@next`.
 
 ```sh
-npm install @frankframework/ui-angular    # Angular
-npm install @frankframework/ui-react      # React
+npm install @frankframework/ui-angular@next    # Angular
+npm install @frankframework/ui-react@next      # React
 ```
 
 **2. Styles.** With Tailwind 4 (recommended), in the app's global stylesheet:
