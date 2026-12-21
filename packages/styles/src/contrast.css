@@ -1,0 +1,32 @@
+/*
+ * Contrast fixes on top of the Penpot tokens (tokens.css is generated, so it stays as exported).
+ *
+ * These text and background pairs are below WCAG 2.1 AA (4.5:1) in the design. Each fix takes the nearest
+ * step of the same palette that passes. The accessibility tests (tests/a11y) check every story against AA.
+ * To confirm with design (#35); when Penpot has the same values, remove the line here.
+ */
+
+/* Not :root alone: it is as specific as tokens.css's [data-theme='dark'] and comes later, so it would win there. */
+:root:not([data-theme='dark']),
+[data-theme='light'] {
+  /* Warning text on the warning background: 700 gives 3.8, 800 gives 6.2. */
+  --ff-color-status-warning-fg: var(--ff-color-warning-800);
+  /* Danger button on hover (bg-error-strong). Penpot has no token; this is the light error text colour. */
+  --ff-color-status-error-hover: var(--ff-color-error-700);
+}
+
+[data-theme='dark'] {
+  /* Error and info text on their dark backgrounds: 400 gives 3.6 and 4.4, 200 gives 6.9 and 7.1. */
+  --ff-color-status-error-fg: var(--ff-color-error-200);
+  --ff-color-status-info-fg: var(--ff-color-info-200);
+  /* Links and the indigo tag on indigo-900: 400 gives 3.8, 300 gives 5.7. */
+  --ff-color-text-link: var(--ff-color-indigo-300);
+  /* White on the primary button: indigo-500 gives 4.5 (just under), 600 gives 6.3. Hover and pressed get
+     darker instead of lighter, so their white text keeps its contrast too. */
+  --ff-color-action-primary: var(--ff-color-indigo-600);
+  --ff-color-action-hover: var(--ff-color-indigo-700);
+  --ff-color-action-pressed: var(--ff-color-indigo-800);
+  /* White on the danger button: error-500 gives 3.8, 600 gives 4.8. */
+  --ff-color-status-error-solid: var(--ff-color-error-600);
+  --ff-color-status-error-hover: var(--ff-color-error-700);
+}

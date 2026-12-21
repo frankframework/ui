@@ -80,6 +80,7 @@ pnpm dev:angular    # playground on http://localhost:4300, reloads on every chan
 pnpm dev:storybook  # the showcase on http://localhost:6006 (React and, composed in, Angular on 6007)
 pnpm test           # unit tests of the styles package
 pnpm test:parity    # compares Angular and React screenshots and keyboard behaviour
+pnpm test:a11y      # checks every story with axe (WCAG 2.1 AA); run pnpm build:storybook first
 pnpm build          # builds all packages
 pnpm build:storybook  # builds the showcase into apps/storybook-react/dist
 ```
