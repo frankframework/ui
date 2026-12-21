@@ -3,7 +3,7 @@
 /* Typography vars are `font` shorthands: use `font: var(--text-body-regular)`. */
 
 :root {
-  --color-neutral-900: #1C1916;
+  --color-neutral-900: #17191D;
   --space-4: 16px;
   --radius-md: 5px;
   --border-width-hairline: 1px;
@@ -12,16 +12,16 @@
   --color-brand-black: #000000;
   --color-brand-white: #FFFFFF;
   --color-neutral-0: #FFFFFF;
-  --color-neutral-50: #FCF8F5;
-  --color-neutral-100: #F6F2ED;
-  --color-neutral-200: #ECE6E0;
-  --color-neutral-300: #DBD5CE;
-  --color-neutral-400: #B9B1A9;
-  --color-neutral-500: #726A63;
-  --color-neutral-600: #5C554E;
-  --color-neutral-700: #48433D;
-  --color-neutral-800: #2D2925;
-  --color-neutral-950: #0E0C09;
+  --color-neutral-50: #F8F9FA;
+  --color-neutral-100: #F1F3F5;
+  --color-neutral-200: #E7EAEE;
+  --color-neutral-300: #D3D8DE;
+  --color-neutral-400: #AEB5BE;
+  --color-neutral-500: #8B929C;
+  --color-neutral-600: #656B74;
+  --color-neutral-700: #464B52;
+  --color-neutral-800: #2A2E34;
+  --color-neutral-950: #0D0F11;
   --color-indigo-50: #EEF2FF;
   --color-indigo-100: #E0E7FF;
   --color-indigo-200: #C7D2FE;
@@ -124,7 +124,7 @@
   --color-brand-yellow-50: #FFF6D6;
   --color-brand-yellow-900: #3A3005;
   --text-body-smallStrong: var(--font-weight-semibold) var(--font-size-12)/1.50 var(--font-family-sans);
-  --color-neutral-450: #948C84;
+  --color-neutral-450: #9CA3AD;
 }
 
 :root, [data-theme="light"] {
@@ -187,7 +187,7 @@
   --color-overlay-scrim: rgba(13, 15, 17, 0.45);
   --shadow-overlay: 0px 8px 24px 0px rgba(13, 15, 17, 0.10), 0px 2px 6px 0px rgba(13, 15, 17, 0.06);
   --shadow-hover: 0px 4px 12px 0px rgba(79, 70, 229, 0.10);
-  --color-border-control: var(--color-neutral-450);
+  --color-border-control: var(--color-neutral-500);
 }
 
 [data-theme="dark"] {
