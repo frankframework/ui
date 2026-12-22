@@ -559,6 +559,36 @@
         <p end class="p-3 text-body text-secondary">Details</p>
       </ff-split-view>
     </div>
+    <div id="document-tabs" class="h-48 w-full max-w-xl overflow-hidden rounded-md border border-default">
+      <ff-document-tabs
+        label="Open files"
+        class="h-full"
+        [tabs]="files()"
+        [(selected)]="file"
+        (tabClose)="closeFile($event)"
+      >
+        <ng-template ff-document-tab-icon><svg lucideFileCode aria-hidden="true"></svg></ng-template>
+        <p class="p-3 text-body text-secondary">{{ file() }}</p>
+      </ff-document-tabs>
+    </div>
+    <div id="pane-layouts" class="h-72 w-full max-w-3xl rounded-md border border-default">
+      <ff-pane-layout class="h-full">
+        <ff-pane side="start" label="Adapters" [size]="200" [min]="160" [max]="320">
+          <ff-pane-header title="Adapters" />
+          <p class="p-3 text-body text-secondary">Archive documents</p>
+        </ff-pane>
+        <ff-pane-main>
+          <div class="flex items-center justify-end border-b border-default p-1">
+            <ff-pane-toggle side="end" />
+          </div>
+          <p class="p-3 text-body text-secondary">Canvas</p>
+        </ff-pane-main>
+        <ff-pane side="end" label="Properties" [size]="200" [min]="160" [max]="320" [open]="false">
+          <ff-pane-header title="Properties" />
+          <p class="p-3 text-body text-secondary">Name, timeout</p>
+        </ff-pane>
+      </ff-pane-layout>
+    </div>
     <div id="reorder-lists" class="w-full max-w-sm">
       <ff-reorder-list aria-label="Pipeline" [items]="pipeline()" (reorder)="pipeline.set($event)" />
     </div>

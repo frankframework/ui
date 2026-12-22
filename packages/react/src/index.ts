@@ -17,6 +17,8 @@ export * from './layout/Layout.js';
 export * from './number-field/NumberField.js';
 export * from './slider/Slider.js';
 export * from './split-view/SplitView.js';
+export * from './pane-layout/PaneLayout.js';
+export * from './document-tabs/DocumentTabs.js';
 export * from './reorder-list/ReorderList.js';
 export * from './command-palette/CommandPalette.js';
 export * from './calendar/Calendar.js';

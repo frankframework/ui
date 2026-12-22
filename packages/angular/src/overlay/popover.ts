@@ -178,7 +178,8 @@ export class FfTooltip implements OnDestroy {
   }
 
   private show(): void {
-    if (this.overlayRef) return;
+    // No text, no tooltip: a component can then put the directive on every item and fill in only some.
+    if (this.overlayRef || !this.text()) return;
     const above = { originX: 'center', originY: 'top', overlayX: 'center', overlayY: 'bottom', offsetY: -6 } as const;
     const below = { originX: 'center', originY: 'bottom', overlayX: 'center', overlayY: 'top', offsetY: 6 } as const;
     const right = { originX: 'end', originY: 'center', overlayX: 'start', overlayY: 'center', offsetX: 6 } as const;
