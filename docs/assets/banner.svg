@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-label="Frank!Framework UI: one design, two native implementations, for Angular and React">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0b10"/>
+      <stop offset="1" stop-color="#16132e"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FDC300"/>
+      <stop offset="0.5" stop-color="#FFE27A"/>
+      <stop offset="1" stop-color="#FDC300"/>
+    </linearGradient>
+    <radialGradient id="glowY" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FDC300" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#FDC300" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowI" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#6366F1" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.05"/>
+    </pattern>
+  </defs>
+
+  <rect width="1280" height="360" rx="24" fill="url(#bg)"/>
+  <rect width="1280" height="360" rx="24" fill="url(#grid)"/>
+
+  <circle cx="200" cy="80" r="260" fill="url(#glowY)">
+  </circle>
+  <circle cx="1080" cy="300" r="300" fill="url(#glowI)">
+  </circle>
+
+  <!-- floating component chips -->
+  <g font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600">
+    <g>
+      <rect x="930" y="54" width="128" height="40" rx="10" fill="#FDC300"/>
+      <text x="994" y="79" text-anchor="middle" fill="#000">Button</text>
+    </g>
+    <g>
+      <rect x="1080" y="110" width="150" height="40" rx="20" fill="none" stroke="#818CF8" stroke-width="2"/>
+      <circle cx="1102" cy="130" r="6" fill="#22C55E"/>
+      <text x="1166" y="135" text-anchor="middle" fill="#C7D2FE">Status badge</text>
+    </g>
+    <g>
+      <rect x="960" y="172" width="64" height="34" rx="17" fill="#4F46E5"/>
+      <circle cx="1007" cy="189" r="12" fill="#fff"/>
+      <text x="1040" y="195" fill="#E0E7FF">Toggle</text>
+    </g>
+    <g>
+      <rect x="1110" y="200" width="130" height="40" rx="10" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.25"/>
+      <text x="1175" y="225" text-anchor="middle" fill="#E5E7EB">⌘K  Search</text>
+    </g>
+  </g>
+
+  <!-- wordmark -->
+  <g font-family="Poppins, Inter, Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="80" y="170" font-size="72" font-weight="800" fill="url(#title)" letter-spacing="-2">Frank!Framework UI</text>
+    <text x="84" y="222" font-size="26" font-weight="500" fill="#E5E7EB">One design. Two native implementations.</text>
+    <text x="84" y="258" font-size="20" fill="#9CA3AF">Angular · React · Tailwind 4 · light &amp; dark · WCAG 2.1 AA</text>
+  </g>
+</svg>

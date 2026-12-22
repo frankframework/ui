@@ -1,11 +1,25 @@
 import { Meta } from '@storybook/addon-docs/blocks';
 
+import { Feature, Features, Hero } from './blocks/Hero';
+
 <Meta title="Docs/Introduction" />
 
-# Frank!Framework components
+<Hero />
 
-The component library of the Frank!Framework web apps, for **Angular** and **React**. One design, two native
-implementations, styled identically from one shared set of styles.
+<Features>
+  <Feature title="Two native implementations">
+    Real Angular and real React components. Same names, same options, same keyboard behaviour.
+  </Feature>
+  <Feature title="One shared style layer">
+    Tokens, a Tailwind 4 theme and one recipe per component. Change it once, both frameworks follow.
+  </Feature>
+  <Feature title="Parity is tested">
+    Screenshot and keyboard tests compare the two frameworks. Every story is checked with axe.
+  </Feature>
+  <Feature title="Light, dark and two densities">
+    Compact for apps used all day, comfortable for docs and landing pages.
+  </Feature>
+</Features>
 
 | Package                      | For                                                                  |
 | ---------------------------- | -------------------------------------------------------------------- |
