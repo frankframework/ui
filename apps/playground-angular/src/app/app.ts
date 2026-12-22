@@ -133,6 +133,14 @@ import {
   FfNumberField,
   FfSlider,
   FfSplitView,
+  FfPaneLayout,
+  FfDocumentTabs,
+  FfDocumentTabIcon,
+  type DocumentTab,
+  FfPane,
+  FfPaneMain,
+  FfPaneHeader,
+  FfPaneToggle,
   FfReorderList,
   FfCommandPalette,
   FfCalendar,
@@ -217,6 +225,13 @@ interface Secret {
     FfNumberField,
     FfSlider,
     FfSplitView,
+    FfPaneLayout,
+    FfDocumentTabs,
+    FfDocumentTabIcon,
+    FfPane,
+    FfPaneMain,
+    FfPaneHeader,
+    FfPaneToggle,
     FfReorderList,
     FfCommandPalette,
     FfCalendar,
@@ -408,6 +423,35 @@ export class App {
 
   protected changeProperty({ rowId, column, value }: DataGridCellChange): void {
     this.properties.update((all) => all.map((p) => (p.id === rowId ? { ...p, [column]: value } : p)));
+  }
+
+  protected readonly files = signal<DocumentTab[]>([
+    {
+      id: 'configurations/Archive/Configuration.xml',
+      label: 'Configuration.xml',
+      description: 'configurations/Archive/Configuration.xml',
+    },
+    {
+      id: 'configurations/Archive/ArchiveDocuments.xml',
+      label: 'ArchiveDocuments.xml',
+      description: 'configurations/Archive/ArchiveDocuments.xml',
+    },
+    {
+      id: 'configurations/Archive/DeployableUnit.properties',
+      label: 'DeployableUnit.properties',
+      description: 'configurations/Archive/DeployableUnit.properties',
+    },
+    {
+      id: 'configurations/Archive/Stub4testtool.xsl',
+      label: 'Stub4testtool.xsl',
+      description: 'configurations/Archive/Stub4testtool.xsl',
+    },
+    { id: 'configurations/Archive/Schema.xsd', label: 'Schema.xsd', description: 'configurations/Archive/Schema.xsd' },
+  ]);
+  protected readonly file = signal(this.files()[0]!.id);
+
+  protected closeFile(id: string): void {
+    this.files.update((open) => open.filter((tab) => tab.id !== id));
   }
 
   protected readonly pipeline = signal([

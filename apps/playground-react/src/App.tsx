@@ -89,6 +89,13 @@ import {
   NumberField,
   Slider,
   SplitView,
+  PaneLayout,
+  DocumentTabs,
+  type DocumentTab,
+  Pane,
+  PaneMain,
+  PaneHeader,
+  PaneToggle,
   ReorderList,
   CommandPalette,
   Calendar,
@@ -191,6 +198,30 @@ const initialProperties: Property[] = [
   { id: 'retries', name: 'http.retries', value: '3', source: 'Environment' },
   { id: 'queue', name: 'jms.queue', value: 'orders.in', source: 'Configuration' },
   { id: 'loglevel', name: 'log.level', value: 'INFO', source: 'Application' },
+];
+
+const initialFiles = [
+  {
+    id: 'configurations/Archive/Configuration.xml',
+    label: 'Configuration.xml',
+    description: 'configurations/Archive/Configuration.xml',
+  },
+  {
+    id: 'configurations/Archive/ArchiveDocuments.xml',
+    label: 'ArchiveDocuments.xml',
+    description: 'configurations/Archive/ArchiveDocuments.xml',
+  },
+  {
+    id: 'configurations/Archive/DeployableUnit.properties',
+    label: 'DeployableUnit.properties',
+    description: 'configurations/Archive/DeployableUnit.properties',
+  },
+  {
+    id: 'configurations/Archive/Stub4testtool.xsl',
+    label: 'Stub4testtool.xsl',
+    description: 'configurations/Archive/Stub4testtool.xsl',
+  },
+  { id: 'configurations/Archive/Schema.xsd', label: 'Schema.xsd', description: 'configurations/Archive/Schema.xsd' },
 ];
 
 const initialPipeline = [
@@ -377,6 +408,8 @@ export function App() {
   const [adapter, setAdapter] = useState('orders-validate');
   const [properties, setProperties] = useState(initialProperties);
   const [pipeline, setPipeline] = useState(initialPipeline);
+  const [files, setFiles] = useState<DocumentTab[]>(initialFiles);
+  const [file, setFile] = useState(initialFiles[0]!.id);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [activity, setActivity] = useState(allActivity.slice(0, 5));
   const [labels, setLabels] = useState(initialLabels);
@@ -1060,6 +1093,38 @@ export function App() {
             start={<p className="p-3 text-body text-secondary">Adapters</p>}
             end={<p className="p-3 text-body text-secondary">Details</p>}
           />
+        </div>
+        <div id="document-tabs" className="h-48 w-full max-w-xl overflow-hidden rounded-md border border-default">
+          <DocumentTabs
+            label="Open files"
+            className="h-full"
+            tabs={files.map((tab) => ({ ...tab, icon: <FileCode aria-hidden="true" /> }))}
+            selected={file}
+            onSelectedChange={setFile}
+            onTabClose={(id) => setFiles((open) => open.filter((tab) => tab.id !== id))}
+            reorderable
+            onReorder={(next) => setFiles(next.map(({ id, label, description }) => ({ id, label, description })))}
+          >
+            <p className="p-3 text-body text-secondary">{file}</p>
+          </DocumentTabs>
+        </div>
+        <div id="pane-layouts" className="h-72 w-full max-w-3xl rounded-md border border-default">
+          <PaneLayout className="h-full">
+            <Pane side="start" label="Adapters" defaultSize={200} min={160} max={320}>
+              <PaneHeader title="Adapters" />
+              <p className="p-3 text-body text-secondary">Archive documents</p>
+            </Pane>
+            <PaneMain>
+              <div className="flex items-center justify-end border-b border-default p-1">
+                <PaneToggle side="end" />
+              </div>
+              <p className="p-3 text-body text-secondary">Canvas</p>
+            </PaneMain>
+            <Pane side="end" label="Properties" defaultSize={200} min={160} max={320} defaultOpen={false}>
+              <PaneHeader title="Properties" />
+              <p className="p-3 text-body text-secondary">Name, timeout</p>
+            </Pane>
+          </PaneLayout>
         </div>
         <div id="reorder-lists" className="w-full max-w-sm">
           <ReorderList aria-label="Pipeline" items={pipeline} onReorder={setPipeline} />

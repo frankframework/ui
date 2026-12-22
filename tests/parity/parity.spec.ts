@@ -156,6 +156,8 @@ for (const theme of themes) {
         'number-fields',
         'sliders',
         'split-views',
+        'pane-layouts',
+        'document-tabs',
         'reorder-lists',
         'date-pickers',
         'feeds',
@@ -1208,7 +1210,7 @@ for (const [name, url] of Object.entries(apps)) {
       await page.keyboard.press('ArrowRight');
       await expect(list.getByRole('tab', { name: 'Secrets' })).toBeFocused();
       await expect(list.getByRole('tab', { name: 'Secrets' })).toHaveAttribute('aria-selected', 'true');
-      await expect(page.getByRole('tabpanel')).toHaveText('Secrets and their values per environment.');
+      await expect(page.locator('#tabs').getByRole('tabpanel')).toHaveText('Secrets and their values per environment.');
       await page.keyboard.press('End');
       await expect(list.getByRole('tab', { name: 'Certificates' })).toBeFocused();
       await page.keyboard.press('ArrowRight');
@@ -1218,9 +1220,9 @@ for (const [name, url] of Object.entries(apps)) {
       await page.keyboard.press('Home');
       await expect(list.getByRole('tab', { name: 'Overview' })).toBeFocused();
       await page.keyboard.press('Tab');
-      await expect(page.getByRole('tabpanel', { name: 'Overview' })).toBeFocused();
+      await expect(page.locator('#tabs').getByRole('tabpanel', { name: 'Overview' })).toBeFocused();
       await list.getByRole('tab', { name: 'Logs' }).click({ force: true });
-      await expect(page.getByRole('tabpanel')).toHaveText('Health and versions of the application.');
+      await expect(page.locator('#tabs').getByRole('tabpanel')).toHaveText('Health and versions of the application.');
     });
   });
 
@@ -1401,6 +1403,187 @@ for (const [name, url] of Object.entries(apps)) {
       await expect(separator).toHaveAttribute('aria-valuenow', '50');
       await expect(separator).not.toHaveAttribute('data-dragging', 'true');
       expect(Math.round((await start.boundingBox())!.width)).toBe(Math.round(root.width / 2));
+    });
+  });
+
+  test.describe(`${name}: pane layout`, () => {
+    test('a pane resizes and collapses from its separator, and opens again from its strip', async ({ page }) => {
+      // Catches a render loop (React logs "Maximum update depth exceeded") that leaves the page looking fine.
+      const errors: string[] = [];
+      page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+      await open(page, url);
+      const view = page.locator('#pane-layouts');
+      const separator = view.getByRole('separator', { name: 'Adapters' });
+      await expect(separator).toHaveAttribute('aria-valuenow', '200');
+      await separator.focus();
+      for (const [key, value] of [
+        ['ArrowRight', '216'],
+        ['ArrowLeft', '200'],
+        ['ArrowUp', '200'],
+        ['Home', '160'],
+        ['End', '320'],
+      ]) {
+        await page.keyboard.press(key);
+        await expect(separator).toHaveAttribute('aria-valuenow', value);
+      }
+      const panel = view.getByRole('region', { name: 'Adapters' });
+      await expect(panel).toBeVisible();
+      // Enter collapses: focus goes to the strip, in the spot the collapse button was.
+      await page.keyboard.press('Enter');
+      await expect(panel).toBeHidden();
+      await expect(separator).toHaveCount(0);
+      const strip = view.getByRole('button', { name: 'Show Adapters' });
+      await expect(strip).toBeFocused();
+      await expect(strip).toHaveAttribute('aria-expanded', 'false');
+      // Enter on the strip opens it at the width it had; focus goes to the collapse button.
+      await page.keyboard.press('Enter');
+      await expect(panel).toBeVisible();
+      await expect(view.getByRole('button', { name: 'Hide Adapters' })).toBeFocused();
+      await expect(separator).toHaveAttribute('aria-valuenow', '320');
+      expect(Math.round((await panel.boundingBox())!.width)).toBe(320);
+      expect(errors.filter((text) => text.includes('Maximum update depth'))).toEqual([]);
+    });
+
+    test('dragging snaps a pane closed past half its minimum, and dragging the strip opens it', async ({ page }) => {
+      await open(page, url);
+      const view = page.locator('#pane-layouts');
+      await view.scrollIntoViewIfNeeded();
+      const layout = (await view.locator('> *').boundingBox())!;
+      const separator = view.getByRole('separator', { name: 'Adapters' });
+      const box = (await separator.boundingBox())!;
+      const y = box.y + 100;
+      await page.mouse.move(box.x + 0.5, y);
+      await page.mouse.down();
+      await page.mouse.move(layout.x + 120, y, { steps: 4 });
+      await expect(separator).toHaveAttribute('aria-valuenow', '160');
+      await expect(separator).toHaveAttribute('data-dragging', 'true');
+      await page.mouse.move(layout.x + 40, y, { steps: 4 });
+      await page.mouse.up();
+      const strip = view.getByRole('button', { name: 'Show Adapters' });
+      await expect(strip).toBeVisible();
+      await expect(view.getByRole('region', { name: 'Adapters' })).toBeHidden();
+
+      const stripBox = (await strip.boundingBox())!;
+      await page.mouse.move(stripBox.x + stripBox.width / 2, y);
+      await page.mouse.down();
+      await page.mouse.move(layout.x + 250, y, { steps: 6 });
+      // Open mid-drag: the separator that replaced the strip lights up as the drag goes on.
+      await expect(view.getByRole('separator', { name: 'Adapters' })).toHaveAttribute('data-dragging', 'true');
+      await page.mouse.up();
+      await expect(view.getByRole('separator', { name: 'Adapters' })).not.toHaveAttribute('data-dragging', 'true');
+      await expect(view.getByRole('separator', { name: 'Adapters' })).toHaveAttribute('aria-valuenow', '250');
+      await expect(strip).toHaveCount(0);
+    });
+
+    test('a closed pane opens from its strip or a pane toggle, and closes from its header', async ({ page }) => {
+      await open(page, url);
+      const view = page.locator('#pane-layouts');
+      const panel = view.getByRole('region', { name: 'Properties' });
+      // In page order: the toggle in the main area's toolbar, then the strip at the right edge.
+      const toggle = view.getByRole('button', { name: /^(Show|Hide) Properties$/ }).first();
+      const strip = view.locator('[data-side="end"]').getByRole('button', { name: 'Show Properties' });
+      await expect(panel).toBeHidden();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await strip.click();
+      await expect(panel).toBeVisible();
+      await expect(view.getByRole('separator', { name: 'Properties' })).toHaveAttribute('aria-valuenow', '200');
+      await expect(toggle).toHaveAccessibleName('Hide Properties');
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await view.locator('[data-side="end"]').getByRole('button', { name: 'Hide Properties' }).click();
+      await expect(panel).toBeHidden();
+      await toggle.click();
+      await expect(panel).toBeVisible();
+      await expect(strip).toHaveCount(0);
+    });
+  });
+
+  test.describe(`${name}: document tabs`, () => {
+    test('the arrow keys open tabs, Delete closes one and opens its neighbour', async ({ page }) => {
+      await open(page, url);
+      const view = page.locator('#document-tabs');
+      const list = view.getByRole('tablist', { name: 'Open files' });
+      const tabs = list.getByRole('tab');
+      const panel = view.getByRole('tabpanel');
+      await expect(tabs).toHaveCount(5);
+      await expect(list.locator('[tabindex="0"]')).toHaveCount(1);
+      await tabs.first().focus();
+      for (const [key, label] of [
+        ['ArrowRight', 'ArchiveDocuments.xml'],
+        ['End', 'Schema.xsd'],
+        ['ArrowRight', 'Configuration.xml'],
+        ['ArrowLeft', 'Schema.xsd'],
+        ['Home', 'Configuration.xml'],
+      ]) {
+        await page.keyboard.press(key);
+        const tab = list.getByRole('tab', { name: label });
+        await expect(tab).toBeFocused();
+        await expect(tab).toHaveAttribute('aria-selected', 'true');
+        await expect(panel).toHaveText(`configurations/Archive/${label}`);
+      }
+      // The last tab closes: its left neighbour opens and gets focus.
+      await page.keyboard.press('End');
+      await page.keyboard.press('Delete');
+      await expect(tabs).toHaveCount(4);
+      await expect(list.getByRole('tab', { name: 'Stub4testtool.xsl' })).toBeFocused();
+      await expect(panel).toHaveText('configurations/Archive/Stub4testtool.xsl');
+      // A middle tab closes: its right neighbour opens.
+      await page.keyboard.press('Home');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Delete');
+      await expect(list.getByRole('tab', { name: 'DeployableUnit.properties' })).toBeFocused();
+      await expect(list.getByRole('tab', { name: 'DeployableUnit.properties' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      // Tab goes on to the document.
+      await page.keyboard.press('Tab');
+      await expect(panel).toBeFocused();
+    });
+
+    test('Ctrl+Shift with the arrows moves a tab, and dragging a tab reorders and selects it', async ({ page }) => {
+      await open(page, url);
+      const view = page.locator('#document-tabs');
+      await view.scrollIntoViewIfNeeded();
+      const list = view.getByRole('tablist', { name: 'Open files' });
+      const order = () => list.getByRole('tab').evaluateAll((tabs) => tabs.map((tab) => tab.textContent!.trim()));
+      const first = ['Configuration.xml', 'ArchiveDocuments.xml', 'DeployableUnit.properties'];
+      expect((await order()).slice(0, 3)).toEqual(first);
+      // By key: the tab keeps focus and selection, and stops at the ends.
+      const configuration = list.getByRole('tab', { name: 'Configuration.xml' });
+      await configuration.focus();
+      await page.keyboard.press('Control+Shift+ArrowLeft');
+      expect((await order()).slice(0, 3)).toEqual(first);
+      await page.keyboard.press('Control+Shift+ArrowRight');
+      await expect.poll(async () => (await order()).slice(0, 3)).toEqual([first[1], first[0], first[2]]);
+      await expect(configuration).toBeFocused();
+      await expect(configuration).toHaveAttribute('aria-selected', 'true');
+      // By mouse: drag the third tab to the front.
+      const deployable = list.getByRole('tab', { name: 'DeployableUnit.properties' });
+      const from = (await deployable.boundingBox())!;
+      const start = (await list.getByRole('tab').first().boundingBox())!;
+      await page.mouse.move(from.x + 40, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(start.x + 20, from.y + from.height / 2, { steps: 8 });
+      await page.mouse.up();
+      await expect.poll(async () => (await order())[0]).toBe('DeployableUnit.properties');
+      expect((await order()).slice(0, 3)).toEqual([first[2], first[1], first[0]]);
+      await expect(deployable).toHaveAttribute('aria-selected', 'true');
+      await expect(view.getByRole('tabpanel')).toHaveText('configurations/Archive/DeployableUnit.properties');
+    });
+
+    test('the close button and a middle click close a tab without changing the selection', async ({ page }) => {
+      await open(page, url);
+      const view = page.locator('#document-tabs');
+      const list = view.getByRole('tablist', { name: 'Open files' });
+      const tabs = list.getByRole('tab');
+      await list.getByRole('tab', { name: 'ArchiveDocuments.xml' }).locator('[aria-hidden="true"]').last().click();
+      await expect(tabs).toHaveCount(4);
+      await expect(list.getByRole('tab', { name: 'Configuration.xml' })).toHaveAttribute('aria-selected', 'true');
+      await list.getByRole('tab', { name: 'Schema.xsd' }).click({ button: 'middle' });
+      await expect(tabs).toHaveCount(3);
+      await expect(list.getByRole('tab', { name: 'Configuration.xml' })).toHaveAttribute('aria-selected', 'true');
+      await list.getByRole('tab', { name: 'Stub4testtool.xsl' }).click();
+      await expect(view.getByRole('tabpanel')).toHaveText('configurations/Archive/Stub4testtool.xsl');
     });
   });
 

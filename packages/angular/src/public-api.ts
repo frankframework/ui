@@ -17,6 +17,8 @@ export * from './layout/layout';
 export * from './number-field/number-field';
 export * from './slider/slider';
 export * from './split-view/split-view';
+export * from './pane-layout/pane-layout';
+export * from './document-tabs/document-tabs';
 export * from './reorder-list/reorder-list';
 export * from './command-palette/command-palette';
 export * from './calendar/calendar';

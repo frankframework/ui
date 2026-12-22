@@ -1,0 +1,291 @@
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
+import { X } from 'lucide-react';
+import {
+  announce,
+  documentTabAfterClose,
+  documentTabDragThreshold,
+  documentTabKeyAction,
+  documentTabKeyMode,
+  documentTabOverflow,
+  documentTabScrollBy,
+  documentTabs,
+  moveItem,
+  reorderIndexAt,
+  reorderMessages,
+} from '@frankframework/ui-styles';
+import { Tooltip } from '../overlay/Popover.js';
+
+export interface DocumentTab {
+  /** Unique, and stable while the tab is open: a file path, an adapter name. */
+  id: string;
+  /** The text on the tab. */
+  label: string;
+  /** A small icon before the label, like `<FileCode />`. */
+  icon?: ReactNode;
+  /** More about it, as a tooltip: the full path. */
+  description?: string;
+}
+
+export interface DocumentTabsProps {
+  /** What the tabs are ("Open files"). */
+  label: string;
+  /** The open documents, in order. */
+  tabs: readonly DocumentTab[];
+  /** Id of the selected tab (controlled). */
+  selected?: string;
+  /** Default: the first tab. */
+  defaultSelected?: string;
+  onSelectedChange?: (id: string) => void;
+  /** A tab asks to close (close button, middle click, Delete). Remove it from `tabs`; the next one is selected. */
+  onTabClose?: (id: string) => void;
+  /** Tabs can be put in another order: drag one with the mouse, or Ctrl or Cmd with Shift and Left or Right. */
+  reorderable?: boolean;
+  /** The new order, after a drop or a key. The app updates `tabs`. */
+  onReorder?: (tabs: DocumentTab[]) => void;
+  /** The selected document. */
+  children?: ReactNode;
+  className?: string;
+}
+
+/**
+ * The open documents of an editor, like a browser's tabs: closable, and the strip scrolls when they don't fit.
+ * For views of one thing, use `Tabs`.
+ * No design yet (extrapolated, open for WUIDS in https://github.com/frankframework/ui/issues/35#issuecomment-7947240759): tab 40 high and up to 240 wide, a 2px primary line
+ * on the selected tab (Flow uses brand yellow), edge fades 16 wide, drag threshold 4px.
+ *
+ * The arrow keys move between tabs and open them, Home and End go to the ends, Delete closes; Tab goes to the
+ * document. With `reorderable`, a tab can be dragged to another place, or moved with Ctrl or Cmd and Shift with
+ * Left or Right. Closing the open tab opens its right neighbour (or the left one at the end). Our own code in both
+ * frameworks, on the shared model in @frankframework/ui-styles (ADR 0003).
+ *
+ * ```tsx
+ * <DocumentTabs label="Open files" tabs={files} selected={path} onSelectedChange={setPath} onTabClose={closeFile}>
+ *   <Editor path={path} />
+ * </DocumentTabs>
+ * ```
+ */
+export function DocumentTabs({
+  label,
+  tabs,
+  selected: selectedProp,
+  defaultSelected,
+  onSelectedChange,
+  onTabClose,
+  reorderable = false,
+  onReorder,
+  children,
+  className,
+}: DocumentTabsProps) {
+  const id = useId();
+  const [own, setOwn] = useState(defaultSelected);
+  const wanted = selectedProp ?? own;
+  // A selected tab that is no longer open falls back to the first one.
+  const current = tabs.some((tab) => tab.id === wanted) ? wanted : tabs[0]?.id;
+  const ids = tabs.map((tab) => tab.id);
+  const list = useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = useState({ before: false, after: false });
+  // The order while a tab is dragged; the app only hears of it on a drop.
+  const [preview, setPreview] = useState<readonly DocumentTab[] | null>(null);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const dragging = useRef(false);
+  const shown = preview ?? tabs;
+  const styles = documentTabs();
+
+  const tabId = (tab: string) => `${id}-tab-${tab}`;
+  const focusTab = (tab: string) => document.getElementById(tabId(tab))?.focus();
+
+  const select = (tab: string) => {
+    setOwn(tab);
+    if (tab !== current) onSelectedChange?.(tab);
+  };
+
+  const close = (tab: string) => {
+    const focusInside = list.current?.contains(document.activeElement) ?? false;
+    const next = documentTabAfterClose(ids, tab, current);
+    onTabClose?.(tab);
+    if (next === undefined || next === current) return;
+    select(next);
+    if (focusInside) focusTab(next);
+  };
+
+  // Keys: the tab keeps focus, which moving it in the DOM can take away.
+  const moveTo = (tab: string, to: number) => {
+    const from = ids.indexOf(tab);
+    if (to === from) return;
+    const next = moveItem(tabs, from, to);
+    onReorder?.(next);
+    announce(reorderMessages.moved(tabs[from]!.label, to + 1, next.length), 'assertive');
+    requestAnimationFrame(() => focusTab(tab));
+  };
+
+  const onKeyDown = (event: KeyboardEvent, tab: string) => {
+    const action = documentTabKeyAction(event.key, ids, tab, documentTabKeyMode(event, reorderable));
+    if (!action) return;
+    event.preventDefault();
+    if ('close' in action) {
+      close(action.close);
+    } else if ('move' in action) {
+      moveTo(action.move, action.to);
+    } else {
+      select(action.select);
+      focusTab(action.select);
+    }
+  };
+
+  // With a mouse or pen, a tab is dragged by its whole body, once the pointer has moved a few pixels; before
+  // that a press is a click. Listeners are on the window: the tab moves in the DOM while dragging, which ends
+  // pointer capture. Touch scrolls the strip instead.
+  const onPointerDown = (event: PointerEvent, tab: DocumentTab) => {
+    const target = event.target as Element;
+    if (!reorderable || event.button !== 0 || event.pointerType === 'touch' || dragging.current) return;
+    if (target.closest('[data-tab-close]')) return;
+    const startX = event.clientX;
+    const original = tabs;
+    let order = original;
+    let started = false;
+    dragging.current = true;
+    const onMove = (move: globalThis.PointerEvent) => {
+      const strip = list.current;
+      if (!strip) return;
+      if (!started) {
+        if (Math.abs(move.clientX - startX) < documentTabDragThreshold) return;
+        started = true;
+        select(tab.id);
+        setDragId(tab.id);
+        setPreview(order);
+      }
+      strip.scrollLeft += documentTabScrollBy(move.clientX, strip.getBoundingClientRect());
+      const middles = [...strip.querySelectorAll('[role="tab"]')].map((element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.left + rect.width / 2;
+      });
+      const from = order.findIndex((item) => item.id === tab.id);
+      const to = reorderIndexAt(move.clientX, middles, from);
+      if (to === from) return;
+      order = moveItem(order, from, to);
+      setPreview(order);
+    };
+    const stop = (commit: boolean) => () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      dragging.current = false;
+      setDragId(null);
+      setPreview(null);
+      if (!started || !commit || order.every((item, index) => item.id === original[index]?.id)) return;
+      onReorder?.([...order]);
+      const position = order.findIndex((item) => item.id === tab.id) + 1;
+      announce(reorderMessages.dropped(tab.label, position, order.length), 'assertive');
+    };
+    const onUp = stop(true);
+    const onCancel = stop(false);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+  };
+
+  const measure = useCallback(() => {
+    if (list.current) setOverflow(documentTabOverflow(list.current));
+  }, []);
+
+  // Fades follow the strip's size and the tabs in it; the mouse wheel scrolls it sideways.
+  useEffect(() => {
+    const element = list.current;
+    if (!element) return;
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    const onWheel = (event: WheelEvent) => {
+      if (event.deltaX !== 0 || element.scrollWidth <= element.clientWidth) return;
+      event.preventDefault();
+      element.scrollLeft += event.deltaY;
+    };
+    element.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      observer.disconnect();
+      element.removeEventListener('wheel', onWheel);
+    };
+  }, [measure, tabs.length]);
+
+  // The selected tab scrolls into view, also when it was opened from elsewhere.
+  useEffect(() => {
+    if (current) document.getElementById(tabId(current))?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // tabId only depends on id, which never changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current]);
+
+  return (
+    <div className={styles.root({ class: className })}>
+      <div className={styles.bar()}>
+        <div aria-hidden="true" className={documentTabs({ edge: 'before', visible: overflow.before }).fade()} />
+        <div ref={list} role="tablist" aria-label={label} className={styles.list()} onScroll={measure}>
+          {shown.map((tab) => {
+            const isSelected = tab.id === current;
+            const tabStyles = documentTabs({ selected: isSelected, dragging: tab.id === dragId });
+            const element = (
+              <div
+                id={tabId(tab.id)}
+                role="tab"
+                aria-selected={isSelected}
+                aria-controls={isSelected ? `${id}-panel` : undefined}
+                aria-keyshortcuts={reorderable ? 'Delete Control+Shift+ArrowLeft Control+Shift+ArrowRight' : 'Delete'}
+                tabIndex={isSelected ? 0 : -1}
+                className={tabStyles.tab()}
+                onClick={() => select(tab.id)}
+                onKeyDown={(event) => onKeyDown(event, tab.id)}
+                onPointerDown={(event) => onPointerDown(event, tab)}
+                // Middle click closes, as in browsers; no autoscroll on press.
+                onMouseDown={(event: MouseEvent) => event.button === 1 && event.preventDefault()}
+                onAuxClick={(event: MouseEvent) => event.button === 1 && close(tab.id)}
+              >
+                {tab.icon}
+                <span className={tabStyles.label()}>{tab.label}</span>
+                <span
+                  aria-hidden="true"
+                  data-tab-close=""
+                  className={tabStyles.close()}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    close(tab.id);
+                  }}
+                >
+                  <X />
+                </span>
+              </div>
+            );
+            return tab.description ? (
+              <Tooltip key={tab.id} content={tab.description} placement="bottom">
+                {element}
+              </Tooltip>
+            ) : (
+              <Fragment key={tab.id}>{element}</Fragment>
+            );
+          })}
+        </div>
+        <div aria-hidden="true" className={documentTabs({ edge: 'after', visible: overflow.after }).fade()} />
+      </div>
+      {current && (
+        <div
+          id={`${id}-panel`}
+          role="tabpanel"
+          tabIndex={0}
+          aria-labelledby={tabId(current)}
+          className={styles.panel()}
+        >
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}

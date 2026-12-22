@@ -104,6 +104,16 @@ This ADR lists those choices, so nobody undoes one by accident.
   and End go to the first and last; Tab goes to the panel. React Aria does this; Angular Aria's tabs always
   focus disabled tabs and cannot be told not to, so the Angular tabs are our own (about 100 lines). They
   render right after a key press, as React does, so a quick Tab lands on the new panel.
+- **Document tabs** (open documents, like a browser's) are not `Tabs` (views of one thing): they come and go,
+  close, and scroll when they don't fit. Our own code in both on one model (`document-tabs-model.ts`). The arrow
+  keys move and open at once (wrapping), Home and End go to the ends, Delete closes (`aria-keyshortcuts`).
+  Closing the open tab opens its right neighbour, or the left one at the end, and focus goes along when it was on
+  the tabs. The close button is for the mouse only (`aria-hidden`, not focusable: a button inside a tab would be
+  nested interactive content); a middle click also closes. The selected tab scrolls into view; the wheel scrolls
+  the strip sideways. With `reorderable`, a tab is dragged by its whole
+  body (mouse or pen, after 4px; touch scrolls the strip instead) with a live preview, and the strip scrolls
+  when the pointer is near its edge; Ctrl or Cmd with Shift and Left or Right moves the focused tab one place
+  and keeps focus and selection. Both announce the move, on the Reorder list's model.
 - **Disclosure and accordion:** the title is a button in a heading (`aria-expanded`, `aria-controls`); Enter and
   Space toggle it. Closed content is `hidden="until-found"` and `aria-hidden`, so find-in-page still finds it and
   opens it. An accordion opens one at a time unless `multiple`; there are no arrow keys between the titles, Tab
@@ -164,6 +174,14 @@ This ADR lists those choices, so nobody undoes one by accident.
 - **Split view:** the WAI-ARIA window splitter, our own code in both on one model (`split-model.ts`). The
   separator is focusable, its value is the first pane's size in percent; arrows along the split move 5%, Home and
   End go to the limits, Enter collapses the first pane and brings it back.
+- **Pane layout:** content panes on the left and/or right of a page, our own code in both on one model
+  (`pane-model.ts`), the same separator as the split view but in pixels: the main area takes what the panes leave,
+  so a pane keeps its width when the window grows. Arrows move 16px, Enter collapses. Dragged below half its
+  minimum, a pane snaps closed (as in Flow, which used Allotment); it then opens again at the width it had.
+  A closed pane leaves a strip along the edge (or nothing, `collapsed="hidden"`). The strip's open button sits
+  where the header's collapse button was, so the control does not move; click the strip or drag it out. Focus
+  follows: to the strip when the pane closes, to the collapse button when it opens. Not the navigation: that
+  stays the app layout's sidebar, toggled from the rail.
 - **Skip link:** the app layout starts with "Skip to main content", shown when it gets keyboard focus; it moves
   focus to the main landmark.
 - **Breakpoints are Tailwind's defaults** (sm 640, md 768, lg 1024, xl 1280, 2xl 1536), decided in #15. The
