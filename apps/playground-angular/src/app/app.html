@@ -566,6 +566,8 @@
         [tabs]="files()"
         [(selected)]="file"
         (tabClose)="closeFile($event)"
+        reorderable
+        (reorder)="files.set($event)"
       >
         <ng-template ff-document-tab-icon><svg lucideFileCode aria-hidden="true"></svg></ng-template>
         <p class="p-3 text-body text-secondary">{{ file() }}</p>

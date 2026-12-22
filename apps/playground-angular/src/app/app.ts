@@ -136,6 +136,7 @@ import {
   FfPaneLayout,
   FfDocumentTabs,
   FfDocumentTabIcon,
+  type DocumentTab,
   FfPane,
   FfPaneMain,
   FfPaneHeader,
@@ -424,7 +425,7 @@ export class App {
     this.properties.update((all) => all.map((p) => (p.id === rowId ? { ...p, [column]: value } : p)));
   }
 
-  protected readonly files = signal([
+  protected readonly files = signal<DocumentTab[]>([
     {
       id: 'configurations/Archive/Configuration.xml',
       label: 'Configuration.xml',

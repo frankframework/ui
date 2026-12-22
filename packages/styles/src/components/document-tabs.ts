@@ -13,7 +13,7 @@ export const documentTabs = tv({
     // Shadows at an edge where more tabs are scrolled out of view.
     fade: 'pointer-events-none absolute inset-y-0 z-10 w-4 from-(--ff-color-text-primary)/15 to-transparent transition-opacity',
     tab: [
-      'group relative -mb-px flex h-10 max-w-60 shrink-0 cursor-pointer items-center gap-2 pr-1.5 pl-3',
+      'group relative -mb-px flex h-10 max-w-60 shrink-0 cursor-pointer items-center gap-2 pr-1.5 pl-3 select-none',
       'border-t-2 border-r border-b border-t-transparent border-r-default border-b-default',
       'text-body text-secondary outline-none hover:bg-hover hover:text-primary',
       'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
@@ -34,6 +34,10 @@ export const documentTabs = tv({
       true: { tab: 'border-t-action border-b-transparent bg-surface text-body-strong text-primary hover:bg-surface' },
       // Unselected tabs show their close button on hover or keyboard focus only, as in most editors.
       false: { close: 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100' },
+    },
+    // Being dragged to a new place: lifted, with the grabbing cursor.
+    dragging: {
+      true: { tab: 'z-20 cursor-grabbing bg-surface text-primary shadow-overlay' },
     },
     edge: {
       before: { fade: 'left-0 bg-linear-to-r' },

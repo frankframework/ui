@@ -110,7 +110,10 @@ This ADR lists those choices, so nobody undoes one by accident.
   Closing the open tab opens its right neighbour, or the left one at the end, and focus goes along when it was on
   the tabs. The close button is for the mouse only (`aria-hidden`, not focusable: a button inside a tab would be
   nested interactive content); a middle click also closes. The selected tab scrolls into view; the wheel scrolls
-  the strip sideways.
+  the strip sideways. With `reorderable`, a tab is dragged by its whole
+  body (mouse or pen, after 4px; touch scrolls the strip instead) with a live preview, and the strip scrolls
+  when the pointer is near its edge; Ctrl or Cmd with Shift and Left or Right moves the focused tab one place
+  and keeps focus and selection. Both announce the move, on the Reorder list's model.
 - **Disclosure and accordion:** the title is a button in a heading (`aria-expanded`, `aria-controls`); Enter and
   Space toggle it. Closed content is `hidden="until-found"` and `aria-hidden`, so find-in-page still finds it and
   opens it. An accordion opens one at a time unless `multiple`; there are no arrow keys between the titles, Tab

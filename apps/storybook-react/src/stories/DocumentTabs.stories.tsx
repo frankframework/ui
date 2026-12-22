@@ -21,7 +21,7 @@ const files = (count: number): DocumentTab[] =>
     description: `configurations/Archive/${name}`,
   }));
 
-/** Keeps the open files, so closing a tab removes it. */
+/** Keeps the open files, so closing a tab removes it and dragging one (or Ctrl+Shift+arrows) reorders them. */
 function Editor({ label, count, className }: { label: string; count: number; className: string }) {
   const [open, setOpen] = useState(() => files(count));
   const [selected, setSelected] = useState(open[0]?.id);
@@ -33,6 +33,8 @@ function Editor({ label, count, className }: { label: string; count: number; cla
       selected={selected}
       onSelectedChange={setSelected}
       onTabClose={(id) => setOpen((tabs) => tabs.filter((tab) => tab.id !== id))}
+      reorderable
+      onReorder={(next) => setOpen(next.map(({ id, label, description }) => ({ id, label, description })))}
     >
       <p className="p-3 text-body text-secondary">{selected}</p>
     </DocumentTabs>

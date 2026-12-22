@@ -68,7 +68,8 @@ export interface PaneLayoutProps extends ComponentProps<'div'> {
 /**
  * A page with resizable content panes on the left and/or right and the main area in between, like an editor
  * with a tree on the left and properties on the right. Not the navigation: that is the AppLayout's sidebar.
- * No design yet: extrapolated (#35).
+ * No design yet (extrapolated, open for WUIDS in https://github.com/frankframework/ui/issues/35#issuecomment-7947240759): width 300 (200 to 500, 16 per arrow key), snaps
+ * closed below half the minimum, 40px strip and header, icons `panel-right-*` not in the Penpot icon list.
  *
  * A pane is resized by dragging or with the arrow keys on its separator. Dragged far enough, it snaps closed to a
  * strip along the edge; click the strip or drag it out to open it again. Our own code in both frameworks, on the

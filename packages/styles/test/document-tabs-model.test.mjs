@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { documentTabAfterClose, documentTabKeyAction, documentTabOverflow } from '../dist/index.js';
+import {
+  documentTabAfterClose,
+  documentTabKeyAction,
+  documentTabKeyMode,
+  documentTabOverflow,
+  documentTabScrollBy,
+} from '../dist/index.js';
 
 const ids = ['a', 'b', 'c'];
 
@@ -39,4 +45,30 @@ test('the fades show where the strip can still scroll', () => {
     before: true,
     after: false,
   });
+});
+
+test('Ctrl or Cmd with Shift moves a tab one place, and stops at the ends', () => {
+  assert.deepEqual(documentTabKeyAction('ArrowRight', ids, 'a', 'move'), { move: 'a', to: 1 });
+  assert.deepEqual(documentTabKeyAction('ArrowLeft', ids, 'c', 'move'), { move: 'c', to: 1 });
+  assert.deepEqual(documentTabKeyAction('ArrowLeft', ids, 'a', 'move'), { move: 'a', to: 0 });
+  assert.deepEqual(documentTabKeyAction('ArrowRight', ids, 'c', 'move'), { move: 'c', to: 2 });
+  assert.equal(documentTabKeyAction('Delete', ids, 'a', 'move'), undefined);
+  assert.equal(documentTabKeyAction('ArrowRight', ids, 'a', 'ignore'), undefined);
+});
+
+test('only plain keys navigate; Ctrl or Cmd with Shift moves when reorderable; other modifiers are left alone', () => {
+  const keys = { ctrlKey: false, metaKey: false, shiftKey: false, altKey: false };
+  assert.equal(documentTabKeyMode(keys, true), 'navigate');
+  assert.equal(documentTabKeyMode({ ...keys, ctrlKey: true, shiftKey: true }, true), 'move');
+  assert.equal(documentTabKeyMode({ ...keys, metaKey: true, shiftKey: true }, true), 'move');
+  assert.equal(documentTabKeyMode({ ...keys, ctrlKey: true, shiftKey: true }, false), 'ignore');
+  assert.equal(documentTabKeyMode({ ...keys, ctrlKey: true }, true), 'ignore');
+  assert.equal(documentTabKeyMode({ ...keys, altKey: true }, true), 'ignore');
+});
+
+test('dragging near an edge of the strip scrolls it', () => {
+  const strip = { left: 100, right: 500 };
+  assert.equal(documentTabScrollBy(110, strip), -12);
+  assert.equal(documentTabScrollBy(490, strip), 12);
+  assert.equal(documentTabScrollBy(300, strip), 0);
 });

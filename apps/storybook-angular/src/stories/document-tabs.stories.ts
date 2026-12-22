@@ -21,7 +21,7 @@ const files = (count: number): DocumentTab[] =>
     description: `configurations/Archive/${name}`,
   }));
 
-/** Keeps the open files, so closing a tab removes it. */
+/** Keeps the open files, so closing a tab removes it and dragging one (or Ctrl+Shift+arrows) reorders them. */
 @Component({
   selector: 'story-editor',
   imports: [FfDocumentTabs, FfDocumentTabIcon, LucideFileCode],
@@ -33,6 +33,8 @@ const files = (count: number): DocumentTab[] =>
       [tabs]="open()"
       [(selected)]="selected"
       (tabClose)="close($event)"
+      reorderable
+      (reorder)="open.set($event)"
     >
       <ng-template ff-document-tab-icon><svg lucideFileCode aria-hidden="true"></svg></ng-template>
       <p class="p-3 text-body text-secondary">{{ selected() }}</p>

@@ -91,6 +91,7 @@ import {
   SplitView,
   PaneLayout,
   DocumentTabs,
+  type DocumentTab,
   Pane,
   PaneMain,
   PaneHeader,
@@ -407,7 +408,7 @@ export function App() {
   const [adapter, setAdapter] = useState('orders-validate');
   const [properties, setProperties] = useState(initialProperties);
   const [pipeline, setPipeline] = useState(initialPipeline);
-  const [files, setFiles] = useState(initialFiles);
+  const [files, setFiles] = useState<DocumentTab[]>(initialFiles);
   const [file, setFile] = useState(initialFiles[0]!.id);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [activity, setActivity] = useState(allActivity.slice(0, 5));
@@ -1101,6 +1102,8 @@ export function App() {
             selected={file}
             onSelectedChange={setFile}
             onTabClose={(id) => setFiles((open) => open.filter((tab) => tab.id !== id))}
+            reorderable
+            onReorder={(next) => setFiles(next.map(({ id, label, description }) => ({ id, label, description })))}
           >
             <p className="p-3 text-body text-secondary">{file}</p>
           </DocumentTabs>

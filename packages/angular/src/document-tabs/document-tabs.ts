@@ -9,6 +9,7 @@ import {
   Directive,
   ElementRef,
   inject,
+  booleanAttribute,
   input,
   model,
   output,
@@ -19,10 +20,17 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { LucideX } from '@lucide/angular';
 import {
+  announce,
   documentTabAfterClose,
+  documentTabDragThreshold,
   documentTabKeyAction,
+  documentTabKeyMode,
   documentTabOverflow,
+  documentTabScrollBy,
   documentTabs,
+  moveItem,
+  reorderIndexAt,
+  reorderMessages,
 } from '@frankframework/ui-styles';
 import { FfTooltip } from '../overlay/popover';
 
@@ -48,10 +56,13 @@ export class FfDocumentTabIcon {
 
 /**
  * The open documents of an editor, like a browser's tabs: closable, and the strip scrolls when they don't fit.
- * For views of one thing, use `ff-tabs`. No design yet: extrapolated (#35).
+ * For views of one thing, use `ff-tabs`.
+ * No design yet (extrapolated, open for WUIDS in https://github.com/frankframework/ui/issues/35#issuecomment-7947240759): tab 40 high and up to 240 wide, a 2px primary line
+ * on the selected tab (Flow uses brand yellow), edge fades 16 wide, drag threshold 4px.
  *
  * The arrow keys move between tabs and open them, Home and End go to the ends, Delete closes; Tab goes to the
- * document. Closing the open tab opens its right neighbour (or the left one at the end). Our own code in both
+ * document. With `reorderable`, a tab can be dragged to another place, or moved with Ctrl or Cmd and Shift with
+ * Left or Right. Closing the open tab opens its right neighbour (or the left one at the end). Our own code in both
  * frameworks, on the shared model in @frankframework/ui-styles (ADR 0003).
  *
  * ```html
@@ -76,19 +87,22 @@ export class FfDocumentTabIcon {
         (scroll)="measure()"
         (wheel)="onWheel($event)"
       >
-        @for (tab of tabs(); track tab.id) {
+        @for (tab of shown(); track tab.id) {
           <div
             [id]="tabId(tab.id)"
             role="tab"
             [attr.aria-selected]="tab.id === current()"
             [attr.aria-controls]="tab.id === current() ? id + '-panel' : null"
-            aria-keyshortcuts="Delete"
+            [attr.aria-keyshortcuts]="
+              reorderable() ? 'Delete Control+Shift+ArrowLeft Control+Shift+ArrowRight' : 'Delete'
+            "
             [attr.tabindex]="tab.id === current() ? 0 : -1"
-            [class]="tabStyles(tab.id === current()).tab()"
+            [class]="tabStyles(tab.id === current(), tab.id === dragId()).tab()"
             [ff-tooltip]="tab.description ?? ''"
             placement="bottom"
             (click)="select(tab.id)"
             (keydown)="onKeydown($event, tab.id)"
+            (pointerdown)="onPointerDown($event, tab)"
             (mousedown)="$event.button === 1 && $event.preventDefault()"
             (auxclick)="$event.button === 1 && requestClose(tab.id)"
           >
@@ -98,6 +112,7 @@ export class FfDocumentTabIcon {
             <span [class]="tabStyles(tab.id === current()).label()">{{ tab.label }}</span>
             <span
               aria-hidden="true"
+              data-tab-close=""
               [class]="tabStyles(tab.id === current()).close()"
               (click)="$event.stopPropagation(); requestClose(tab.id)"
               ><svg lucideX></svg
@@ -129,8 +144,16 @@ export class FfDocumentTabs {
   readonly selected = model<string>();
   /** A tab asks to close (close button, middle click, Delete). Remove it from `tabs`; the next one is selected. */
   readonly tabClose = output<string>();
+  /** Tabs can be put in another order: drag one with the mouse, or Ctrl or Cmd with Shift and Left or Right. */
+  readonly reorderable = input(false, { transform: booleanAttribute });
+  /** The new order, after a drop or a key. The app updates `tabs`. */
+  readonly reorder = output<DocumentTab[]>();
 
   protected readonly id = `ff-document-tabs-${nextId++}`;
+  /** The order while a tab is dragged; the app only hears of it on a drop. */
+  private readonly preview = signal<readonly DocumentTab[] | null>(null);
+  protected readonly dragId = signal<string | null>(null);
+  protected readonly shown = computed(() => this.preview() ?? this.tabs());
   protected readonly styles = documentTabs();
   protected readonly icon = contentChild(FfDocumentTabIcon);
   /** The selected tab; one that is no longer open falls back to the first one. */
@@ -148,10 +171,13 @@ export class FfDocumentTabs {
   private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly stylesBySelected = {
-    true: documentTabs({ selected: true }),
-    false: documentTabs({ selected: false }),
+  private readonly stylesByState = {
+    'false-false': documentTabs({ selected: false }),
+    'true-false': documentTabs({ selected: true }),
+    'false-true': documentTabs({ selected: false, dragging: true }),
+    'true-true': documentTabs({ selected: true, dragging: true }),
   };
+  private dragging = false;
 
   constructor() {
     // Fades follow the strip's size and the tabs in it.
@@ -175,8 +201,8 @@ export class FfDocumentTabs {
     return `${this.id}-tab-${tab}`;
   }
 
-  protected tabStyles(selected: boolean) {
-    return this.stylesBySelected[`${selected}`];
+  protected tabStyles(selected: boolean, dragging = false) {
+    return this.stylesByState[`${selected}-${dragging}`];
   }
 
   protected measure(): void {
@@ -202,15 +228,82 @@ export class FfDocumentTabs {
       event.key,
       this.tabs().map((item) => item.id),
       tab,
+      documentTabKeyMode(event, this.reorderable()),
     );
     if (!action) return;
     event.preventDefault();
     if ('close' in action) {
       this.requestClose(action.close);
+    } else if ('move' in action) {
+      this.moveTo(action.move, action.to);
     } else {
       this.selected.set(action.select);
       this.focusTab(action.select);
     }
+  }
+
+  /** By key: the tab keeps focus, which moving it in the DOM can take away. */
+  private moveTo(tab: string, to: number): void {
+    const tabs = this.tabs();
+    const from = tabs.findIndex((item) => item.id === tab);
+    if (to === from) return;
+    const next = moveItem(tabs, from, to);
+    this.reorder.emit(next);
+    announce(reorderMessages.moved(tabs[from]!.label, to + 1, next.length), 'assertive');
+    requestAnimationFrame(() => this.focusTab(tab));
+  }
+
+  /**
+   * With a mouse or pen, a tab is dragged by its whole body, once the pointer has moved a few pixels; before
+   * that a press is a click. Listeners are on the window: the tab moves in the DOM while dragging, which ends
+   * pointer capture. Touch scrolls the strip instead.
+   */
+  protected onPointerDown(event: PointerEvent, tab: DocumentTab): void {
+    const target = event.target as Element;
+    if (!this.reorderable() || event.button !== 0 || event.pointerType === 'touch' || this.dragging) return;
+    if (target.closest('[data-tab-close]')) return;
+    const startX = event.clientX;
+    const original = this.tabs();
+    let order: readonly DocumentTab[] = original;
+    let started = false;
+    this.dragging = true;
+    const onMove = (move: PointerEvent) => {
+      const strip = this.list().nativeElement;
+      if (!started) {
+        if (Math.abs(move.clientX - startX) < documentTabDragThreshold) return;
+        started = true;
+        this.select(tab.id);
+        this.dragId.set(tab.id);
+        this.preview.set(order);
+      }
+      strip.scrollLeft += documentTabScrollBy(move.clientX, strip.getBoundingClientRect());
+      const middles = [...strip.querySelectorAll('[role="tab"]')].map((element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.left + rect.width / 2;
+      });
+      const from = order.findIndex((item) => item.id === tab.id);
+      const to = reorderIndexAt(move.clientX, middles, from);
+      if (to === from) return;
+      order = moveItem(order, from, to);
+      this.preview.set(order);
+    };
+    const stop = (commit: boolean) => () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      this.dragging = false;
+      this.dragId.set(null);
+      this.preview.set(null);
+      if (!started || !commit || order.every((item, index) => item.id === original[index]?.id)) return;
+      this.reorder.emit([...order]);
+      const position = order.findIndex((item) => item.id === tab.id) + 1;
+      announce(reorderMessages.dropped(tab.label, position, order.length), 'assertive');
+    };
+    const onUp = stop(true);
+    const onCancel = stop(false);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
   }
 
   /** The mouse wheel scrolls the strip sideways. */
