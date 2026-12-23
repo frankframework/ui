@@ -47,6 +47,46 @@
     <ff-status-badge status="healthy" />
   </div>
 
+  <div id="drops">
+    <ff-file-drop-area
+      accept=".jar"
+      multiple
+      (files)="opened.set(names($event))"
+      (rejected)="closing.set(names($event))"
+    />
+  </div>
+
+  <div id="editor" class="h-40">
+    <!-- The app decides about a close: it refuses for a locked file, and asks first for the notes. -->
+    <ff-document-tabs label="Open files" [tabs]="openFiles()" [(selected)]="file" (tabClose)="closeFile($event)">
+      <p class="p-3 text-body">{{ file() }}</p>
+    </ff-document-tabs>
+    <output id="closing">{{ closing() }}</output>
+    <button ff-button size="sm" (click)="removeFile('Notes.txt')">Close the notes</button>
+  </div>
+
+  <form id="form" class="flex flex-col gap-2" (submit)="submit($event)">
+    <ff-form-field label="Stage" required [error]="nameError()"><ff-select [options]="environments" /></ff-form-field>
+    <ff-form-field label="Instance" required><ff-combobox [options]="environments" /></ff-form-field>
+    <ff-form-field label="Amount" required><ff-number-field /></ff-form-field>
+    <button ff-button type="submit">Send</button>
+    <output id="submitted">{{ submitted() }}</output>
+  </form>
+
+  <div id="shell" class="h-60">
+    <ff-app-layout>
+      <ff-app-rail><ff-sidebar-toggle /></ff-app-rail>
+      <ff-sidebar><ff-search aria-label="Search adapters" /></ff-sidebar>
+      <p class="p-3 text-body">Page</p>
+    </ff-app-layout>
+  </div>
+
+  <button ff-button (click)="asking.set(true)">Remove</button>
+  <ff-modal [(open)]="asking" role="alertdialog" title="Remove the adapter?" layout="confirm">
+    It cannot be undone.
+    <button footer ff-button (click)="asking.set(false)">Keep</button>
+  </ff-modal>
+
   <button ff-button (click)="modal.set(true)">Plan</button>
   <output id="date">{{ date.value ?? 'none' }}</output>
   <ff-modal [(open)]="modal" title="Plan a restart">
@@ -59,6 +99,10 @@
       </button>
       <ng-template #details><p class="text-body">About a minute.</p></ng-template>
       <button ff-button variant="secondary" (click)="announce('Saved')">Announce</button>
+      <button ff-button variant="secondary" (click)="toasts.show({ status: 'error', title: 'Not planned' })">
+        Save
+      </button>
     </div>
   </ff-modal>
+  <ff-toaster />
 </main>

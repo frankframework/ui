@@ -17,13 +17,13 @@ for (const [name, url] of Object.entries(apps)) {
       const before = await area.evaluate((element) => getComputedStyle(element).borderColor);
       const transfer = await page.evaluateHandle(() => {
         const data = new DataTransfer();
-        data.items.add(new File(['x'], 'app.jar'));
+        data.items.add(new File(['x'], 'server.crt'));
         return data;
       });
       await area.dispatchEvent('dragenter', { dataTransfer: transfer });
       await expect.poll(() => area.evaluate((element) => getComputedStyle(element).borderColor)).not.toBe(before);
       await area.dispatchEvent('drop', { dataTransfer: transfer });
-      await expect(page.getByRole('region', { name: 'Notifications' })).toContainText('Received app.jar');
+      await expect(page.getByRole('region', { name: 'Notifications' })).toContainText('Received server.crt');
       await expect.poll(() => area.evaluate((element) => getComputedStyle(element).borderColor)).toBe(before);
     });
 

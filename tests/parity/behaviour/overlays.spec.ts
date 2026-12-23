@@ -118,5 +118,21 @@ for (const [name, url] of Object.entries(apps)) {
       await page.locator('#tooltip-trigger').hover();
       await expect(page.getByRole('tooltip')).toHaveText('Open the settings');
     });
+
+    test('tooltip: stays while the pointer is on it, and Escape closes it without focus', async ({ page }) => {
+      await open(page, url);
+      const tooltip = page.getByRole('tooltip');
+      await page.locator('#tooltip-trigger').hover();
+      await tooltip.hover();
+      await page.waitForTimeout(500);
+      await expect(tooltip).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(tooltip).toHaveCount(0);
+      await page.mouse.move(0, 0);
+      await page.locator('#tooltip-trigger').hover();
+      await expect(tooltip).toBeVisible();
+      await page.mouse.move(0, 0);
+      await expect(tooltip).toHaveCount(0);
+    });
   });
 }
