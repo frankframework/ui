@@ -16,9 +16,10 @@ const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: 'utf8'
 
 function published(name, version) {
   try {
-    return run('npm', ['view', `${name}@${version}`, 'version'], { stdio: ['ignore', 'pipe', 'ignore'] }).trim() !== '';
-  } catch {
-    return false; // E404: not on npm yet
+    return run('npm', ['view', `${name}@${version}`, 'version'], { stdio: 'pipe' }).trim() !== '';
+  } catch (error) {
+    if (String(error.stderr).includes('E404')) return false; // not on npm yet
+    throw error; // npm is down or refuses us: stop, instead of publishing half of the packages
   }
 }
 

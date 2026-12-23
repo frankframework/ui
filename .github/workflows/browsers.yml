@@ -1,0 +1,39 @@
+name: Firefox and WebKit
+
+# The behaviour tests in the other two browser engines, every night. Pull requests only run them in Chromium.
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  behaviour:
+    name: ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up
+        uses: ./.github/actions/setup
+
+      - name: Build packages and playgrounds
+        run: pnpm build && pnpm build:apps
+
+      - name: Behaviour tests
+        run: node scripts/playwright-docker.mjs --project=${{ matrix.browser }}
+
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: report-${{ matrix.browser }}
+          path: tests/parity/playwright-report/
+          retention-days: 7
