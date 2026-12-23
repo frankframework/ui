@@ -1,6 +1,10 @@
+'use client';
+
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CircleCheck, CircleX, Info, TriangleExclamationPoint, X, type LucideIcon } from 'lucide-react';
-import { iconButton, toast, toastDuration, toaster, type ToastStatus } from '@frankframework/ui-styles';
+import { iconButton, toast, toastDuration, toaster, type ToastStatus } from '@frankframework/ui-styles/internal';
+import { useMessages } from '../messages/Messages.js';
+import type { NativeProps } from '../native-props.js';
 
 export type { ToastStatus };
 
@@ -11,33 +15,33 @@ const icons: Record<ToastStatus, LucideIcon> = {
   info: Info,
 };
 
-export interface ToastProps {
+export interface ToastProps extends NativeProps<'div', 'title'> {
   /** Default: `info`. */
   status?: ToastStatus;
   title: string;
   message?: string;
   /** Shows the close button. */
   onClose?: () => void;
-  className?: string;
 }
 
 /**
  * One toast. Usually shown through `useToast()`; render it directly only for a static example.
  * Spec: design-system/components/toast.md
  */
-export function Toast({ status = 'info', title, message, onClose, className }: ToastProps) {
+export function Toast({ status = 'info', title, message, onClose, className, ...props }: ToastProps) {
+  const messages = useMessages();
   const styles = toast({ status });
   const Icon = icons[status];
   return (
     // Errors interrupt (alert); the rest wait for a pause (the toaster is a polite live region).
-    <div role={status === 'error' ? 'alert' : undefined} className={styles.root({ class: className })}>
+    <div role={status === 'error' ? 'alert' : undefined} className={styles.root({ class: className })} {...props}>
       <Icon className={styles.icon()} aria-hidden />
       <div className={styles.body()}>
         <p className={styles.title()}>{title}</p>
         {message && <p className={styles.message()}>{message}</p>}
       </div>
       {onClose && (
-        <button type="button" aria-label="Close" className={iconButton({ size: 'sm' })} onClick={onClose}>
+        <button type="button" aria-label={messages.close} className={iconButton({ size: 'sm' })} onClick={onClose}>
           <X aria-hidden />
         </button>
       )}
@@ -76,6 +80,7 @@ const ToastContext = createContext<ToastApi | null>(null);
  * ```
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const messages = useMessages();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const nextId = useRef(0);
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
@@ -111,7 +116,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext value={api}>
       {children}
-      <section aria-label="Notifications" aria-live="polite" className={toaster()}>
+      <section aria-label={messages.notifications} aria-live="polite" className={toaster()}>
         {toasts.map(({ id, status, title, message }) => (
           <Toast key={id} status={status} title={title} message={message} onClose={() => dismiss(id)} />
         ))}

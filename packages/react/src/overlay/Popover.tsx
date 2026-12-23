@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import {
   Dialog,
@@ -7,10 +9,11 @@ import {
   Tooltip as AriaTooltip,
   TooltipTrigger,
 } from 'react-aria-components';
-import { popover, tooltip } from '@frankframework/ui-styles';
+import { popover, tooltip } from '@frankframework/ui-styles/internal';
+import type { AriaNativeProps } from '../native-props.js';
 import { asDomElement } from './as-dom-element.js';
 
-export interface PopoverProps {
+export interface PopoverProps extends AriaNativeProps {
   /** The element that opens it, usually a Button. */
   trigger: ReactElement;
   /** Accessible name of the panel. */
@@ -27,12 +30,12 @@ export interface PopoverProps {
  * <Popover trigger={<Button variant="secondary">Details</Button>} aria-label="Deployment details">…</Popover>
  * ```
  */
-export function Popover({ trigger, className, children, ...aria }: PopoverProps) {
+export function Popover({ trigger, className, children, ...props }: PopoverProps) {
   return (
     <DialogTrigger>
       <Pressable>{asDomElement(trigger)}</Pressable>
       <AriaPopover offset={4} placement="bottom start">
-        <Dialog {...aria} className={popover({ class: className })}>
+        <Dialog {...props} className={popover({ class: className })}>
           {children}
         </Dialog>
       </AriaPopover>
@@ -90,6 +93,8 @@ export function Tooltip({ content, placement = 'top', children }: TooltipProps) 
   // React Aria Link.
   return (
     <>
+      {/* Only listens to events of the element inside, which is the interactive one. */}
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
       <span
         ref={wrapper}
         className="inline-flex"
@@ -100,7 +105,7 @@ export function Tooltip({ content, placement = 'top', children }: TooltipProps) 
         onPointerLeave={hide}
         // Only for keyboard focus: a click does not show it.
         onFocus={(event) => {
-          if ((event.target as HTMLElement).matches(':focus-visible')) setOpen(true);
+          if (event.target.matches(':focus-visible')) setOpen(true);
         }}
         onBlur={hide}
         onKeyDown={(event) => {

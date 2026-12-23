@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { EnvChip } from '@frankframework/ui-react';
-import { envChip, environmentOrder, environments } from '@frankframework/ui-styles';
+import { envChip, environmentOrder, environments } from '@frankframework/ui-styles/internal';
 import { choose } from '../../../storybook-shared/controls';
 
 const meta = {

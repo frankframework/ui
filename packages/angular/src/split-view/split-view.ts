@@ -1,5 +1,11 @@
 import { Component, computed, ElementRef, inject, input, linkedSignal, model, signal } from '@angular/core';
-import { splitKeyAction, splitSizeAt, splitView, type SplitOrientation } from '@frankframework/ui-styles';
+import {
+  splitKeyAction,
+  splitSizeAt,
+  splitView,
+  type SplitOrientation,
+  hasModifier,
+} from '@frankframework/ui-styles/internal';
 
 let nextId = 0;
 
@@ -65,6 +71,7 @@ export class FfSplitView {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected onKeydown(event: KeyboardEvent): void {
+    if (hasModifier(event)) return;
     const next = splitKeyAction(
       event.key,
       this.orientation(),

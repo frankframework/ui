@@ -20,6 +20,11 @@ export const themeNames = {
     'label',
     'mono',
     'mono-small',
+    'glyph-sm',
+    'glyph-md',
+    'logo-sm',
+    'logo-md',
+    'logo-lg',
   ],
   /** `h-<name>`, `size-<name>`, `px-<name>`, ... (--spacing-*). */
   spacing: [
@@ -40,6 +45,8 @@ export const themeNames = {
     'icon-lg',
     'section',
   ],
+  /** `rounded-<name>` (--radius-*). */
+  radius: ['sm', 'md', 'lg', 'full', 'logo-sm', 'logo-md'],
   /** `font-<name>`: font families (--font-*), not weights. */
   font: ['sans', 'mono', 'heading'],
   /** `shadow-<name>` (--shadow-*), not shadow colours. */

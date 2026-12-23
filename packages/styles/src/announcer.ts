@@ -19,6 +19,8 @@ function region(document: Document, politeness: Politeness): HTMLElement {
   if (existing) return existing;
   const element = document.createElement('div');
   element.dataset['ffAnnouncer'] = politeness;
+  // React Aria makes everything outside an open modal inert, except elements with this attribute.
+  element.dataset['liveAnnouncer'] = 'true';
   element.setAttribute('aria-live', politeness);
   element.setAttribute('aria-relevant', 'additions');
   element.setAttribute('style', hidden);

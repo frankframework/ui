@@ -14,7 +14,9 @@
   [class]="styles().trigger()"
   (blur)="onTouched()"
 >
-  <span [id]="valueId" [class]="styles().value()">{{ selectedOption()?.label ?? placeholder() }}</span>
+  <span [id]="valueId" [class]="styles().value()">{{
+    selectedOption()?.label ?? placeholder() ?? messages().selectPlaceholder
+  }}</span>
   <svg lucideChevronDown [class]="styles().icon()" aria-hidden="true"></svg>
 </div>
 

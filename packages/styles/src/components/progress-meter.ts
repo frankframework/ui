@@ -28,13 +28,6 @@ export const progressMeter = tv({
 
 export type MeterLevel = NonNullable<VariantProps<typeof progressMeter>['level']>;
 
-export const meterLevelLabels: Record<MeterLevel, string> = {
-  comfortable: 'Comfortable',
-  busy: 'Busy',
-  'near-limit': 'Near limit',
-  'at-limit': 'At limit',
-};
-
 /** The level for a percentage, when the app does not set one. Thresholds extrapolated from the design examples. */
 export function meterLevel(percent: number): MeterLevel {
   if (percent >= 100) return 'at-limit';

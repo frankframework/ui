@@ -73,8 +73,7 @@ export const checkMark = tv({
   },
 });
 
-export const checkMarkLabels = { yes: 'Yes', no: 'No', unset: 'Not set' } as const;
-export type CheckMarkValue = keyof typeof checkMarkLabels;
+export type CheckMarkValue = 'yes' | 'no' | 'unset';
 
 /** `true` → yes, `false` → no, anything else → not set. */
 export function checkMarkValue(value: boolean | null | undefined): CheckMarkValue {

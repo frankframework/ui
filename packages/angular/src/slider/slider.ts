@@ -1,5 +1,4 @@
 import {
-  booleanAttribute,
   Component,
   computed,
   ElementRef,
@@ -10,10 +9,15 @@ import {
   signal,
   viewChild,
   viewChildren,
+  inject,
+  DestroyRef,
 } from '@angular/core';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { NumberFormatter } from '@internationalized/number';
-import { clamp, slider, snapValueToStep } from '@frankframework/ui-styles';
+import { clamp, slider, snapValueToStep, hasModifier } from '@frankframework/ui-styles/internal';
+import { FormControlBase } from '../forms/form-control';
+import { FF_MESSAGES } from '../messages/messages';
+import { FfFormField } from '../form-field/form-field';
 
 let nextId = 0;
 
@@ -33,9 +37,9 @@ let nextId = 0;
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FfSlider), multi: true }],
   host: {
     role: 'group',
-    '[id]': 'id',
-    '[attr.aria-labelledby]': "label() ? id + '-label' : null",
-    '[attr.aria-label]': 'label() ? null : ariaLabel() ?? null',
+    '[id]': 'groupId()',
+    '[attr.aria-labelledby]': "label() ? groupId() + '-label' : null",
+    '[attr.aria-label]': 'accessibleName()',
     'data-orientation': 'horizontal',
     '[class]': 'styles().root()',
   },
@@ -44,7 +48,7 @@ let nextId = 0;
       <div [class]="styles().header()">
         <!-- Names the thumbs through aria-labelledby, as React Aria does: a for= would point at one thumb only. -->
         <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -->
-        <label [id]="id + '-label'" [class]="styles().label()">{{ text }}</label>
+        <label [id]="groupId() + '-label'" [class]="styles().label()">{{ text }}</label>
         <output [attr.for]="outputFor()" aria-live="off" [class]="styles().output()">{{ formatted() }}</output>
       </div>
     }
@@ -70,16 +74,19 @@ let nextId = 0;
               #thumbInput
               type="range"
               tabindex="0"
-              [id]="id + '-' + index"
-              [attr.aria-label]="range() ? thumbLabels()[index] : label() ? null : (ariaLabel() ?? null)"
+              [id]="groupId() + '-' + index"
+              [attr.aria-label]="range() ? thumbNames()[index] : accessibleName()"
               [attr.aria-labelledby]="
-                label() ? (range() ? id + '-' + index + ' ' + id + '-label' : id + '-label') : null
+                label() ? (range() ? groupId() + '-' + index + ' ' + groupId() + '-label' : groupId() + '-label') : null
               "
               [min]="thumbMin(index)"
               [max]="thumbMax(index)"
               [step]="step()"
               aria-orientation="horizontal"
               [attr.aria-valuetext]="formatter().format(thumb)"
+              [attr.name]="name()"
+              [attr.aria-describedby]="field?.describedBy()"
+              [attr.aria-invalid]="field?.invalid() || null"
               [disabled]="isDisabled()"
               [value]="thumb"
               (input)="onNativeInput($event, index)"
@@ -92,8 +99,8 @@ let nextId = 0;
     </div>
   `,
 })
-export class FfSlider implements ControlValueAccessor {
-  /** Shown above the track, with the value on the right. Without it, give `aria-label`. */
+export class FfSlider extends FormControlBase<number | number[]> {
+  /** Shown above the track, with the value on the right. Without it, give `aria-label` or use a form field. */
   readonly label = input<string>();
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
   /** One number, or two for a range with two thumbs. Two-way bindable: `[(value)]`. Changes while dragging. */
@@ -105,18 +112,27 @@ export class FfSlider implements ControlValueAccessor {
   readonly step = input(1);
   /** How the value shows, as for `Intl.NumberFormat`: `{ style: 'percent' }`, `{ style: 'unit', unit: 'second' }`. */
   readonly formatOptions = input<Intl.NumberFormatOptions>();
-  /** Names of the two thumbs of a range. */
-  readonly thumbLabels = input<[string, string]>(['Minimum', 'Maximum']);
-  readonly disabled = input(false, { transform: booleanAttribute });
+  /** Names of the two thumbs of a range. Default: "Minimum" and "Maximum". */
+  readonly thumbLabels = input<[string, string]>();
+  /** Submits the value with a native form; a range submits two values under this name. */
+  readonly name = input<string>();
+  readonly id = input(`ff-slider-${nextId++}`);
 
-  protected readonly id = `ff-slider-${nextId++}`;
+  protected readonly messages = inject(FF_MESSAGES);
+  protected readonly field = inject(FfFormField, { optional: true });
+  protected readonly groupId = computed(() => this.field?.controlId ?? this.id());
+  /** The name when the slider shows no label of its own: `aria-label`, else that of the form field. */
+  protected readonly accessibleName = computed(() =>
+    this.label() ? null : (this.ariaLabel() ?? this.field?.label() ?? null),
+  );
+  protected readonly thumbNames = computed(
+    () => this.thumbLabels() ?? [this.messages().minimum, this.messages().maximum],
+  );
   protected readonly visuallyHidden =
     'border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; width: 1px; white-space: nowrap';
   private readonly track = viewChild.required<ElementRef<HTMLElement>>('track');
   private readonly inputs = viewChildren<ElementRef<HTMLInputElement>>('thumbInput');
 
-  private readonly disabledByForm = signal(false);
-  protected readonly isDisabled = computed(() => this.disabled() || this.disabledByForm());
   protected readonly styles = computed(() => slider({ disabled: this.isDisabled() }));
   protected readonly dragging = signal<number | undefined>(undefined);
 
@@ -146,7 +162,7 @@ export class FfSlider implements ControlValueAccessor {
   });
   protected readonly outputFor = computed(() =>
     this.values()
-      .map((_, index) => `${this.id}-${index}`)
+      .map((_, index) => `${this.groupId()}-${index}`)
       .join(' '),
   );
   protected readonly fillStart = computed(() => `${this.range() ? this.percent(this.values()[0]) * 100 : 0}%`);
@@ -156,6 +172,14 @@ export class FfSlider implements ControlValueAccessor {
     const page = (this.max() - this.min()) / 10;
     return Math.max(snapValueToStep(page, 0, page + this.step(), this.step()), this.step());
   });
+
+  /** The listeners of a drag, removed when it ends or when the slider goes away during it. */
+  private listeners?: AbortController;
+
+  constructor() {
+    super();
+    inject(DestroyRef).onDestroy(() => this.listeners?.abort());
+  }
 
   protected percent(value: number): number {
     return (value - this.min()) / (this.max() - this.min());
@@ -199,7 +223,7 @@ export class FfSlider implements ControlValueAccessor {
   }
 
   protected onKeydown(event: KeyboardEvent, index: number): void {
-    if (this.isDisabled()) return;
+    if (this.isDisabled() || hasModifier(event)) return;
     const step = event.shiftKey ? this.pageSize() : this.step();
     switch (event.key) {
       case 'ArrowRight':
@@ -270,36 +294,20 @@ export class FfSlider implements ControlValueAccessor {
       last = moveEvent.clientX;
       moveTo();
     };
+    const listeners = new AbortController();
+    this.listeners = listeners;
+    const { signal } = listeners;
     const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
+      listeners.abort();
       this.dragging.set(undefined);
       this.end();
     };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
+    window.addEventListener('pointermove', move, { signal });
+    window.addEventListener('pointerup', up, { signal });
+    window.addEventListener('pointercancel', up, { signal });
   }
-
-  // ── ControlValueAccessor: connects the slider to Angular forms ──
-  private onChange: (value: number | number[]) => void = () => {
-    /* replaced by registerOnChange */
-  };
-  protected onTouched: () => void = () => {
-    /* replaced by registerOnTouched */
-  };
 
   writeValue(value: number | number[] | null): void {
     this.value.set(value ?? this.min());
-  }
-  registerOnChange(fn: (value: number | number[]) => void): void {
-    this.onChange = fn;
-  }
-  registerOnTouched(fn: () => void): void {
-    this.onTouched = fn;
-  }
-  setDisabledState(disabled: boolean): void {
-    this.disabledByForm.set(disabled);
   }
 }

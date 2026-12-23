@@ -1,8 +1,12 @@
+'use client';
+
 import { createContext, use, useId, type MouseEvent, type ReactNode } from 'react';
 import { CircleExclamationPoint } from 'lucide-react';
-import { formField } from '@frankframework/ui-styles';
+import { formField } from '@frankframework/ui-styles/internal';
+import type { NativeProps } from '../native-props.js';
 
 interface FieldContextValue {
+  label: string;
   controlId: string;
   labelId: string;
   describedBy: string | undefined;
@@ -12,7 +16,7 @@ interface FieldContextValue {
 
 const FieldContext = createContext<FieldContextValue | null>(null);
 
-export interface FormFieldProps {
+export interface FormFieldProps extends NativeProps<'div'> {
   label: string;
   /** Help text below the control. Replaced by `error` when there is one. */
   help?: string;
@@ -20,8 +24,10 @@ export interface FormFieldProps {
   error?: string | null;
   /** Shows the required marker and marks the control as required for assistive technology. */
   required?: boolean;
-  className?: string;
-  /** One control: TextInput, Textarea or Select. */
+  /**
+   * One control: TextInput, Textarea, Search, Select, ComboBox, NumberField, DatePicker, TimeField, Slider,
+   * RadioGroup or SegmentedControl. Checkbox and Toggle have a label of their own.
+   */
   children: ReactNode;
 }
 
@@ -38,18 +44,21 @@ export interface FormFieldProps {
  * The control inside gets its id, `aria-describedby`, `aria-invalid` and `aria-required` from this field.
  * Disabled styling follows the control.
  */
-export function FormField({ label, help, error, required = false, className, children }: FormFieldProps) {
+export function FormField({ label, help, error, required = false, className, children, ...props }: FormFieldProps) {
   const id = useId();
   const controlId = `${id}-control`;
   const messageId = `${id}-message`;
   const labelId = `${id}-label`;
   const message = error || help;
   const invalid = !!error;
+  const field = { label, controlId, labelId, describedBy: message ? messageId : undefined, invalid, required };
   const styles = formField({ invalid });
 
   return (
-    <div className={styles.root({ class: className })}>
+    <div className={styles.root({ class: className })} {...props}>
       <div className={styles.labelRow()}>
+        {/* Labels are not focusable; the keyboard reaches the control itself. */}
+        {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */}
         <label id={labelId} htmlFor={controlId} className={styles.label()} onClick={focusControl}>
           {label}
         </label>
@@ -61,9 +70,7 @@ export function FormField({ label, help, error, required = false, className, chi
       </div>
 
       <div className={styles.control()}>
-        <FieldContext value={{ controlId, labelId, describedBy: message ? messageId : undefined, invalid, required }}>
-          {children}
-        </FieldContext>
+        <FieldContext value={field}>{children}</FieldContext>
         {invalid && <CircleExclamationPoint className={styles.errorIcon()} aria-hidden="true" />}
       </div>
 
@@ -77,14 +84,15 @@ export function FormField({ label, help, error, required = false, className, chi
 }
 
 /**
- * A label only focuses inputs and textareas by itself. For other controls (a select's trigger) it focuses
- * them here, without clicking them: clicking the label should not open a select.
+ * A label only focuses inputs and textareas by itself. Other controls are focused here: a select's trigger, without
+ * clicking it (that would open it); in a group (radios, a slider) the checked or else the first input.
  */
 function focusControl(event: MouseEvent<HTMLLabelElement>) {
   const control = event.currentTarget.htmlFor && document.getElementById(event.currentTarget.htmlFor);
   if (control && !(control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement)) {
     event.preventDefault();
-    control.focus();
+    const input = control.querySelector<HTMLElement>('input:checked') ?? control.querySelector<HTMLElement>('input');
+    (control.matches('[role=group], [role=radiogroup]') && input ? input : control).focus();
   }
 }
 

@@ -1,7 +1,7 @@
 // Run with `pnpm test` (after `pnpm build`). The tree's keyboard behaviour, shared by Angular and React.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Typeahead, treeKeyAction, treePath, visibleTreeItems } from '../dist/index.js';
+import { Typeahead, treeKeyAction, treePath, visibleTreeItems } from '../dist/internal.js';
 
 const nodes = [
   {

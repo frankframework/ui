@@ -1,6 +1,6 @@
 import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
 import { FfGrid, FfPanel } from '@frankframework/ui-angular';
-import { grid } from '@frankframework/ui-styles';
+import { grid } from '@frankframework/ui-styles/internal';
 import { choose, text } from '../../../storybook-shared/controls';
 
 interface Args {

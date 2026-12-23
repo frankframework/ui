@@ -18,6 +18,8 @@ export interface PageRange {
   from: number;
   /** Last row on the page. */
   to: number;
+  /** The page shown: the one asked for, or the nearest that exists (after filtering there can be fewer). */
+  current: number;
   /** Number of pages, at least 1. */
   pages: number;
 }
@@ -29,6 +31,7 @@ export function pageRange(page: number, pageSize: number, total: number): PageRa
   return {
     from: total === 0 ? 0 : (current - 1) * pageSize + 1,
     to: Math.min(current * pageSize, total),
+    current,
     pages,
   };
 }

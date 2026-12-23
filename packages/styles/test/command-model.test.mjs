@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { filterCommands, firstCommand, flattenCommands, isCommandPaletteKey, nextCommand } from '../dist/index.js';
+import { filterCommands, firstCommand, flattenCommands, isCommandPaletteKey, nextCommand } from '../dist/internal.js';
 
 const commands = [
   { id: 'adapters', label: 'Go to adapters', group: 'Navigation' },

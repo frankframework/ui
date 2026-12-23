@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ArrowRight, BookOpen } from 'lucide-react';
-import { button } from '@frankframework/ui-styles';
+import { button } from '@frankframework/ui-styles/internal';
 import { Card, Grid, Panel, Stack, StatusBadge, Tag } from '@frankframework/ui-react';
 
 /**

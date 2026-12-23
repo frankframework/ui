@@ -28,8 +28,35 @@ import { Button, FormField, TextInput } from '@frankframework/ui-react';
 <Button type="submit">Save</Button>
 ```
 
-Native elements pass every native prop through; form controls work controlled and uncontrolled. Each
-component's source starts with a usage example.
+Every component passes native attributes (`id`, `data-*`, `aria-*`) on to its element. Form controls work controlled
+and uncontrolled; `name` submits the value with a native form and `ref` focuses the control. Each component's source
+starts with a usage example.
+
+### Theme
+
+`useTheme()` follows the system's dark mode and remembers what the user picks. To prevent a light flash while a dark
+page loads, put the script in the `<head>`, before the styles:
+
+```tsx
+import { themeScript } from '@frankframework/ui-styles';
+
+<script dangerouslySetInnerHTML={{ __html: themeScript }} />;
+```
+
+### Texts in another language
+
+The components' own texts ("Select all", "Page 2 of 3") are in English. Replace them once, for the whole app:
+
+```tsx
+import { MessagesProvider, type MessageOverrides } from '@frankframework/ui-react';
+
+const dutch: MessageOverrides = { close: 'Sluiten', pageOf: (page, pages) => `Pagina ${page} van ${pages}` };
+
+<MessagesProvider messages={dutch}>{app}</MessagesProvider>;
+```
+
+A text you pass to a component (`label`, `placeholder`) still wins. Dates, numbers and React Aria's own screen reader texts follow the
+browser's locale, or that of React Aria's `I18nProvider`.
 
 ### Links and the router
 

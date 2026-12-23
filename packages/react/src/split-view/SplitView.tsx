@@ -1,3 +1,5 @@
+'use client';
+
 import {
   useId,
   useRef,
@@ -7,9 +9,16 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react';
-import { splitKeyAction, splitSizeAt, splitView, type SplitOrientation } from '@frankframework/ui-styles';
+import {
+  hasModifier,
+  splitKeyAction,
+  splitSizeAt,
+  splitView,
+  type SplitOrientation,
+} from '@frankframework/ui-styles/internal';
+import type { NativeProps } from '../native-props.js';
 
-export interface SplitViewProps {
+export interface SplitViewProps extends NativeProps<'div', 'ref'> {
   /** Name of the separator, after the first pane: "Sidebar", "Adapter list". */
   label: string;
   /** The first pane: left, or top when `vertical`. Its size is what the separator controls. */
@@ -29,7 +38,6 @@ export interface SplitViewProps {
   max?: number;
   /** Percent per arrow key. Default: 5. */
   step?: number;
-  className?: string;
 }
 
 /**
@@ -54,6 +62,8 @@ export function SplitView({
   max = 90,
   step = 5,
   className,
+  style,
+  ...props
 }: SplitViewProps) {
   const id = useId();
   const [own, setOwn] = useState(defaultSize);
@@ -72,6 +82,7 @@ export function SplitView({
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
+    if (hasModifier(event)) return;
     const next = splitKeyAction(event.key, orientation, size, { min, max, step }, restore.current);
     if (next === undefined) return;
     event.preventDefault();
@@ -102,11 +113,14 @@ export function SplitView({
     <div
       ref={root}
       className={styles.root({ class: className })}
-      style={{ '--ff-split-size': `${size}%` } as CSSProperties}
+      {...props}
+      style={{ ...style, '--ff-split-size': `${size}%` } as CSSProperties}
     >
       <div id={`${id}-start`} className={styles.start()}>
         {start}
       </div>
+      {/* A focusable separator is a widget (WAI-ARIA window splitter); the rule only knows the line. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
         role="separator"
         tabIndex={0}

@@ -1,3 +1,6 @@
+'use client';
+
+import type { Ref } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import {
   Button as AriaButton,
@@ -8,8 +11,10 @@ import {
   SelectValue,
   type Key,
 } from 'react-aria-components';
-import { select } from '@frankframework/ui-styles';
+import { select } from '@frankframework/ui-styles/internal';
 import { useFormField } from '../form-field/FormField.js';
+import { useMessages } from '../messages/Messages.js';
+import type { AriaNativeProps } from '../native-props.js';
 
 export interface SelectOption {
   value: string;
@@ -17,7 +22,7 @@ export interface SelectOption {
   disabled?: boolean;
 }
 
-export interface SelectProps {
+export interface SelectProps extends AriaNativeProps {
   options: SelectOption[];
   /** Selected value (controlled). */
   value?: string | null;
@@ -26,7 +31,10 @@ export interface SelectProps {
   onChange?: (value: string | null) => void;
   placeholder?: string;
   disabled?: boolean;
-  id?: string;
+  /** Submits the value with a native form. */
+  name?: string;
+  /** The button that opens the list, to focus it. */
+  ref?: Ref<HTMLButtonElement>;
   /** Accessible name, required when there is no visible label. */
   'aria-label'?: string;
   className?: string;
@@ -41,22 +49,24 @@ export function Select({
   value,
   defaultValue,
   onChange,
-  placeholder = 'Select an option',
+  placeholder,
   disabled,
+  ref,
   className,
-  ...aria
+  ...props
 }: SelectProps) {
   // Inside a FormField: labelled, described and marked invalid by the field.
   const field = useFormField();
+  const messages = useMessages();
   return (
     <AriaSelect
-      {...aria}
+      {...props}
       aria-labelledby={field?.labelId}
       aria-describedby={field?.describedBy}
       isInvalid={field?.invalid}
       isRequired={field?.required}
       className={select().root({ class: className })}
-      placeholder={placeholder}
+      placeholder={placeholder ?? messages.selectPlaceholder}
       isDisabled={disabled}
       selectedKey={value}
       defaultSelectedKey={defaultValue ?? undefined}
@@ -66,7 +76,7 @@ export function Select({
         const styles = select({ open: isOpen, disabled, invalid: field?.invalid });
         return (
           <>
-            <AriaButton id={field?.controlId} className={styles.trigger()}>
+            <AriaButton ref={ref} id={field?.controlId} className={styles.trigger()}>
               <SelectValue className={({ isPlaceholder }) => styles.value({ placeholder: isPlaceholder })} />
               <ChevronDown className={styles.icon()} aria-hidden />
             </AriaButton>

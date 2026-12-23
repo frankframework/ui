@@ -1,10 +1,14 @@
+'use client';
+
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { pageRange, pagination } from '@frankframework/ui-styles';
+import { pageRange, pagination } from '@frankframework/ui-styles/internal';
 import { IconButton } from '../icon-button/IconButton.js';
+import { useMessages } from '../messages/Messages.js';
+import type { NativeProps } from '../native-props.js';
 
-export interface PaginationProps {
-  /** The current page, counted from 1 (controlled). */
+export interface PaginationProps extends NativeProps<'nav'> {
+  /** The current page, counted from 1 (controlled). Past the last page, the last one shows. */
   page?: number;
   defaultPage?: number;
   onPageChange?: (page: number) => void;
@@ -14,7 +18,6 @@ export interface PaginationProps {
   total: number;
   /** Default: "Pagination". */
   label?: string;
-  className?: string;
 }
 
 /**
@@ -31,43 +34,41 @@ export function Pagination({
   onPageChange,
   pageSize,
   total,
-  label = 'Pagination',
+  label,
   className,
+  ...props
 }: PaginationProps) {
+  const messages = useMessages();
   const [ownPage, setOwnPage] = useState(defaultPage);
-  const currentPage = page ?? ownPage;
-  const range = pageRange(currentPage, pageSize, total);
-  const current = Math.min(Math.max(1, currentPage), range.pages);
+  const { from, to, current, pages } = pageRange(page ?? ownPage, pageSize, total);
   const styles = pagination();
 
   function go(next: number) {
-    if (next < 1 || next > range.pages) return;
+    if (next < 1 || next > pages) return;
     setOwnPage(next);
     onPageChange?.(next);
   }
 
   return (
-    <nav aria-label={label} className={styles.root({ class: className })}>
+    <nav aria-label={label ?? messages.pagination} className={styles.root({ class: className })} {...props}>
       <p className={styles.range()} aria-live="polite">
-        {range.from}–{range.to} of {total}
+        {messages.rowsOf(from, to, total)}
       </p>
       <div className={styles.controls()}>
         <IconButton
           size="sm"
-          label="Previous page"
-          aria-disabled={currentPage <= 1 || undefined}
-          onClick={() => go(currentPage - 1)}
+          label={messages.previousPage}
+          aria-disabled={current <= 1 || undefined}
+          onClick={() => go(current - 1)}
         >
           <ChevronLeft aria-hidden />
         </IconButton>
-        <span className={styles.page()}>
-          Page {current} of {range.pages}
-        </span>
+        <span className={styles.page()}>{messages.pageOf(current, pages)}</span>
         <IconButton
           size="sm"
-          label="Next page"
-          aria-disabled={currentPage >= range.pages || undefined}
-          onClick={() => go(currentPage + 1)}
+          label={messages.nextPage}
+          aria-disabled={current >= pages || undefined}
+          onClick={() => go(current + 1)}
         >
           <ChevronRight aria-hidden />
         </IconButton>

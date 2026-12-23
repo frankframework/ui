@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { booleanAttribute, Component, computed, Directive, inject, input, model, numberAttribute } from '@angular/core';
 import { LucideChevronRight } from '@lucide/angular';
-import { accordion, disclosure } from '@frankframework/ui-styles';
+import { accordion, disclosure } from '@frankframework/ui-styles/internal';
 
 let nextId = 0;
 

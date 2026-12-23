@@ -1,6 +1,8 @@
+'use client';
+
 import { useEffect, useImperativeHandle, useRef, type ComponentProps, type ReactNode } from 'react';
 import { Check, Minus } from 'lucide-react';
-import { checkbox, toggle } from '@frankframework/ui-styles';
+import { checkbox, toggle } from '@frankframework/ui-styles/internal';
 
 export interface CheckboxProps extends Omit<ComponentProps<'input'>, 'type' | 'children'> {
   /** Shows a dash: some but not all of a group is checked. */

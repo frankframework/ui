@@ -9,7 +9,8 @@
     "directory": "packages/angular"
   },
   "scripts": {
-    "build": "ng-packagr -p ng-package.json -c tsconfig.lib.json"
+    "build": "ng-packagr -p ng-package.json -c tsconfig.lib.json",
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
     "@frankframework/ui-styles": "workspace:*",
@@ -33,6 +34,8 @@
     "@angular/core": "^22.3.4",
     "@angular/forms": "^22.3.4",
     "@angular/platform-browser": "^22.3.4",
+    "@angular/platform-server": "^22.3.4",
+    "jsdom": "^31.3.0",
     "ng-packagr": "^22.3.0",
     "rxjs": "^7.8.0",
     "typescript": "~6.0.0"

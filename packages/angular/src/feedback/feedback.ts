@@ -1,14 +1,14 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, inject } from '@angular/core';
 import { LucideLoaderCircle } from '@lucide/angular';
 import {
   emptyState,
   meterLevel,
-  meterLevelLabels,
   progressMeter,
   spinner,
   type MeterLevel,
   type SpinnerSize,
-} from '@frankframework/ui-styles';
+} from '@frankframework/ui-styles/internal';
+import { FF_MESSAGES } from '../messages/messages';
 
 let nextId = 0;
 
@@ -51,10 +51,11 @@ export class FfProgressMeter {
   /** Default: from the value (70% busy, 85% near limit, 100% at limit). */
   readonly level = input<MeterLevel>();
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly labelId = `ff-meter-${nextId++}`;
   protected readonly percent = computed(() => Math.min(100, Math.max(0, this.value())));
   protected readonly currentLevel = computed(() => this.level() ?? meterLevel(this.percent()));
-  protected readonly levelLabel = computed(() => meterLevelLabels[this.currentLevel()]);
+  protected readonly levelLabel = computed(() => this.messages().meterLevels[this.currentLevel()]);
   protected readonly text = computed(() => this.valueText() ?? `${Math.round(this.percent())}%`);
   protected readonly styles = computed(() => progressMeter({ level: this.currentLevel() }));
 }
@@ -100,14 +101,15 @@ export class FfEmptyState {
   host: { role: 'status', class: 'inline-flex' },
   template: `
     <svg lucideLoaderCircle [class]="classes()" aria-hidden="true"></svg>
-    <span class="sr-only">{{ label() }}</span>
+    <span class="sr-only">{{ label() ?? messages().loading }}</span>
   `,
 })
 export class FfSpinner {
   /** Default: `md`. */
   readonly size = input<SpinnerSize>('md');
   /** Read by screen readers. Default: "Loading". */
-  readonly label = input('Loading');
+  readonly label = input<string>();
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly classes = computed(() => spinner({ size: this.size() }));
 }

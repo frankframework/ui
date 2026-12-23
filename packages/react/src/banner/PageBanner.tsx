@@ -1,6 +1,15 @@
+'use client';
+
 import type { ReactNode } from 'react';
 import { CircleCheck, CircleX, Info, TriangleExclamationPoint, type LucideIcon } from 'lucide-react';
-import { pageBanner, pageBannerGrouped, type BannerIssueSeverity, type BannerTone } from '@frankframework/ui-styles';
+import {
+  pageBanner,
+  pageBannerGrouped,
+  type BannerIssueSeverity,
+  type BannerTone,
+} from '@frankframework/ui-styles/internal';
+import { useMessages } from '../messages/Messages.js';
+import type { NativeProps } from '../native-props.js';
 
 export type { BannerIssueSeverity, BannerTone };
 
@@ -11,11 +20,10 @@ const icons: Record<BannerTone, LucideIcon> = {
   success: CircleCheck,
 };
 
-export interface PageBannerProps {
+export interface PageBannerProps extends NativeProps<'div', 'title'> {
   /** Default: `info`. */
   tone?: BannerTone;
   title: string;
-  className?: string;
   /** The message. */
   children?: ReactNode;
 }
@@ -28,13 +36,14 @@ export interface PageBannerProps {
  * <PageBanner tone="error" title="Certificate expired">Renew it before the next deployment.</PageBanner>
  * ```
  */
-export function PageBanner({ tone = 'info', title, className, children }: PageBannerProps) {
+export function PageBanner({ tone = 'info', title, className, children, ...props }: PageBannerProps) {
   const styles = pageBanner({ tone });
   const Icon = icons[tone];
   return (
     <div
       role={tone === 'error' || tone === 'warning' ? 'alert' : 'status'}
       className={styles.root({ class: className })}
+      {...props}
     >
       <Icon className={styles.icon()} aria-hidden />
       <div className={styles.body()}>
@@ -51,24 +60,31 @@ export interface BannerIssue {
   detail?: string;
 }
 
-export interface PageBannerGroupedProps {
+export interface PageBannerGroupedProps extends NativeProps<'div', 'title'> {
   /** Default: `error`. Use the most severe issue's tone. */
   tone?: Extract<BannerTone, 'error' | 'warning'>;
   title: string;
   /** Short count on the right, like "1 error · 2 warnings". */
   summary?: string;
   issues: BannerIssue[];
-  className?: string;
 }
 
 /**
  * Several issues in one banner, each with its own severity.
  * Spec: design-system/components/page-banner-grouped.md
  */
-export function PageBannerGrouped({ tone = 'error', title, summary, issues, className }: PageBannerGroupedProps) {
+export function PageBannerGrouped({
+  tone = 'error',
+  title,
+  summary,
+  issues,
+  className,
+  ...props
+}: PageBannerGroupedProps) {
+  const messages = useMessages();
   const styles = pageBannerGrouped({ tone });
   return (
-    <div role="alert" className={styles.root({ class: className })}>
+    <div role="alert" className={styles.root({ class: className })} {...props}>
       <div className={styles.header()}>
         <div className={styles.heading()}>
           <TriangleExclamationPoint className={styles.icon()} aria-hidden />
@@ -83,7 +99,9 @@ export function PageBannerGrouped({ tone = 'error', title, summary, issues, clas
             <li key={index} className={styles.issue()}>
               <Icon className={styles.issueIcon({ severity: issue.severity })} aria-hidden />
               <span className={styles.issueTitle()}>
-                <span className="sr-only">{issue.severity === 'error' ? 'Error: ' : 'Warning: '}</span>
+                <span className="sr-only">
+                  {issue.severity === 'error' ? messages.errorPrefix : messages.warningPrefix}
+                </span>
                 {issue.title}
               </span>
               {issue.detail && <span className={styles.issueDetail()}>{issue.detail}</span>}

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { AppLogo, type AppLogoProduct } from '@frankframework/ui-react';
-import { appLogoMarks } from '@frankframework/ui-styles';
+import { appLogoMarks } from '@frankframework/ui-styles/internal';
 import { choose } from '../../../storybook-shared/controls';
 
 const meta = {

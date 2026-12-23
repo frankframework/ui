@@ -15,7 +15,7 @@ import {
   type StackAlign,
   type StackDirection,
   type StackJustify,
-} from '@frankframework/ui-styles';
+} from '@frankframework/ui-styles/internal';
 
 export type {
   ContainerSize,

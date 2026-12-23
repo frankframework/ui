@@ -1,14 +1,17 @@
-import { Children, useId, useState, type ComponentProps, type ReactNode } from 'react';
+'use client';
+
+import { Children, Fragment, isValidElement, useId, useState, type ComponentProps, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronRight, X } from 'lucide-react';
 import {
   checkMark,
-  checkMarkLabels,
   checkMarkValue,
   nextSortDirection,
   table,
   type SortDirection,
   type TableCellKind,
-} from '@frankframework/ui-styles';
+} from '@frankframework/ui-styles/internal';
+import { useMessages } from '../messages/Messages.js';
+import type { NativeProps } from '../native-props.js';
 
 export type { SortDirection, TableCellKind };
 
@@ -103,6 +106,18 @@ export interface TableRowProps extends ComponentProps<'tr'> {
   expandLabel?: string;
 }
 
+/** The cells of a row, also those in fragments; a component of your own counts as one cell. */
+function countCells(children: ReactNode): number {
+  return Children.toArray(children).reduce<number>(
+    (count, child) =>
+      count +
+      (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment
+        ? countCells(child.props.children)
+        : 1),
+    0,
+  );
+}
+
 /** A body row, optionally with details in a row below it. */
 export function TableRow({
   details,
@@ -110,11 +125,12 @@ export function TableRow({
   expanded,
   defaultExpanded = false,
   onExpandedChange,
-  expandLabel = 'Details',
+  expandLabel,
   className,
   children,
   ...props
 }: TableRowProps) {
+  const messages = useMessages();
   const detailsId = useId();
   const [ownExpanded, setOwnExpanded] = useState(defaultExpanded);
   const isExpanded = expanded ?? ownExpanded;
@@ -135,7 +151,7 @@ export function TableRow({
               <button
                 type="button"
                 className={styles.expandButton()}
-                aria-label={expandLabel}
+                aria-label={expandLabel ?? messages.details}
                 aria-expanded={isExpanded}
                 aria-controls={isExpanded ? detailsId : undefined}
                 onClick={toggle}
@@ -149,7 +165,7 @@ export function TableRow({
       </tr>
       {isExpanded && details != null && (
         <tr id={detailsId} className={styles.detailsRow()}>
-          <td colSpan={Children.count(children) + 1} className={styles.details()}>
+          <td colSpan={countCells(children) + 1} className={styles.details()}>
             {details}
           </td>
         </tr>
@@ -168,12 +184,11 @@ export function TableCell({ kind, className, ...props }: TableCellProps) {
   return <td className={table({ kind }).cell({ class: className })} {...props} />;
 }
 
-export interface CheckMarkProps {
+export interface CheckMarkProps extends NativeProps<'span'> {
   /** `true` yes, `false` no, `null` or `undefined` not set. */
   value?: boolean | null;
   /** What screen readers hear. Default: "Yes", "No" or "Not set". */
   label?: string;
-  className?: string;
 }
 
 /**
@@ -183,12 +198,13 @@ export interface CheckMarkProps {
  * <CheckMark value={secret.test} />
  * ```
  */
-export function CheckMark({ value, label, className }: CheckMarkProps) {
+export function CheckMark({ value, label, className, ...props }: CheckMarkProps) {
+  const messages = useMessages();
   const mark = checkMarkValue(value);
   return (
-    <span className={checkMark({ value: mark, class: className })}>
+    <span className={checkMark({ value: mark, class: className })} {...props}>
       {mark === 'yes' ? <Check aria-hidden /> : mark === 'no' ? <X aria-hidden /> : <span aria-hidden="true">—</span>}
-      <span className="sr-only">{label ?? checkMarkLabels[mark]}</span>
+      <span className="sr-only">{label ?? messages.checkMarks[mark]}</span>
     </span>
   );
 }

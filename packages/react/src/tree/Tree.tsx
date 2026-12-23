@@ -1,10 +1,21 @@
+'use client';
+
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { tree, treeKeyAction, treePath, Typeahead, visibleTreeItems, type TreeNode } from '@frankframework/ui-styles';
+import {
+  hasModifier,
+  tree,
+  treeKeyAction,
+  treePath,
+  Typeahead,
+  visibleTreeItems,
+  type TreeNode,
+} from '@frankframework/ui-styles/internal';
+import type { NativeProps } from '../native-props.js';
 
-export type { TreeNode } from '@frankframework/ui-styles';
+export type { TreeNode } from '@frankframework/ui-styles/internal';
 
-export interface TreeProps<T extends TreeNode> {
+export interface TreeProps<T extends TreeNode> extends NativeProps<'div'> {
   /** What the tree shows, for screen readers ("Adapters", "Files"). */
   'aria-label': string;
   /** The items; `children` makes an item open and close. Ids are unique in the whole tree. */
@@ -19,8 +30,6 @@ export interface TreeProps<T extends TreeNode> {
   onExpandedChange?: (expanded: string[]) => void;
   /** Content of a row, instead of its label: for an icon or a badge. Keep the label as its text. */
   renderItem?: (item: T) => ReactNode;
-  id?: string;
-  className?: string;
 }
 
 /**
@@ -42,7 +51,7 @@ export function Tree<T extends TreeNode>({
   onExpandedChange,
   renderItem,
   className,
-  ...aria
+  ...props
 }: TreeProps<T>) {
   const [ownSelected, setOwnSelected] = useState(defaultSelected);
   const selected = selectedProp ?? ownSelected;
@@ -83,7 +92,7 @@ export function Tree<T extends TreeNode>({
   };
 
   const onKeyDown = (event: KeyboardEvent, id: string) => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (hasModifier(event)) return;
     const action = treeKeyAction(visible, id, event.key, typeahead.current.type(event.key));
     if (!action) return;
     event.preventDefault();
@@ -94,7 +103,7 @@ export function Tree<T extends TreeNode>({
 
   const styles = tree();
   return (
-    <div role="tree" {...aria} className={styles.root({ class: className })}>
+    <div role="tree" className={styles.root({ class: className })} {...props}>
       {visible.map(({ node, level, setSize, posInSet, hasChildren, expanded: open }) => (
         <div
           key={node.id}

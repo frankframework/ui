@@ -31,12 +31,15 @@ import {
   paneKeyAction,
   paneLayout,
   paneStorageKey,
-  readPaneMemory,
   writePaneMemory,
   type PaneChange,
   type PaneCollapsed,
   type PaneSide,
-} from '@frankframework/ui-styles';
+  readPaneText,
+  parsePaneMemory,
+  hasModifier,
+} from '@frankframework/ui-styles/internal';
+import { FF_MESSAGES } from '../messages/messages';
 
 let nextId = 0;
 
@@ -112,7 +115,7 @@ type Drag = { from: 'separator'; startSize: number } | { from: 'strip'; startX: 
         <button
           #stripButton
           type="button"
-          [attr.aria-label]="'Show ' + label()"
+          [attr.aria-label]="messages().showPane(label())"
           aria-expanded="false"
           [attr.aria-controls]="panelId"
           [attr.data-dragging]="dragging() === 'strip' || null"
@@ -184,6 +187,7 @@ export class FfPane implements OnInit {
   /** The header's collapse button, which gets focus when the pane opens. Internal. */
   collapseButton?: HTMLElement;
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly styles = computed(() => pane({ side: this.side(), open: this.open() }));
   protected readonly dragging = signal<Drag['from'] | undefined>(undefined);
   protected readonly showStrip = computed(() => this.collapsed() === 'strip' && !this.open());
@@ -216,7 +220,8 @@ export class FfPane implements OnInit {
   ngOnInit(): void {
     // Not in the constructor: inputs are set by now, and there are no browser globals at construction time.
     const key = this.storageKey();
-    const memory = key ? readPaneMemory(browserStorage(), key) : undefined;
+    const limits = { min: this.min(), max: this.max() };
+    const memory = key ? parsePaneMemory(readPaneText(browserStorage(), key), limits) : undefined;
     if (memory) {
       this.size.set(memory.size);
       this.open.set(memory.open);
@@ -239,6 +244,7 @@ export class FfPane implements OnInit {
   }
 
   protected onSeparatorKeydown(event: KeyboardEvent): void {
+    if (hasModifier(event)) return;
     const change = paneKeyAction(event.key, this.side(), this.size(), {
       min: this.min(),
       max: this.max(),
@@ -310,7 +316,7 @@ export class FfPane implements OnInit {
     <button
       #collapse
       type="button"
-      [attr.aria-label]="'Hide ' + pane.label()"
+      [attr.aria-label]="messages().hidePane(pane.label())"
       aria-expanded="true"
       [attr.aria-controls]="pane.panelId"
       [class]="buttonClasses"
@@ -330,6 +336,7 @@ export class FfPaneHeader {
   /** The pane's title. */
   readonly title = input.required<string>();
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly pane = inject(FfPane);
   protected readonly styles = computed(() => paneHeader({ side: this.pane.side() }));
   protected readonly buttonClasses = iconButton({ variant: 'ghost', size: 'md' });
@@ -356,7 +363,7 @@ export class FfPaneHeader {
     @if (target(); as pane) {
       <button
         type="button"
-        [attr.aria-label]="(pane.open() ? 'Hide ' : 'Show ') + pane.label()"
+        [attr.aria-label]="pane.open() ? messages().hidePane(pane.label()) : messages().showPane(pane.label())"
         [attr.aria-expanded]="pane.open()"
         [attr.aria-controls]="pane.panelId"
         [class]="classes"
@@ -382,6 +389,7 @@ export class FfPaneHeader {
 export class FfPaneToggle {
   readonly side = input.required<PaneSide>();
 
+  protected readonly messages = inject(FF_MESSAGES);
   private readonly layout = inject(FfPaneLayout);
   protected readonly target = computed(() => this.layout.panes()[this.side()]);
   protected readonly classes = iconButton({ variant: 'ghost', size: 'md' });

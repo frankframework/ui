@@ -1,7 +1,7 @@
 import { argsToTemplate, moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
 import { LucideUpload } from '@lucide/angular';
 import { FfButton } from '@frankframework/ui-angular';
-import { button } from '@frankframework/ui-styles';
+import { button } from '@frankframework/ui-styles/internal';
 import { choose, flag } from '../../../storybook-shared/controls';
 
 type Args = FfButton & { label: string; disabled: boolean };

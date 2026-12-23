@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { RadioGroup } from '@frankframework/ui-react';
-import { radioGroup } from '@frankframework/ui-styles';
+import { radioGroup } from '@frankframework/ui-styles/internal';
 import { choose, flag } from '../../../storybook-shared/controls';
 import { environments } from './data';
 

@@ -1,27 +1,39 @@
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+'use client';
+
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import { GripVertical } from 'lucide-react';
 import {
   announce,
+  hasModifier,
   moveItem,
   reorderIndexAt,
   reorderKeyAction,
   reorderList,
-  reorderMessages,
-} from '@frankframework/ui-styles';
+} from '@frankframework/ui-styles/internal';
+import { useMessages } from '../messages/Messages.js';
+import type { NativeProps } from '../native-props.js';
 
 export interface ReorderItem {
   id: string;
   label: string;
 }
 
-export interface ReorderListProps<T extends ReorderItem> {
+export interface ReorderListProps<T extends ReorderItem> extends NativeProps<'ul', 'ref'> {
   'aria-label': string;
   items: readonly T[];
   /** The new order, after a drop. The app updates `items`. */
   onReorder: (items: T[]) => void;
   /** Row content. Default: the label. */
   renderItem?: (item: T) => ReactNode;
-  className?: string;
 }
 
 interface Drag {
@@ -45,14 +57,18 @@ export function ReorderList<T extends ReorderItem>({
   onReorder,
   renderItem,
   className,
-  ...aria
+  ...props
 }: ReorderListProps<T>) {
   const id = useId();
+  const messages = useMessages();
   const [drag, setDrag] = useState<Drag | null>(null);
   const [preview, setPreview] = useState<T[] | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const shown = preview ?? [...items];
   const styles = reorderList();
+  // The listeners of a pointer drag, removed when it ends or when the list goes away during it.
+  const listeners = useRef<AbortController>(undefined);
+  useEffect(() => () => listeners.current?.abort(), []);
   // The latest state, for window listeners during a pointer drag and for keys pressed before a render.
   const latest = useRef({ shown, drag, items });
   useLayoutEffect(() => {
@@ -69,7 +85,7 @@ export function ReorderList<T extends ReorderItem>({
     latest.current = { ...latest.current, drag: next };
     setDrag(next);
     setPreview(shown);
-    announce(reorderMessages.pickedUp(item.label, position(shown, item.id), shown.length), 'assertive');
+    announce(messages.reorderPickedUp(item.label, position(shown, item.id), shown.length), 'assertive');
   };
 
   const move = (item: T, to: number) => {
@@ -79,7 +95,7 @@ export function ReorderList<T extends ReorderItem>({
     const next = moveItem(shown, from, to);
     latest.current = { ...latest.current, shown: next };
     setPreview(next);
-    announce(reorderMessages.moved(item.label, to + 1, next.length), 'assertive');
+    announce(messages.reorderMoved(item.label, to + 1, next.length), 'assertive');
     // The row's element moved in the DOM, which can take focus from its handle: give it back.
     requestAnimationFrame(() => handle(item.id)?.focus());
   };
@@ -92,12 +108,13 @@ export function ReorderList<T extends ReorderItem>({
     setDrag(null);
     setPreview(null);
     const at = position(order, item.id);
-    announce((commit ? reorderMessages.dropped : reorderMessages.cancelled)(item.label, at, order.length), 'assertive');
+    announce((commit ? messages.reorderDropped : messages.reorderCancelled)(item.label, at, order.length), 'assertive');
     if (commit && order.some((other, index) => other.id !== items[index]?.id)) onReorder([...order]);
     requestAnimationFrame(() => handle(item.id)?.focus());
   };
 
   const onKeyDown = (event: KeyboardEvent, item: T) => {
+    if (hasModifier(event)) return;
     const { shown, drag } = latest.current;
     const grabbed = drag?.id === item.id;
     const action = reorderKeyAction(event.key, position(shown, item.id) - 1, shown.length, grabbed);
@@ -123,29 +140,28 @@ export function ReorderList<T extends ReorderItem>({
       });
       move(item, reorderIndexAt(moveEvent.clientY, middles, position(latest.current.shown, item.id) - 1));
     };
+    const controller = new AbortController();
+    listeners.current = controller;
+    const { signal } = controller;
     const stop = (commit: boolean) => () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onCancel);
+      controller.abort();
       end(item, commit);
     };
-    const onUp = stop(true);
-    const onCancel = stop(false);
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('pointermove', onMove, { signal });
+    window.addEventListener('pointerup', stop(true), { signal });
+    window.addEventListener('pointercancel', stop(false), { signal });
   };
 
   return (
     <>
-      <ul ref={list} aria-label={aria['aria-label']} className={styles.root({ class: className })}>
+      <ul ref={list} className={styles.root({ class: className })} {...props}>
         {shown.map((item) => {
           const grabbed = drag?.id === item.id;
           return (
             <li key={item.id} data-id={item.id} data-grabbed={grabbed || undefined} className={styles.item()}>
               <button
                 type="button"
-                aria-label={`Reorder ${item.label}`}
+                aria-label={messages.reorder(item.label)}
                 aria-describedby={`${id}-instructions`}
                 aria-pressed={grabbed}
                 className={styles.handle()}
@@ -160,7 +176,7 @@ export function ReorderList<T extends ReorderItem>({
         })}
       </ul>
       <span id={`${id}-instructions`} hidden>
-        {reorderMessages.instructions}
+        {messages.reorderInstructions}
       </span>
     </>
   );

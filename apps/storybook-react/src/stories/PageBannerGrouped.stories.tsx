@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { PageBannerGrouped } from '@frankframework/ui-react';
-import { pageBannerGrouped } from '@frankframework/ui-styles';
+import { pageBannerGrouped } from '@frankframework/ui-styles/internal';
 import { choose, text } from '../../../storybook-shared/controls';
 import { inBox } from './decorators';
 import { issues } from './data';

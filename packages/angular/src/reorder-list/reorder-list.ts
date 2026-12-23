@@ -13,6 +13,7 @@ import {
   signal,
   TemplateRef,
   viewChild,
+  DestroyRef,
 } from '@angular/core';
 import { LucideGripVertical } from '@lucide/angular';
 import {
@@ -21,8 +22,9 @@ import {
   reorderIndexAt,
   reorderKeyAction,
   reorderList,
-  reorderMessages,
-} from '@frankframework/ui-styles';
+  hasModifier,
+} from '@frankframework/ui-styles/internal';
+import { FF_MESSAGES } from '../messages/messages';
 
 export interface ReorderItem {
   id: string;
@@ -57,13 +59,13 @@ let nextId = 0;
   imports: [NgTemplateOutlet, LucideGripVertical],
   host: { class: 'block', '[attr.aria-label]': 'null' },
   template: `
-    <span [id]="id + '-instructions'" hidden>{{ messages.instructions }}</span>
+    <span [id]="id + '-instructions'" hidden>{{ messages().reorderInstructions }}</span>
     <ul #list [attr.aria-label]="ariaLabel()" [class]="styles.root()">
       @for (item of shown(); track item.id) {
         <li [attr.data-id]="item.id" [attr.data-grabbed]="drag()?.id === item.id || null" [class]="styles.item()">
           <button
             type="button"
-            [attr.aria-label]="'Reorder ' + item.label"
+            [attr.aria-label]="messages().reorder(item.label)"
             [attr.aria-describedby]="id + '-instructions'"
             [attr.aria-pressed]="drag()?.id === item.id"
             [class]="styles.handle()"
@@ -92,7 +94,7 @@ export class FfReorderList {
 
   protected readonly id = `ff-reorder-list-${nextId++}`;
   protected readonly styles = reorderList();
-  protected readonly messages = reorderMessages;
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly itemTemplate = contentChild(FfReorderItem);
   private readonly list = viewChild.required<ElementRef<HTMLUListElement>>('list');
   private readonly changeDetector = inject(ChangeDetectorRef);
@@ -107,6 +109,13 @@ export class FfReorderList {
     computation: () => null,
   });
   protected readonly shown = computed(() => this.preview() ?? this.items());
+
+  /** The listeners of a pointer drag, removed when it ends or when the list goes away during it. */
+  private listeners?: AbortController;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.listeners?.abort());
+  }
 
   private position(order: readonly ReorderItem[], id: string): number {
     return order.findIndex((item) => item.id === id) + 1;
@@ -124,7 +133,7 @@ export class FfReorderList {
     const shown = this.shown();
     this.drag.set({ id: item.id, original: shown, pointer });
     this.preview.set(shown);
-    announce(reorderMessages.pickedUp(item.label, this.position(shown, item.id), shown.length), 'assertive');
+    announce(this.messages().reorderPickedUp(item.label, this.position(shown, item.id), shown.length), 'assertive');
     this.changeDetector.detectChanges();
   }
 
@@ -134,7 +143,7 @@ export class FfReorderList {
     if (to === from) return;
     const next = moveItem(shown, from, to);
     this.preview.set(next);
-    announce(reorderMessages.moved(item.label, to + 1, next.length), 'assertive');
+    announce(this.messages().reorderMoved(item.label, to + 1, next.length), 'assertive');
     this.focusHandle(item.id);
   }
 
@@ -145,12 +154,14 @@ export class FfReorderList {
     this.drag.set(null);
     this.preview.set(commit ? order : null);
     const at = this.position(order, item.id);
-    announce((commit ? reorderMessages.dropped : reorderMessages.cancelled)(item.label, at, order.length), 'assertive');
+    const { reorderDropped, reorderCancelled } = this.messages();
+    announce((commit ? reorderDropped : reorderCancelled)(item.label, at, order.length), 'assertive');
     if (commit && order.some((other, index) => other.id !== this.items()[index]?.id)) this.reorder.emit([...order]);
     this.focusHandle(item.id);
   }
 
   protected onKeydown(event: KeyboardEvent, item: ReorderItem): void {
+    if (hasModifier(event)) return;
     const shown = this.shown();
     const grabbed = this.drag()?.id === item.id;
     const action = reorderKeyAction(event.key, this.position(shown, item.id) - 1, shown.length, grabbed);
@@ -175,16 +186,15 @@ export class FfReorderList {
       });
       this.move(item, reorderIndexAt(moveEvent.clientY, middles, this.position(this.shown(), item.id) - 1));
     };
+    const listeners = new AbortController();
+    this.listeners = listeners;
+    const { signal } = listeners;
     const stop = (commit: boolean) => () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onCancel);
+      listeners.abort();
       this.end(item, commit);
     };
-    const onUp = stop(true);
-    const onCancel = stop(false);
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('pointermove', onMove, { signal });
+    window.addEventListener('pointerup', stop(true), { signal });
+    window.addEventListener('pointercancel', stop(false), { signal });
   }
 }

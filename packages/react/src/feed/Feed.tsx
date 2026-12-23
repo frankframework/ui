@@ -1,7 +1,11 @@
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { feed, feedKeyAction, focusOutside } from '@frankframework/ui-styles';
+'use client';
 
-export interface FeedProps<T extends { id: string }> {
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { feed, feedKeyAction, focusOutside } from '@frankframework/ui-styles/internal';
+import { useMessages } from '../messages/Messages.js';
+import type { NativeProps } from '../native-props.js';
+
+export interface FeedProps<T extends { id: string }> extends NativeProps<'div'> {
   'aria-label': string;
   items: readonly T[];
   /** Name of an article, read when it gets focus: its title. */
@@ -13,7 +17,6 @@ export interface FeedProps<T extends { id: string }> {
   loading?: boolean;
   /** Asked when the end of the feed comes into view, or Page Down is pressed on the last article. */
   onLoadMore?: () => void;
-  className?: string;
 }
 
 /**
@@ -33,8 +36,10 @@ export function Feed<T extends { id: string }>({
   loading = false,
   onLoadMore,
   className,
-  ...aria
+  'aria-label': ariaLabel,
+  ...props
 }: FeedProps<T>) {
+  const messages = useMessages();
   const root = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const latest = useRef({ loading, onLoadMore });
@@ -64,9 +69,11 @@ export function Feed<T extends { id: string }>({
   };
 
   return (
-    <div className={className}>
-      <div ref={root} role="feed" aria-label={aria['aria-label']} aria-busy={loading} className={styles.root()}>
+    <div className={className} {...props}>
+      <div ref={root} role="feed" aria-label={ariaLabel} aria-busy={loading} className={styles.root()}>
         {items.map((item, index) => (
+          // Page Up and Page Down on a focusable article: the WAI-ARIA feed.
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
           <article
             key={item.id}
             tabIndex={0}
@@ -81,7 +88,7 @@ export function Feed<T extends { id: string }>({
         ))}
       </div>
       <div ref={end} role="status" className={styles.status()}>
-        {loading ? 'Loading more…' : total !== undefined && items.length >= total ? `All ${total} loaded` : ''}
+        {loading ? messages.loadingMore : total !== undefined && items.length >= total ? messages.allLoaded(total) : ''}
       </div>
     </div>
   );

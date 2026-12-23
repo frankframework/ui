@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { keyValueList } from '@frankframework/ui-styles';
+import { keyValueList } from '@frankframework/ui-styles/internal';
+import type { NativeProps } from '../native-props.js';
 
 /**
  * Facts about one thing, one per row. Spec: design-system/components/key-value-list.md
@@ -15,21 +16,20 @@ export function KeyValueList({ className, ...props }: ComponentProps<'dl'>) {
   return <dl className={keyValueList().root({ class: className })} {...props} />;
 }
 
-export interface KeyValueProps {
+export interface KeyValueProps extends NativeProps<'div'> {
   /** The key. */
   label: string;
   /** For codes, serial numbers and hashes. */
   mono?: boolean;
-  className?: string;
   /** The value. */
   children?: ReactNode;
 }
 
 /** One row of a key-value list. */
-export function KeyValue({ label, mono, className, children }: KeyValueProps) {
+export function KeyValue({ label, mono, className, children, ...props }: KeyValueProps) {
   const styles = keyValueList({ mono });
   return (
-    <div className={styles.row({ class: className })}>
+    <div className={styles.row({ class: className })} {...props}>
       <dt className={styles.key()}>{label}</dt>
       <dd className={styles.value()}>{children}</dd>
     </div>

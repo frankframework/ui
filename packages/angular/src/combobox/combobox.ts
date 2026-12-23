@@ -2,7 +2,6 @@ import { CdkConnectedOverlay, CdkOverlayOrigin, type ConnectedPosition } from '@
 import { Combobox, ComboboxPopup, ComboboxWidget } from '@angular/aria/combobox';
 import { Listbox, Option } from '@angular/aria/listbox';
 import {
-  booleanAttribute,
   Component,
   computed,
   effect,
@@ -15,11 +14,13 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { LucideCheck, LucideChevronDown } from '@lucide/angular';
-import { combobox, filterOptions } from '@frankframework/ui-styles';
+import { combobox, filterOptions } from '@frankframework/ui-styles/internal';
 import { FfFormField } from '../form-field/form-field';
 import type { SelectOption } from '../select/select';
+import { FormControlBase } from '../forms/form-control';
+import { FF_MESSAGES } from '../messages/messages';
 
 /**
  * Type to filter a list of options, then pick one. Like a select, for long lists.
@@ -52,7 +53,7 @@ import type { SelectOption } from '../select/select';
   host: { '[class]': 'styles().root()', '[attr.aria-label]': 'null' },
   templateUrl: './combobox.html',
 })
-export class FfCombobox implements ControlValueAccessor {
+export class FfCombobox extends FormControlBase<string | null> {
   private static nextId = 0;
   private readonly id = `ff-combobox-${FfCombobox.nextId++}`;
   /** Inside a form field: labelled, described and marked invalid by the field. */
@@ -60,11 +61,12 @@ export class FfCombobox implements ControlValueAccessor {
 
   readonly options = input.required<SelectOption[]>();
   readonly placeholder = input<string>();
-  readonly disabled = input(false, { transform: booleanAttribute });
   /** Accessible name, required when there is no visible label. */
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
   /** Value of the chosen option. Two-way bindable: `[(value)]`. */
   readonly value = model<string | null>(null);
+
+  protected readonly messages = inject(FF_MESSAGES);
 
   /** The text in the field. */
   protected readonly query = signal('');
@@ -83,14 +85,13 @@ export class FfCombobox implements ControlValueAccessor {
   private readonly input = viewChild.required<ElementRef<HTMLInputElement>>('input');
   private readonly ariaCombobox = viewChild.required(Combobox);
   private readonly listbox = viewChild(Listbox);
-  private readonly disabledByForm = signal(false);
-  protected readonly isDisabled = computed(() => this.disabled() || this.disabledByForm());
   private readonly chosen = computed(() => this.options().find((option) => option.value === this.value()));
   protected readonly styles = computed(() =>
     combobox({ open: this.expanded(), disabled: this.isDisabled(), invalid: !!this.field?.invalid() }),
   );
 
   constructor() {
+    super();
     // The field shows the chosen option's label when the value changes from outside.
     effect(() => this.query.set(this.chosen()?.label ?? ''));
     // Nothing matches: closed, as in React Aria (Angular Aria would keep it marked open).
@@ -180,24 +181,7 @@ export class FfCombobox implements ControlValueAccessor {
     this.onChange(value);
   }
 
-  // ── ControlValueAccessor: connects the combobox to Angular forms ──
-  private onChange: (value: string | null) => void = () => {
-    /* replaced by registerOnChange */
-  };
-  protected onTouched: () => void = () => {
-    /* replaced by registerOnTouched */
-  };
-
   writeValue(value: string | null): void {
     this.value.set(value);
-  }
-  registerOnChange(fn: (value: string | null) => void): void {
-    this.onChange = fn;
-  }
-  registerOnTouched(fn: () => void): void {
-    this.onTouched = fn;
-  }
-  setDisabledState(disabled: boolean): void {
-    this.disabledByForm.set(disabled);
   }
 }

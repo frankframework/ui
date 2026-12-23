@@ -1,3 +1,5 @@
+'use client';
+
 import type { ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import {
@@ -7,9 +9,10 @@ import {
   DisclosurePanel as AriaDisclosurePanel,
   Heading,
 } from 'react-aria-components';
-import { accordion, disclosure } from '@frankframework/ui-styles';
+import { accordion, disclosure } from '@frankframework/ui-styles/internal';
+import type { AriaNativeProps } from '../native-props.js';
 
-export interface DisclosureProps {
+export interface DisclosureProps extends Omit<AriaNativeProps, 'id'> {
   /** The text of the button that opens and closes it. */
   title: ReactNode;
   /** Heading level of the title (h2 … h6). Pick the one that fits the page's outline. Default: 3. */
@@ -44,9 +47,11 @@ export function Disclosure({
   disabled,
   className,
   children,
+  ...props
 }: DisclosureProps) {
   return (
     <AriaDisclosure
+      {...props}
       id={value}
       isExpanded={expanded}
       defaultExpanded={defaultExpanded}
@@ -72,14 +77,13 @@ export function Disclosure({
   );
 }
 
-export interface AccordionProps {
+export interface AccordionProps extends AriaNativeProps {
   /** More than one open at a time. Default: opening one closes the others. */
   multiple?: boolean;
   /** The `value`s of the open disclosures (controlled). */
   expanded?: string[];
   defaultExpanded?: string[];
   onExpandedChange?: (expanded: string[]) => void;
-  id?: string;
   className?: string;
   /** Disclosure elements, each with a `value`. */
   children?: ReactNode;
@@ -100,13 +104,13 @@ export function Accordion({
   expanded,
   defaultExpanded,
   onExpandedChange,
-  id,
   className,
   children,
+  ...props
 }: AccordionProps) {
   return (
     <AriaDisclosureGroup
-      id={id}
+      {...props}
       allowsMultipleExpanded={multiple}
       expandedKeys={expanded}
       defaultExpandedKeys={defaultExpanded}

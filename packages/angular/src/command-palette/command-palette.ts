@@ -16,6 +16,7 @@ import {
   signal,
   TemplateRef,
   viewChild,
+  booleanAttribute,
 } from '@angular/core';
 import { LucideSearch } from '@lucide/angular';
 import {
@@ -26,7 +27,10 @@ import {
   isCommandPaletteKey,
   nextCommand,
   type Command,
-} from '@frankframework/ui-styles';
+  hasModifier,
+  isComposing,
+} from '@frankframework/ui-styles/internal';
+import { FF_MESSAGES } from '../messages/messages';
 
 let nextId = 0;
 
@@ -53,29 +57,29 @@ let nextId = 0;
           <input
             #search
             role="combobox"
-            aria-label="Command"
+            [attr.aria-label]="messages().command"
             aria-expanded="true"
             [attr.aria-controls]="id + '-list'"
             aria-autocomplete="list"
             [attr.aria-activedescendant]="activeCommand() ? optionId(activeCommand()!) : null"
             autocomplete="off"
             spellcheck="false"
-            [placeholder]="placeholder()"
+            [placeholder]="placeholder() ?? messages().commandPlaceholder"
             [class]="styles.input()"
             [value]="query()"
             (input)="onQuery($event)"
             (keydown)="onKeydown($event)"
           />
         </div>
-        <div [id]="id + '-list'" role="listbox" aria-label="Commands" [class]="styles.list()">
-          @for (group of groups(); track group.name) {
+        <div [id]="id + '-list'" role="listbox" [attr.aria-label]="messages().commands" [class]="styles.list()">
+          @for (group of groups(); track group.name; let index = $index) {
             <div
               role="group"
-              [attr.aria-labelledby]="group.name ? id + '-group-' + group.name : null"
+              [attr.aria-labelledby]="group.name ? id + '-group-' + index : null"
               [class]="styles.group()"
             >
               @if (group.name) {
-                <div [id]="id + '-group-' + group.name" role="presentation" [class]="styles.groupLabel()">
+                <div [id]="id + '-group-' + index" role="presentation" [class]="styles.groupLabel()">
                   {{ group.name }}
                 </div>
               }
@@ -100,7 +104,7 @@ let nextId = 0;
           }
         </div>
         @if (groups().length === 0) {
-          <p role="status" [class]="styles.empty()">No commands found</p>
+          <p role="status" [class]="styles.empty()">{{ messages().noCommands }}</p>
         }
       </div>
     </ng-template>
@@ -111,11 +115,13 @@ export class FfCommandPalette {
   /** Two-way bindable: `[(open)]`. Ctrl+K or Cmd+K toggles it, unless `shortcut` is false. */
   readonly open = model(false);
   /** Listen for Ctrl+K and Cmd+K on the page. */
-  readonly shortcut = input(true);
-  readonly placeholder = input('Type a command or search');
+  readonly shortcut = input(true, { transform: booleanAttribute });
+  /** Default: "Type a command or search". */
+  readonly placeholder = input<string>();
   /** A command was chosen; the palette closes. */
   readonly action = output<Command>();
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly id = `ff-command-palette-${nextId++}`;
   protected readonly styles = commandPalette();
   protected readonly query = signal('');
@@ -156,7 +162,7 @@ export class FfCommandPalette {
     this.query.set('');
     this.active.set(firstCommand(this.flat()));
     const ref = this.dialog.open(this.content(), {
-      ariaLabel: 'Command palette',
+      ariaLabel: this.messages().commandPalette,
       autoFocus: false,
       backdropClass: this.styles.backdrop(),
       positionStrategy: this.overlay.position().global().centerHorizontally().top('15vh'),
@@ -182,6 +188,7 @@ export class FfCommandPalette {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
+    if (isComposing(event) || hasModifier(event)) return;
     const flat = this.flat();
     const next = nextCommand(event.key, this.active(), flat);
     if (next !== undefined) {

@@ -54,13 +54,3 @@ export function reorderIndexAt(y: number, middles: readonly number[], from: numb
   }
   return to;
 }
-
-/** What screen readers hear, in English. Positions count from 1. */
-export const reorderMessages = {
-  instructions: 'Press Space to pick up. Use the arrow keys to move, Space to drop, Escape to cancel.',
-  pickedUp: (label: string, position: number, count: number) => `Picked up ${label}. Position ${position} of ${count}.`,
-  moved: (label: string, position: number, count: number) => `${label} moved to position ${position} of ${count}.`,
-  dropped: (label: string, position: number, count: number) => `Dropped ${label} at position ${position} of ${count}.`,
-  cancelled: (label: string, position: number, count: number) =>
-    `Cancelled. ${label} is back at position ${position} of ${count}.`,
-};

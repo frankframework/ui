@@ -1,9 +1,14 @@
+'use client';
+
+import type { Ref } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { Button as AriaButton, Group, Input, NumberField as AriaNumberField } from 'react-aria-components';
-import { numberField } from '@frankframework/ui-styles';
+import { numberField } from '@frankframework/ui-styles/internal';
 import { useFormField } from '../form-field/FormField.js';
+import { useMessages } from '../messages/Messages.js';
+import type { AriaNativeProps } from '../native-props.js';
 
-export interface NumberFieldProps {
+export interface NumberFieldProps extends AriaNativeProps {
   /** The number (controlled). `NaN` when empty. */
   value?: number;
   defaultValue?: number;
@@ -19,7 +24,10 @@ export interface NumberFieldProps {
   disabled?: boolean;
   /** Accessible name, needed outside a FormField. */
   'aria-label'?: string;
-  id?: string;
+  /** Submits the number with a native form. */
+  name?: string;
+  /** The input, to focus it. */
+  ref?: Ref<HTMLInputElement>;
   className?: string;
 }
 
@@ -43,17 +51,20 @@ export function NumberField({
   formatOptions,
   placeholder,
   disabled,
-  id,
+  ref,
   className,
-  ...aria
+  ...props
 }: NumberFieldProps) {
   // Inside a FormField: labelled, described and marked invalid by the field.
   const field = useFormField();
+  const messages = useMessages();
+  const name = props['aria-label'] ?? field?.label ?? '';
   const styles = numberField({ invalid: field?.invalid, disabled });
   return (
     <AriaNumberField
-      {...aria}
-      id={id}
+      {...props}
+      decrementAriaLabel={messages.decrease(name)}
+      incrementAriaLabel={messages.increase(name)}
       aria-labelledby={field?.labelId}
       aria-describedby={field?.describedBy}
       isInvalid={field?.invalid}
@@ -69,7 +80,7 @@ export function NumberField({
       className={className}
     >
       <Group className={styles.group()}>
-        <Input id={field?.controlId} placeholder={placeholder} className={styles.input()} />
+        <Input ref={ref} id={field?.controlId} placeholder={placeholder} className={styles.input()} />
         <AriaButton slot="decrement" className={styles.button()}>
           <Minus aria-hidden="true" />
         </AriaButton>

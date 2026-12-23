@@ -1,7 +1,10 @@
-import { booleanAttribute, Component, computed, Directive, forwardRef, input, model, signal } from '@angular/core';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
-import { radio, radioGroup, segmentedControl } from '@frankframework/ui-styles';
+import { Component, computed, Directive, forwardRef, input, model, inject } from '@angular/core';
+import { NG_VALUE_ACCESSOR } from '@angular/forms';
+import { radio, radioGroup, segmentedControl } from '@frankframework/ui-styles/internal';
 import type { SelectOption } from '../select/select';
+import { FormControlBase } from '../forms/form-control';
+import { FfFieldControl } from '../form-field/field-control';
+import { FfFormField } from '../form-field/form-field';
 
 let nextName = 0;
 
@@ -13,46 +16,28 @@ let nextName = 0;
   host: {
     role: 'radiogroup',
     '[attr.aria-label]': 'ariaLabel()',
+    '[attr.aria-labelledby]': 'field?.labelId',
   },
 })
-abstract class RadioControl implements ControlValueAccessor {
+abstract class RadioControl extends FormControlBase<string | null> {
   /** The choices: `{ value, label, disabled? }`, the same shape as select options. */
   readonly options = input.required<SelectOption[]>();
   /** Selected value. Two-way bindable: `[(value)]`. */
   readonly value = model<string | null>(null);
-  /** Accessible name of the group. */
+  /** Accessible name of the group, needed outside a form field. */
   readonly ariaLabel = input<string>(undefined, { alias: 'aria-label' });
   /** Native `name` of the radios. Default: a generated one. */
   readonly name = input(`ff-radio-${nextName++}`);
-  readonly disabled = input(false, { transform: booleanAttribute });
 
-  private readonly disabledByForm = signal(false);
-  protected readonly isDisabled = computed(() => this.disabled() || this.disabledByForm());
+  protected readonly field = inject(FfFormField, { optional: true });
 
   protected select(option: SelectOption): void {
     this.value.set(option.value);
     this.onChange(option.value);
   }
 
-  // ── ControlValueAccessor: connects the group to Angular forms ──
-  private onChange: (value: string) => void = () => {
-    /* replaced by registerOnChange */
-  };
-  protected onTouched: () => void = () => {
-    /* replaced by registerOnTouched */
-  };
-
   writeValue(value: string | null): void {
     this.value.set(value);
-  }
-  registerOnChange(fn: (value: string) => void): void {
-    this.onChange = fn;
-  }
-  registerOnTouched(fn: () => void): void {
-    this.onTouched = fn;
-  }
-  setDisabledState(disabled: boolean): void {
-    this.disabledByForm.set(disabled);
   }
 }
 
@@ -66,6 +51,7 @@ abstract class RadioControl implements ControlValueAccessor {
 @Component({
   selector: 'ff-radio-group',
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FfRadioGroup), multi: true }],
+  hostDirectives: [{ directive: FfFieldControl, inputs: ['id', 'aria-describedby', 'aria-invalid'] }],
   host: {
     '[class]': 'classes()',
     '[attr.aria-orientation]': 'orientation()',
@@ -108,6 +94,7 @@ export class FfRadioGroup extends RadioControl {
 @Component({
   selector: 'ff-segmented-control',
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FfSegmentedControl), multi: true }],
+  hostDirectives: [{ directive: FfFieldControl, inputs: ['id', 'aria-describedby', 'aria-invalid'] }],
   host: { '[class]': 'styles.root()' },
   template: `
     @for (option of options(); track option.value) {

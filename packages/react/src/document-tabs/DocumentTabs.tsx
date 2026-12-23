@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Fragment,
   useCallback,
@@ -22,8 +24,9 @@ import {
   documentTabs,
   moveItem,
   reorderIndexAt,
-  reorderMessages,
-} from '@frankframework/ui-styles';
+} from '@frankframework/ui-styles/internal';
+import { useMessages } from '../messages/Messages.js';
+import type { NativeProps } from '../native-props.js';
 import { Tooltip } from '../overlay/Popover.js';
 
 export interface DocumentTab {
@@ -37,7 +40,7 @@ export interface DocumentTab {
   description?: string;
 }
 
-export interface DocumentTabsProps {
+export interface DocumentTabsProps extends NativeProps<'div'> {
   /** What the tabs are ("Open files"). */
   label: string;
   /** The open documents, in order. */
@@ -55,7 +58,6 @@ export interface DocumentTabsProps {
   onReorder?: (tabs: DocumentTab[]) => void;
   /** The selected document. */
   children?: ReactNode;
-  className?: string;
 }
 
 /**
@@ -86,7 +88,9 @@ export function DocumentTabs({
   onReorder,
   children,
   className,
+  ...props
 }: DocumentTabsProps) {
+  const messages = useMessages();
   const id = useId();
   const [own, setOwn] = useState(defaultSelected);
   const wanted = selectedProp ?? own;
@@ -98,7 +102,9 @@ export function DocumentTabs({
   // The order while a tab is dragged; the app only hears of it on a drop.
   const [preview, setPreview] = useState<readonly DocumentTab[] | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
-  const dragging = useRef(false);
+  // The listeners of a drag, removed when it ends or when the tabs go away during it.
+  const drag = useRef<AbortController>(undefined);
+  useEffect(() => () => drag.current?.abort(), []);
   const shown = preview ?? tabs;
   const styles = documentTabs();
 
@@ -125,7 +131,7 @@ export function DocumentTabs({
     if (to === from) return;
     const next = moveItem(tabs, from, to);
     onReorder?.(next);
-    announce(reorderMessages.moved(tabs[from]!.label, to + 1, next.length), 'assertive');
+    announce(messages.reorderMoved(tabs[from].label, to + 1, next.length), 'assertive');
     requestAnimationFrame(() => focusTab(tab));
   };
 
@@ -148,13 +154,14 @@ export function DocumentTabs({
   // pointer capture. Touch scrolls the strip instead.
   const onPointerDown = (event: PointerEvent, tab: DocumentTab) => {
     const target = event.target as Element;
-    if (!reorderable || event.button !== 0 || event.pointerType === 'touch' || dragging.current) return;
+    if (!reorderable || event.button !== 0 || event.pointerType === 'touch' || drag.current) return;
     if (target.closest('[data-tab-close]')) return;
     const startX = event.clientX;
     const original = tabs;
     let order = original;
     let started = false;
-    dragging.current = true;
+    const listeners = new AbortController();
+    drag.current = listeners;
     const onMove = (move: globalThis.PointerEvent) => {
       const strip = list.current;
       if (!strip) return;
@@ -177,22 +184,18 @@ export function DocumentTabs({
       setPreview(order);
     };
     const stop = (commit: boolean) => () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onCancel);
-      dragging.current = false;
+      listeners.abort();
+      drag.current = undefined;
       setDragId(null);
       setPreview(null);
       if (!started || !commit || order.every((item, index) => item.id === original[index]?.id)) return;
       onReorder?.([...order]);
       const position = order.findIndex((item) => item.id === tab.id) + 1;
-      announce(reorderMessages.dropped(tab.label, position, order.length), 'assertive');
+      announce(messages.reorderDropped(tab.label, position, order.length), 'assertive');
     };
-    const onUp = stop(true);
-    const onCancel = stop(false);
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('pointermove', onMove, { signal: listeners.signal });
+    window.addEventListener('pointerup', stop(true), { signal: listeners.signal });
+    window.addEventListener('pointercancel', stop(false), { signal: listeners.signal });
   };
 
   const measure = useCallback(() => {
@@ -220,13 +223,12 @@ export function DocumentTabs({
 
   // The selected tab scrolls into view, also when it was opened from elsewhere.
   useEffect(() => {
-    if (current) document.getElementById(tabId(current))?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    // tabId only depends on id, which never changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current]);
+    if (!current) return;
+    document.getElementById(`${id}-tab-${current}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [id, current]);
 
   return (
-    <div className={styles.root({ class: className })}>
+    <div className={styles.root({ class: className })} {...props}>
       <div className={styles.bar()}>
         <div aria-hidden="true" className={documentTabs({ edge: 'before', visible: overflow.before }).fade()} />
         <div ref={list} role="tablist" aria-label={label} className={styles.list()} onScroll={measure}>

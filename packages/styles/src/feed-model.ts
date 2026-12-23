@@ -8,11 +8,12 @@ export type FeedAction =
 
 /** What a key on article `index` of `count` does; `undefined` when it is not the feed's. */
 export function feedKeyAction(
-  event: { key: string; ctrlKey?: boolean; metaKey?: boolean },
+  event: { key: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean },
   index: number,
   count: number,
 ): FeedAction | undefined {
   const command = event.ctrlKey || event.metaKey;
+  if (event.altKey || (command && !['Home', 'End'].includes(event.key))) return undefined;
   if (event.key === 'PageDown') return index < count - 1 ? { type: 'focus', index: index + 1 } : { type: 'loadMore' };
   if (event.key === 'PageUp') return index > 0 ? { type: 'focus', index: index - 1 } : undefined;
   if (command && event.key === 'End') return { type: 'leave', to: 'after' };
@@ -20,8 +21,17 @@ export function feedKeyAction(
   return undefined;
 }
 
-const tabbable =
-  'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+/** Everything the Tab key can reach. `tabindex="-1"` takes any of them out, also a button or a link. */
+export const tabbable = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled]):not([type=hidden])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]',
+]
+  .map((selector) => `${selector}:not([tabindex="-1"])`)
+  .join(', ');
 
 /** Moves focus to the first focusable element after (or the last before) `element`, outside it. */
 export function focusOutside(element: HTMLElement, to: 'after' | 'before'): void {

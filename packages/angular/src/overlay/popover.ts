@@ -12,8 +12,9 @@ import {
   type TemplateRef,
   ViewContainerRef,
 } from '@angular/core';
-import { popover, tooltip } from '@frankframework/ui-styles';
+import { popover, tooltip } from '@frankframework/ui-styles/internal';
 import { FF_TOOLTIP_PLACEMENT, type TooltipPlacement } from './tooltip-placement';
+import { onOverlayEscape } from './overlay-escape';
 
 export type { TooltipPlacement };
 
@@ -24,14 +25,7 @@ let nextId = 0;
   selector: 'ff-popover-panel',
   imports: [CdkTrapFocus, NgTemplateOutlet],
   template: `
-    <div
-      role="dialog"
-      tabindex="-1"
-      cdkTrapFocus
-      [attr.aria-label]="label()"
-      [class]="classes"
-      (keydown.escape)="close()()"
-    >
+    <div role="dialog" tabindex="-1" cdkTrapFocus [attr.aria-label]="label()" [class]="classes">
       <ng-container [ngTemplateOutlet]="content()" />
     </div>
   `,
@@ -39,7 +33,6 @@ let nextId = 0;
 export class FfPopoverPanel {
   readonly content = input.required<TemplateRef<unknown>>();
   readonly label = input.required<string>();
-  readonly close = input.required<() => void>();
   protected readonly classes = popover();
 }
 
@@ -95,11 +88,12 @@ export class FfPopoverTrigger implements OnDestroy {
     const panel = ref.attach(new ComponentPortal(FfPopoverPanel, this.viewContainer));
     panel.setInput('content', this.popover());
     panel.setInput('label', this.popoverLabel());
-    panel.setInput('close', () => this.close());
     ref.backdropClick().subscribe(() => this.close());
+    onOverlayEscape(ref, () => this.close());
     this.overlayRef = ref;
     // The panel itself gets focus, like React Aria; Tab then goes to the first control.
-    queueMicrotask(() => (panel.location.nativeElement.firstElementChild as HTMLElement | null)?.focus());
+    const element = panel.location.nativeElement as HTMLElement;
+    queueMicrotask(() => element.querySelector<HTMLElement>('[role=dialog]')?.focus());
   }
 
   private close(): void {

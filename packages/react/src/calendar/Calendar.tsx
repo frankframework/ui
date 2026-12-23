@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
@@ -6,12 +8,15 @@ import {
   calendarKeyAction,
   calendarLabels,
   clampIsoDate,
+  hasModifier,
   isOutOfRange,
   monthGrid,
   todayIso,
-} from '@frankframework/ui-styles';
+} from '@frankframework/ui-styles/internal';
+import { useMessages } from '../messages/Messages.js';
+import type { NativeProps } from '../native-props.js';
 
-export interface CalendarProps {
+export interface CalendarProps extends NativeProps<'div', 'onChange' | 'defaultValue' | 'autoFocus'> {
   /** The chosen date, as ISO (`2026-12-21`), or null. */
   value?: string | null;
   defaultValue?: string | null;
@@ -26,7 +31,6 @@ export interface CalendarProps {
   'aria-label'?: string;
   /** Focus the focused day on mount: in a popover. */
   autoFocus?: boolean;
-  className?: string;
 }
 
 const browserLocale = () => (typeof navigator !== 'undefined' ? navigator.language : 'en-US');
@@ -46,12 +50,19 @@ export function Calendar({
   firstDay = 1,
   autoFocus,
   className,
-  ...aria
+  ...props
 }: CalendarProps) {
   const id = useId();
+  const messages = useMessages();
   const [own, setOwn] = useState(defaultValue);
   const value = valueProp === undefined ? own : valueProp;
   const [focused, setFocused] = useState(() => clampIsoDate(value ?? todayIso(), min, max));
+  // A new value from outside shows its month (set while rendering, React's way to follow a prop).
+  const [shownValue, setShownValue] = useState(value);
+  if (shownValue !== value) {
+    setShownValue(value);
+    if (value) setFocused(clampIsoDate(value, min, max));
+  }
   const grid = useRef<HTMLTableElement>(null);
   const moved = useRef(!!autoFocus);
   const labels = calendarLabels(browserLocale(), focused, firstDay);
@@ -73,6 +84,7 @@ export function Calendar({
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
+    if (hasModifier(event)) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       choose(focused);
@@ -91,19 +103,15 @@ export function Calendar({
   const month = (by: number) => setFocused(clampIsoDate(addMonths(focused, by), min, max));
 
   return (
-    <div
-      role={aria['aria-label'] ? 'group' : undefined}
-      aria-label={aria['aria-label']}
-      className={styles.root({ class: className })}
-    >
+    <div role={props['aria-label'] ? 'group' : undefined} className={styles.root({ class: className })} {...props}>
       <div className={styles.header()}>
-        <button type="button" aria-label="Previous month" className={styles.nav()} onClick={() => month(-1)}>
+        <button type="button" aria-label={messages.previousMonth} className={styles.nav()} onClick={() => month(-1)}>
           <ChevronLeft aria-hidden="true" />
         </button>
         <h2 id={`${id}-heading`} aria-live="polite" className={styles.heading()}>
           {labels.heading}
         </h2>
-        <button type="button" aria-label="Next month" className={styles.nav()} onClick={() => month(1)}>
+        <button type="button" aria-label={messages.nextMonth} className={styles.nav()} onClick={() => month(1)}>
           <ChevronRight aria-hidden="true" />
         </button>
       </div>

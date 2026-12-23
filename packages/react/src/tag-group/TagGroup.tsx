@@ -1,3 +1,5 @@
+'use client';
+
 import { X } from 'lucide-react';
 import {
   Button as AriaButton,
@@ -7,7 +9,9 @@ import {
   TagList as AriaTagList,
   type Selection,
 } from 'react-aria-components';
-import { tagGroup } from '@frankframework/ui-styles';
+import { tagGroup } from '@frankframework/ui-styles/internal';
+import { useMessages } from '../messages/Messages.js';
+import type { AriaNativeProps } from '../native-props.js';
 
 export interface TagItem {
   id: string;
@@ -15,7 +19,7 @@ export interface TagItem {
   disabled?: boolean;
 }
 
-export interface TagGroupProps {
+export interface TagGroupProps extends AriaNativeProps {
   /** Shown above the tags, and their name for screen readers. */
   label: string;
   items: readonly TagItem[];
@@ -29,7 +33,6 @@ export interface TagGroupProps {
   onRemove?: (ids: string[]) => void;
   /** Shown when there are no tags. */
   emptyText?: string;
-  id?: string;
   className?: string;
 }
 
@@ -52,13 +55,14 @@ export function TagGroup({
   onSelectedChange,
   onRemove,
   emptyText,
-  id,
   className,
+  ...props
 }: TagGroupProps) {
+  const messages = useMessages();
   const styles = tagGroup({ selectable: selectionMode !== 'none' });
   return (
     <AriaTagGroup
-      id={id}
+      {...props}
       className={styles.root({ class: className })}
       selectionMode={selectionMode}
       selectedKeys={selected}
@@ -88,7 +92,12 @@ export function TagGroup({
                 {item.label}
                 {allowsRemoving && (
                   // Not in the Tab order: Delete removes with the keyboard (ADR 0003), as in Angular.
-                  <AriaButton slot="remove" excludeFromTabOrder className={styles.remove()}>
+                  <AriaButton
+                    slot="remove"
+                    aria-label={messages.removeTag}
+                    excludeFromTabOrder
+                    className={styles.remove()}
+                  >
                     <X aria-hidden="true" />
                   </AriaButton>
                 )}

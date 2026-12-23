@@ -1,6 +1,6 @@
 import { argsToTemplate, type Meta, type StoryObj } from '@storybook/angular';
 import { FfSpinner } from '@frankframework/ui-angular';
-import { spinner } from '@frankframework/ui-styles';
+import { spinner } from '@frankframework/ui-styles/internal';
 import { choose, text } from '../../../storybook-shared/controls';
 
 type Args = FfSpinner;

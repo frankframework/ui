@@ -1,11 +1,15 @@
+'use client';
+
 import { useId, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Dialog, Heading, Modal as AriaModal, ModalOverlay } from 'react-aria-components';
-import { iconButton, modal, type ModalLayout } from '@frankframework/ui-styles';
+import { iconButton, modal, type ModalLayout } from '@frankframework/ui-styles/internal';
+import { useMessages } from '../messages/Messages.js';
+import type { AriaNativeProps } from '../native-props.js';
 
 export type { ModalLayout };
 
-export interface ModalProps {
+export interface ModalProps extends AriaNativeProps {
   open: boolean;
   /** Called when the modal wants to close: Escape, a click on the backdrop or the close button. */
   onOpenChange: (open: boolean) => void;
@@ -17,6 +21,7 @@ export interface ModalProps {
   footer: ReactNode;
   /** `alertdialog` for questions that need an answer, like confirming a delete. */
   role?: 'dialog' | 'alertdialog';
+  className?: string;
   children?: ReactNode;
 }
 
@@ -31,13 +36,30 @@ export interface ModalProps {
  * </Modal>
  * ```
  */
-export function Modal({ open, onOpenChange, title, subtitle, layout, footer, role, children }: ModalProps) {
+export function Modal({
+  open,
+  onOpenChange,
+  title,
+  subtitle,
+  layout,
+  footer,
+  role,
+  className,
+  children,
+  ...props
+}: ModalProps) {
+  const messages = useMessages();
   const subtitleId = useId();
   const styles = modal({ layout });
   return (
     <ModalOverlay isOpen={open} onOpenChange={onOpenChange} isDismissable className={styles.overlay()}>
       <AriaModal className="max-w-full outline-none">
-        <Dialog role={role} aria-describedby={subtitle ? subtitleId : undefined} className={styles.dialog()}>
+        <Dialog
+          {...props}
+          role={role}
+          aria-describedby={subtitle ? subtitleId : undefined}
+          className={styles.dialog({ class: className })}
+        >
           <div className={styles.header()}>
             <div className={styles.titles()}>
               <Heading slot="title" className={styles.title()}>
@@ -51,7 +73,7 @@ export function Modal({ open, onOpenChange, title, subtitle, layout, footer, rol
             </div>
             <button
               type="button"
-              aria-label="Close"
+              aria-label={messages.close}
               className={iconButton({ size: 'sm' })}
               onClick={() => onOpenChange(false)}
             >

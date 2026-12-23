@@ -1,7 +1,7 @@
 // Run with `pnpm test` (after `pnpm build`). The theme store, on a fake window.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createThemeStore, themeStore } from '../dist/index.js';
+import { createThemeStore, themeStore } from '../dist/internal.js';
 
 function fakeWindow({ dark = false, stored = {}, density, storageThrows = false } = {}) {
   const listeners = [];
@@ -85,7 +85,7 @@ test('outside the browser it changes nothing', () => {
 
 test('the Theming docs page shows the current script', async () => {
   const { readFileSync } = await import('node:fs');
-  const { themeScript } = await import('../dist/index.js');
+  const { themeScript } = await import('../dist/internal.js');
   const page = readFileSync(new URL('../../../apps/storybook-react/src/docs/Theming.mdx', import.meta.url), 'utf8');
   assert.ok(page.includes(`<script>${themeScript}</script>`), 'Copy themeScript into Theming.mdx');
 });

@@ -9,7 +9,7 @@ export const emptyState = tv({
     root: 'flex flex-col items-center gap-3 px-6 py-10 text-center',
     icon: 'flex size-12 items-center justify-center rounded-full bg-subtle text-secondary [&_svg]:size-5',
     title: 'text-title-card text-primary',
-    description: 'max-w-[432px] text-body text-secondary',
+    description: 'max-w-108 text-body text-secondary',
     action: 'mt-1 flex gap-2',
   },
 });

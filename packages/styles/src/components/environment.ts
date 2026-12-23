@@ -21,8 +21,11 @@ export type Environment = keyof typeof environments;
 export const environmentOrder: Environment[] = ['dev', 'test', 'acc', 'prod'];
 
 /** The text on a chip: the short name, but Production in full (it should stand out). */
-export function envChipLabel(environment: Environment): string {
-  return environment === 'prod' ? 'PRODUCTION' : environments[environment].short;
+export function envChipLabel(
+  environment: Environment,
+  messages: { environments: Record<Environment, string>; environmentsShort: Record<Environment, string> },
+): string {
+  return environment === 'prod' ? messages.environments.prod.toUpperCase() : messages.environmentsShort[environment];
 }
 
 export const envChip = tv({

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { button, select, themeNames } from '../dist/index.js';
+import { button, select, themeNames } from '../dist/internal.js';
 
 const css = readFileSync(new URL('../src/tailwind.css', import.meta.url), 'utf8');
 const defined = (namespace) => [
@@ -17,6 +17,7 @@ test('every theme name in tailwind.css is known to the merger', () => {
   assert.deepEqual(themeNames.text.toSorted(), defined('text').toSorted());
   assert.deepEqual(themeNames.spacing.toSorted(), defined('spacing').toSorted());
   assert.deepEqual(themeNames.shadow.toSorted(), defined('shadow').toSorted());
+  assert.deepEqual(themeNames.radius.toSorted(), defined('radius').toSorted());
   assert.deepEqual(themeNames.font.toSorted(), defined('font').toSorted());
 });
 

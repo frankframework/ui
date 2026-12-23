@@ -1,5 +1,7 @@
+'use client';
+
 import { useSyncExternalStore } from 'react';
-import { themeStore, type Density, type ThemePreference, type ThemeState } from '@frankframework/ui-styles';
+import { themeStore, type Density, type ThemePreference, type ThemeState } from '@frankframework/ui-styles/internal';
 
 export interface UseTheme extends ThemeState {
   setPreference(preference: ThemePreference): void;

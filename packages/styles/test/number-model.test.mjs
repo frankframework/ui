@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addDecimal, canStep, clamp, snapValueToStep, stepValue } from '../dist/index.js';
+import { addDecimal, canStep, clamp, snapValueToStep, stepValue } from '../dist/internal.js';
 
 test('clamp', () => {
   assert.equal(clamp(12, 0, 10), 10);

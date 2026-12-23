@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Upload } from 'lucide-react';
 import { Button } from '@frankframework/ui-react';
-import { button } from '@frankframework/ui-styles';
+import { button } from '@frankframework/ui-styles/internal';
 import { choose, flag } from '../../../storybook-shared/controls';
 
 const meta = {

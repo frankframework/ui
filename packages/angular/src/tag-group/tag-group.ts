@@ -13,10 +13,12 @@ import {
   signal,
   viewChild,
   viewChildren,
+  booleanAttribute,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { LucideX } from '@lucide/angular';
-import { tagGroup } from '@frankframework/ui-styles';
+import { tagGroup, hasModifier } from '@frankframework/ui-styles/internal';
+import { FF_MESSAGES } from '../messages/messages';
 
 export interface TagItem {
   id: string;
@@ -78,7 +80,7 @@ let nextId = 0;
                   type="button"
                   tabindex="-1"
                   [id]="id + '-remove-' + item.id"
-                  aria-label="Remove"
+                  [attr.aria-label]="messages().removeTag"
                   [attr.aria-labelledby]="id + '-remove-' + item.id + ' ' + id + '-row-' + item.id"
                   [disabled]="item.disabled"
                   [class]="styles().remove()"
@@ -106,7 +108,7 @@ let nextId = 0;
       </div>
     }
     @if (removable()) {
-      <span [id]="id + '-description'" hidden>Press Delete to remove tag.</span>
+      <span [id]="id + '-description'" hidden>{{ messages().removeTagHint }}</span>
     }
   `,
 })
@@ -119,11 +121,12 @@ export class FfTagGroup {
   /** Ids of the selected tags. */
   readonly selected = model<string[]>([]);
   /** Makes the tags removable: a cross on each, and Delete or Backspace. Emits the ids to remove. */
-  readonly removable = input(false);
+  readonly removable = input(false, { transform: booleanAttribute });
   readonly remove = output<string[]>();
   /** Shown when there are no tags. */
   readonly emptyText = input<string>();
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly id = `ff-tag-group-${nextId++}`;
   protected readonly selectable = computed(() => this.selectionMode() !== 'none');
   protected readonly styles = computed(() => tagGroup({ selectable: this.selectable() }));
@@ -209,6 +212,7 @@ export class FfTagGroup {
   }
 
   protected onKeydown(event: KeyboardEvent, item: TagItem): void {
+    if (hasModifier(event)) return;
     const enabled = this.enabled();
     const index = enabled.indexOf(item);
     const step = (by: number) => enabled[(index + by + enabled.length) % enabled.length];

@@ -1,5 +1,5 @@
 import { booleanAttribute, Component, computed, input } from '@angular/core';
-import { card } from '@frankframework/ui-styles';
+import { card } from '@frankframework/ui-styles/internal';
 
 /**
  * A titled block of content. Spec: design-system/components/card.md

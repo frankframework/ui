@@ -11,7 +11,7 @@ export const search = tv({
     root: [
       'group/search flex h-control-md w-full items-center gap-2 px-inset-sm',
       'rounded-md border border-strong bg-surface text-body text-primary',
-      'focus-within:border-action',
+      'focus-within:border-action has-[input[aria-invalid=true]]:not-focus-within:border-error-solid',
       'has-disabled:cursor-not-allowed has-disabled:border-default has-disabled:bg-subtle has-disabled:text-muted',
     ],
     icon: 'size-icon-md shrink-0 text-muted group-has-[input:not(:placeholder-shown)]/search:text-secondary',

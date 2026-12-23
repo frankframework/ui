@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { iconButton, type IconButtonSize, type IconButtonVariant } from '@frankframework/ui-styles';
+import { iconButton, type IconButtonSize, type IconButtonVariant } from '@frankframework/ui-styles/internal';
 
 /**
  * A square button with only an icon. Spec: design-system/components/icon-button.md

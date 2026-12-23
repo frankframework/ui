@@ -1,5 +1,12 @@
-import { CdkContextMenuTrigger, CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
-import { FocusMonitor, type FocusKeyManager } from '@angular/cdk/a11y';
+import {
+  CdkContextMenuTrigger,
+  CdkMenu,
+  CdkMenuItem,
+  CdkMenuTrigger,
+  CDK_MENU,
+  PARENT_OR_NEW_INLINE_MENU_STACK_PROVIDER,
+} from '@angular/cdk/menu';
+import { FocusMonitor } from '@angular/cdk/a11y';
 import {
   type AfterContentInit,
   booleanAttribute,
@@ -11,7 +18,7 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { menu } from '@frankframework/ui-styles';
+import { menu } from '@frankframework/ui-styles/internal';
 
 /**
  * Opens a dropdown menu. Behaviour from the Angular CDK menu: arrow keys, typeahead, Escape and focus return.
@@ -87,18 +94,21 @@ export class FfContextMenu {
 /** The menu panel, inside the trigger's `<ng-template>`. */
 @Directive({
   selector: '[ff-menu]',
-  hostDirectives: [CdkMenu],
+  // A CDK menu (it extends CdkMenu), so it provides what a CDK menu does; providers are not inherited.
+  providers: [
+    { provide: CdkMenu, useExisting: FfMenu },
+    { provide: CDK_MENU, useExisting: FfMenu },
+    PARENT_OR_NEW_INLINE_MENU_STACK_PROVIDER('vertical'),
+  ],
   host: { '[class]': 'classes' },
 })
-export class FfMenu implements AfterContentInit {
+export class FfMenu extends CdkMenu implements AfterContentInit {
   protected readonly classes = menu().root();
-  private readonly cdkMenu = inject(CdkMenu);
 
-  ngAfterContentInit(): void {
-    // The arrow keys skip disabled items, like React Aria and both selects. The CDK stops on them and has
-    // no option for it, so this sets its (protected) key manager; the keyboard parity test guards it.
-    const { keyManager } = this.cdkMenu as unknown as { keyManager?: FocusKeyManager<CdkMenuItem> };
-    keyManager?.skipPredicate((item) => item.disabled);
+  override ngAfterContentInit(): void {
+    super.ngAfterContentInit();
+    // The arrow keys skip disabled items, like React Aria and both selects. The CDK stops on them.
+    this.keyManager.skipPredicate((item) => item.disabled);
   }
 }
 

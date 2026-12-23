@@ -5,9 +5,10 @@ import {
   paneDragAt,
   paneKeyAction,
   paneStorageKey,
-  readPaneMemory,
+  parsePaneMemory,
+  readPaneText,
   writePaneMemory,
-} from '../dist/index.js';
+} from '../dist/internal.js';
 
 const limits = { min: 200, max: 500, step: 16 };
 
@@ -43,15 +44,19 @@ test('memory survives a round trip and ignores anything malformed', () => {
   const store = new Map();
   const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
   const key = paneStorageKey('studio', 'end');
+  const read = () => parsePaneMemory(readPaneText(storage, key), limits);
   assert.equal(key, 'ff-pane:studio:end');
-  assert.equal(readPaneMemory(storage, key), undefined);
+  assert.equal(read(), undefined);
   writePaneMemory(storage, key, { size: 320, open: false });
-  assert.deepEqual(readPaneMemory(storage, key), { size: 320, open: false });
+  assert.deepEqual(read(), { size: 320, open: false });
+  // The limits can have changed since, so the width is kept within them.
+  writePaneMemory(storage, key, { size: 2000, open: true });
+  assert.deepEqual(read(), { size: 500, open: true });
   store.set(key, '{"size":"wide"}');
-  assert.equal(readPaneMemory(storage, key), undefined);
+  assert.equal(read(), undefined);
   store.set(key, 'not json');
-  assert.equal(readPaneMemory(storage, key), undefined);
-  assert.equal(readPaneMemory(undefined, key), undefined);
+  assert.equal(read(), undefined);
+  assert.equal(parsePaneMemory(readPaneText(undefined, key), limits), undefined);
   writePaneMemory(
     {
       setItem: () => {

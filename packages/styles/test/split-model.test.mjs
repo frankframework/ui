@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { splitKeyAction, splitSizeAt } from '../dist/index.js';
+import { splitKeyAction, splitSizeAt } from '../dist/internal.js';
 
 const limits = { min: 15, max: 70, step: 5 };
 

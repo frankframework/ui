@@ -26,7 +26,7 @@ export const checkbox = tv({
     root: [root, label],
     input,
     box: [
-      'flex size-choice shrink-0 items-center justify-center rounded-sm border-[1.5px] border-strong bg-surface text-on-action',
+      'flex size-choice shrink-0 items-center justify-center rounded-sm border-(length:--ff-border-choice) border-strong bg-surface text-on-action',
       'group-has-checked/choice:border-transparent group-has-checked/choice:bg-action',
       'group-has-indeterminate/choice:border-transparent group-has-indeterminate/choice:bg-action',
       // Disabled wins over checked: a grey box, with a grey mark if it is checked.
@@ -45,7 +45,7 @@ export const radio = tv({
     input,
     // Selected is a thick indigo ring: the white centre is the dot.
     box: [
-      'size-choice shrink-0 rounded-full border-[1.5px] border-strong bg-surface',
+      'size-choice shrink-0 rounded-full border-(length:--ff-border-choice) border-strong bg-surface',
       'group-has-checked/choice:border-(length:--ff-radio-ring) group-has-checked/choice:border-action',
       'group-has-disabled/choice:border-default group-has-disabled/choice:bg-subtle',
       focus,
@@ -76,6 +76,6 @@ export const toggle = tv({
       'group-has-disabled/choice:justify-start group-has-disabled/choice:bg-subtle',
       focus,
     ],
-    knob: 'shadow-sm size-toggle-knob rounded-full bg-surface',
+    knob: 'size-toggle-knob rounded-full bg-surface',
   },
 });

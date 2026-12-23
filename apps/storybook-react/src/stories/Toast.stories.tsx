@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button, Toast, useToast } from '@frankframework/ui-react';
-import { toast } from '@frankframework/ui-styles';
+import { toast } from '@frankframework/ui-styles/internal';
 import { choose, text } from '../../../storybook-shared/controls';
 import { noop } from './data';
 import { withToasts } from './decorators';

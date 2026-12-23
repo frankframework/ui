@@ -10,8 +10,9 @@ import {
   type EnvChipSize,
   type Environment,
   type Status,
-} from '@frankframework/ui-styles';
+} from '@frankframework/ui-styles/internal';
 import { FfStatusBadge } from '../status/status-badge';
+import { FF_MESSAGES } from '../messages/messages';
 
 /** The environments (`dev`, `test`, `acc`, `prod`) with their short and full names, and their DTAP order. */
 export { environmentOrder, environments };
@@ -40,8 +41,9 @@ export class FfEnvChip {
   /** Default: `sm`. */
   readonly size = input<EnvChipSize>('sm');
 
-  protected readonly label = computed(() => envChipLabel(this.environment()));
-  protected readonly name = computed(() => environments[this.environment()].name);
+  protected readonly messages = inject(FF_MESSAGES);
+  protected readonly label = computed(() => envChipLabel(this.environment(), this.messages()));
+  protected readonly name = computed(() => this.messages().environments[this.environment()]);
   protected readonly styles = computed(() => envChip({ environment: this.environment(), size: this.size() }));
 }
 
@@ -74,7 +76,7 @@ export class FfEnvStripe {
  */
 @Component({
   selector: 'ff-env-switcher',
-  host: { '[class]': 'styles.root()', role: 'radiogroup', '[attr.aria-label]': 'label()' },
+  host: { '[class]': 'styles.root()', role: 'radiogroup', '[attr.aria-label]': 'label() ?? messages().environment' },
   template: `
     @for (environment of environments(); track environment) {
       <label [class]="segmentStyles(environment).segment()">
@@ -87,7 +89,7 @@ export class FfEnvStripe {
           (change)="value.set(environment)"
         />
         <span [class]="segmentStyles(environment).dot()" aria-hidden="true"></span>
-        {{ short(environment) }}
+        {{ messages().environmentsShort[environment] }}
       </label>
     }
   `,
@@ -98,15 +100,13 @@ export class FfEnvSwitcher {
   /** The environments to choose from. Default: all four, in DTAP order. */
   readonly environments = input<Environment[]>(environmentOrder);
   /** Name of the group. Default: "Environment". */
-  readonly label = input('Environment');
+  readonly label = input<string>();
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly name = `ff-env-${nextName++}`;
   protected readonly styles = envSwitcher();
   protected segmentStyles(environment: Environment) {
     return envSwitcher({ environment });
-  }
-  protected short(environment: Environment): string {
-    return environments[environment].short;
   }
 }
 
@@ -137,7 +137,8 @@ export class FfEnvSummary {
   readonly environment = input.required<Environment>();
   readonly status = input.required<Status>();
 
-  protected readonly name = computed(() => environments[this.environment()].name);
+  protected readonly messages = inject(FF_MESSAGES);
+  protected readonly name = computed(() => this.messages().environments[this.environment()]);
   protected readonly styles = envSummary({
     link: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.tagName === 'A',
   });

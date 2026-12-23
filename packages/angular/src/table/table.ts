@@ -24,13 +24,13 @@ import {
 } from '@lucide/angular';
 import {
   checkMark,
-  checkMarkLabels,
   checkMarkValue,
   nextSortDirection,
   table,
   type SortDirection,
   type TableCellKind,
-} from '@frankframework/ui-styles';
+} from '@frankframework/ui-styles/internal';
+import { FF_MESSAGES } from '../messages/messages';
 
 let nextId = 0;
 
@@ -154,7 +154,7 @@ export class FfTableHeaderCell {
           <button
             type="button"
             [class]="styles().expandButton()"
-            [attr.aria-label]="expandLabel()"
+            [attr.aria-label]="expandLabel() ?? messages().details"
             [attr.aria-expanded]="expanded()"
             [attr.aria-controls]="expanded() ? detailsId : null"
             (click)="expanded.set(!expanded())"
@@ -182,8 +182,9 @@ export class FfTableRow {
   readonly expandable = input(false, { transform: booleanAttribute });
   readonly expanded = model(false);
   /** Name of the details button, like "Values of db-password". Default: "Details". */
-  readonly expandLabel = input('Details');
+  readonly expandLabel = input<string>();
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly detailsId = `ff-row-details-${nextId++}`;
   protected readonly host = inject<ElementRef<HTMLTableRowElement>>(ElementRef).nativeElement;
   protected readonly styles = computed(() => table({ expanded: this.expanded() }));
@@ -251,7 +252,8 @@ export class FfCheckMark {
   /** What screen readers hear. Default: "Yes", "No" or "Not set". */
   readonly label = input<string>();
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly mark = computed(() => checkMarkValue(this.value()));
-  protected readonly text = computed(() => this.label() ?? checkMarkLabels[this.mark()]);
+  protected readonly text = computed(() => this.label() ?? this.messages().checkMarks[this.mark()]);
   protected readonly classes = computed(() => checkMark({ value: this.mark() }));
 }

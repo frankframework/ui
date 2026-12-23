@@ -1,46 +1,26 @@
-import { booleanAttribute, Component, computed, Directive, forwardRef, input, model, signal } from '@angular/core';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import { booleanAttribute, Component, Directive, forwardRef, input, model } from '@angular/core';
+import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { LucideCheck, LucideMinus } from '@lucide/angular';
-import { checkbox, toggle } from '@frankframework/ui-styles';
+import { checkbox, toggle } from '@frankframework/ui-styles/internal';
+import { FormControlBase } from '../forms/form-control';
 
 /**
  * State shared by FfCheckbox and FfToggle: a `checked` model plus the Angular forms connection.
  */
 @Directive()
-abstract class CheckedControl implements ControlValueAccessor {
+abstract class CheckedControl extends FormControlBase<boolean> {
   /** Two-way bindable: `[(checked)]`. */
   readonly checked = model(false);
-  readonly disabled = input(false, { transform: booleanAttribute });
   /** Native `name`, for forms that are submitted the classic way. */
   readonly name = input<string>();
-
-  private readonly disabledByForm = signal(false);
-  protected readonly isDisabled = computed(() => this.disabled() || this.disabledByForm());
 
   protected change(checked: boolean): void {
     this.checked.set(checked);
     this.onChange(checked);
   }
 
-  // ── ControlValueAccessor: connects the control to Angular forms ──
-  private onChange: (checked: boolean) => void = () => {
-    /* replaced by registerOnChange */
-  };
-  protected onTouched: () => void = () => {
-    /* replaced by registerOnTouched */
-  };
-
   writeValue(checked: boolean | null): void {
     this.checked.set(!!checked);
-  }
-  registerOnChange(fn: (checked: boolean) => void): void {
-    this.onChange = fn;
-  }
-  registerOnTouched(fn: () => void): void {
-    this.onTouched = fn;
-  }
-  setDisabledState(disabled: boolean): void {
-    this.disabledByForm.set(disabled);
   }
 }
 

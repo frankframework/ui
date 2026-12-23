@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Spinner, type SpinnerSize } from '@frankframework/ui-react';
-import { spinner } from '@frankframework/ui-styles';
+import { spinner } from '@frankframework/ui-styles/internal';
 import { choose, text } from '../../../storybook-shared/controls';
 
 const meta = {

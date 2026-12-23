@@ -14,6 +14,7 @@ export * from './form-field/FormField.js';
 export * from './icon-button/IconButton.js';
 export * from './key-value/KeyValue.js';
 export * from './layout/Layout.js';
+export * from './messages/Messages.js';
 export * from './number-field/NumberField.js';
 export * from './slider/Slider.js';
 export * from './split-view/SplitView.js';

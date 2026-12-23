@@ -31,6 +31,7 @@
 
   /* Checkbox, radio and toggle, as drawn. Penpot's compact density tokens are larger
      (box 18, toggle 40×22, knob 16) but not bound to the components yet: confirm at WUIDS. */
+  --ff-border-choice: 1.5px; /* also the file drop area; the same in both densities */
   --ff-choice-size: 16px;
   --ff-radio-ring: 5px;
   --ff-toggle-width: 32px;

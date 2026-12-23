@@ -1,3 +1,5 @@
+'use client';
+
 import type { ReactNode } from 'react';
 import {
   Tab as AriaTab,
@@ -5,14 +7,14 @@ import {
   TabPanel as AriaTabPanel,
   Tabs as AriaTabs,
 } from 'react-aria-components';
-import { tabs } from '@frankframework/ui-styles';
+import { tabs } from '@frankframework/ui-styles/internal';
+import type { AriaNativeProps } from '../native-props.js';
 
-export interface TabsProps {
+export interface TabsProps extends AriaNativeProps {
   /** Value of the selected tab (controlled). */
   selected?: string;
   defaultSelected?: string;
   onSelectedChange?: (value: string) => void;
-  id?: string;
   className?: string;
   children?: ReactNode;
 }
@@ -32,10 +34,10 @@ export interface TabsProps {
  * </Tabs>
  * ```
  */
-export function Tabs({ selected, defaultSelected, onSelectedChange, id, className, children }: TabsProps) {
+export function Tabs({ selected, defaultSelected, onSelectedChange, className, children, ...props }: TabsProps) {
   return (
     <AriaTabs
-      id={id}
+      {...props}
       selectedKey={selected}
       defaultSelectedKey={defaultSelected}
       onSelectionChange={(key) => onSelectedChange?.(String(key))}
@@ -46,7 +48,7 @@ export function Tabs({ selected, defaultSelected, onSelectedChange, id, classNam
   );
 }
 
-export interface TabListProps {
+export interface TabListProps extends AriaNativeProps {
   /** What the tabs switch between. */
   'aria-label': string;
   className?: string;
@@ -62,7 +64,7 @@ export function TabList({ className, children, ...props }: TabListProps) {
   );
 }
 
-export interface TabProps {
+export interface TabProps extends Omit<AriaNativeProps<Element>, 'id'> {
   /** Links the tab to the panel with the same value. */
   value: string;
   disabled?: boolean;
@@ -71,9 +73,10 @@ export interface TabProps {
 }
 
 /** One tab. */
-export function Tab({ value, disabled, className, children }: TabProps) {
+export function Tab({ value, disabled, className, children, ...props }: TabProps) {
   return (
     <AriaTab
+      {...props}
       id={value}
       isDisabled={disabled}
       className={({ isSelected }) => tabs({ selected: isSelected }).tab({ class: className })}
@@ -83,7 +86,7 @@ export function Tab({ value, disabled, className, children }: TabProps) {
   );
 }
 
-export interface TabPanelProps {
+export interface TabPanelProps extends Omit<AriaNativeProps, 'id'> {
   /** The value of its tab. */
   value: string;
   className?: string;
@@ -91,9 +94,9 @@ export interface TabPanelProps {
 }
 
 /** The content of the tab with the same value. */
-export function TabPanel({ value, className, children }: TabPanelProps) {
+export function TabPanel({ value, className, children, ...props }: TabPanelProps) {
   return (
-    <AriaTabPanel id={value} className={tabs().panel({ class: className })}>
+    <AriaTabPanel {...props} id={value} className={tabs().panel({ class: className })}>
       {children}
     </AriaTabPanel>
   );

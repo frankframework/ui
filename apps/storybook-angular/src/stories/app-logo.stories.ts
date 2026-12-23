@@ -1,6 +1,6 @@
 import { type Meta, type StoryObj } from '@storybook/angular';
 import { FfAppLogo } from '@frankframework/ui-angular';
-import { appLogo, appLogoMarks } from '@frankframework/ui-styles';
+import { appLogo, appLogoMarks } from '@frankframework/ui-styles/internal';
 import { choose } from '../../../storybook-shared/controls';
 
 interface Args {

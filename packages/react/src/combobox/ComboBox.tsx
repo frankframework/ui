@@ -1,4 +1,6 @@
-import { useContext, useEffect, useRef, type Key } from 'react';
+'use client';
+
+import { useContext, useEffect, useRef, type Key, type Ref, type RefObject } from 'react';
 import {
   Button as AriaButton,
   ComboBox as AriaComboBox,
@@ -10,11 +12,16 @@ import {
   Popover,
 } from 'react-aria-components';
 import { Check, ChevronDown } from 'lucide-react';
-import { combobox, matchesQuery } from '@frankframework/ui-styles';
+import { combobox, matchesQuery } from '@frankframework/ui-styles/internal';
 import { useFormField } from '../form-field/FormField.js';
+import { useMessages } from '../messages/Messages.js';
+import type { AriaNativeProps } from '../native-props.js';
 import type { SelectOption } from '../select/Select.js';
 
-export interface ComboBoxProps {
+/** What opened the list: typing (`input`), or the button or an arrow key (`manual`). */
+type OpenedBy = 'focus' | 'input' | 'manual' | undefined;
+
+export interface ComboBoxProps extends AriaNativeProps {
   options: SelectOption[];
   /** Value of the chosen option (controlled). */
   value?: string | null;
@@ -23,6 +30,10 @@ export interface ComboBoxProps {
   onChange?: (value: string | null) => void;
   placeholder?: string;
   disabled?: boolean;
+  /** Submits the chosen value with a native form. */
+  name?: string;
+  /** The input, to focus it. */
+  ref?: Ref<HTMLInputElement>;
   /** Accessible name, required when there is no visible label. */
   'aria-label'?: string;
   className?: string;
@@ -49,14 +60,17 @@ export function ComboBox({
   onChange,
   placeholder,
   disabled,
+  ref,
   className,
-  ...aria
+  ...props
 }: ComboBoxProps) {
   // Inside a FormField: labelled, described and marked invalid by the field.
   const formField = useFormField();
+  const messages = useMessages();
+  const openedBy = useRef<OpenedBy>(undefined);
   return (
     <AriaComboBox
-      {...aria}
+      {...props}
       aria-describedby={formField?.describedBy}
       isInvalid={formField?.invalid}
       isRequired={formField?.required}
@@ -66,6 +80,8 @@ export function ComboBox({
       defaultFilter={(label, query) => matchesQuery(label, query)}
       selectedKey={value}
       defaultSelectedKey={defaultValue ?? undefined}
+      onInputChange={() => (openedBy.current = 'input')}
+      onOpenChange={(_isOpen, trigger) => (openedBy.current = trigger)}
       onSelectionChange={(key: Key | null) => onChange?.(key === null ? null : String(key))}
     >
       {({ isOpen }) => {
@@ -74,12 +90,12 @@ export function ComboBox({
           <>
             {/* The list lines up with the group: the whole field, border included, as in Angular. */}
             <Group className={styles.field()}>
-              <Input id={formField?.controlId} placeholder={placeholder} className={styles.input()} />
-              <AriaButton aria-label="Show options" className={styles.button()}>
+              <Input ref={ref} id={formField?.controlId} placeholder={placeholder} className={styles.input()} />
+              <AriaButton aria-label={messages.showOptions} className={styles.button()}>
                 <ChevronDown className={styles.icon()} aria-hidden />
               </AriaButton>
             </Group>
-            <HighlightOption />
+            <HighlightOption openedBy={openedBy} />
             <Popover
               offset={4}
               placement="bottom start"
@@ -117,28 +133,27 @@ export function ComboBox({
  * While the list is open, one option is highlighted: the chosen one, or else the first that is not
  * disabled. Enter then picks it, as in Angular Aria. React Aria highlights nothing until an arrow key.
  */
-function HighlightOption() {
+function HighlightOption({ openedBy }: { openedBy: RefObject<OpenedBy> }) {
   const state = useContext(ComboBoxStateContext);
+  // The state is a new object every render; the effect below should only run when what it looks at changes.
+  const latest = useRef(state);
+  useEffect(() => {
+    latest.current = state;
+  });
   const isOpen = state?.isOpen;
   const inputValue = state?.inputValue;
   const size = state?.collection.size;
-  const previousInput = useRef(inputValue);
-  // Emptying the field closes the list (as in Angular), so Tab then leaves it empty. React Aria opens it
-  // again a render later, so this stays set until the end of the current task.
-  const closeOnOpen = useRef(false);
   useEffect(() => {
-    if (inputValue === '' && previousInput.current !== '') {
-      closeOnOpen.current = true;
-      setTimeout(() => (closeOnOpen.current = false));
-    }
-    previousInput.current = inputValue;
+    const state = latest.current;
     if (!state?.isOpen) return;
     // In a microtask: after React Aria's own effects, which clear the highlight when the text changes,
     // but still before the next key press.
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
-      if (closeOnOpen.current) return state.close();
+      // Emptying the field closes the list (as in Angular), so Tab then leaves it empty. React Aria opens it for
+      // every change of the text, also a render later. The button and the arrow keys do open it.
+      if (inputValue === '' && openedBy.current === 'input') return state.close();
       if (state.selectionManager.focusedKey !== null) return;
       const keys = [...state.collection.getKeys()].filter(
         (key) => state.collection.getItem(key)?.type === 'item' && !state.selectionManager.isDisabled(key),
@@ -149,8 +164,6 @@ function HighlightOption() {
     return () => {
       cancelled = true;
     };
-    // Runs when the list opens or its contents change, not on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, inputValue, size]);
+  }, [isOpen, inputValue, size, openedBy]);
   return null;
 }
