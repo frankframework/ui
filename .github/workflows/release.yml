@@ -18,30 +18,105 @@ jobs:
     name: CI
     uses: ./.github/workflows/ci.yml
 
-  release:
-    name: Version or publish
+  # The jobs below each have only the rights they need. The ones that run our dependencies cannot publish to npm.
+  version:
+    name: Version pull request
     needs: ci
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     permissions:
-      contents: write # version commit, tags and GitHub releases
+      contents: write # the version commit
       pull-requests: write # the "Version packages" pull request
-      id-token: write # npm trusted publishing and provenance
+    outputs:
+      has-changesets: ${{ steps.changesets.outputs.has-changesets }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up # Node 24 comes with an npm that supports trusted publishing (11.5 or later)
+      - name: Set up
         uses: ./.github/actions/setup
-        with:
-          registry-url: https://registry.npmjs.org
 
-      - name: Version pull request or publish
+      - name: Open or update the pull request
+        id: changesets
         uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0, v2 is the one for Changesets 3
         with:
           # The bot user's token: GitHub starts no CI on a pull request opened with the default one.
           github-token: ${{ secrets.FRANKFRAMEWORK_BOT_PAT || github.token }}
           version-script: pnpm changeset version
-          publish-script: pnpm release
           pr-title: Version packages
           commit-message: Version packages
-          create-github-releases: true
+
+  pack:
+    name: Build and pack
+    needs: version
+    if: needs.version.outputs.has-changesets == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      any: ${{ steps.pack.outputs.any }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up
+        uses: ./.github/actions/setup
+      - name: Build packages
+        run: pnpm build
+      - name: Pack the versions that are not on npm yet
+        id: pack
+        run: node scripts/publish.mjs pack release
+      - name: Upload the packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release
+          retention-days: 7
+
+  publish:
+    name: Publish to npm
+    needs: pack
+    if: needs.pack.outputs.any == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      # No dependencies are installed here: only Node.js and our script run with the right to publish.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js # Node 24 comes with an npm that supports trusted publishing (11.5 or later)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Download the packages
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: release
+          path: release
+      - name: Publish
+        run: node scripts/publish.mjs publish release
+
+  github-release:
+    name: Git tags and GitHub releases
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # tags and releases
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the packages
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: release
+          path: release
+      - name: Make the releases
+        run: node scripts/publish.mjs release release
+        env:
+          GH_TOKEN: ${{ github.token }}

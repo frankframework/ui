@@ -1,0 +1,8 @@
+# Who reviews what. A branch rule must ask for a review from code owners, or this only suggests reviewers.
+*                    @philipsens @frankframework/maintainers
+
+# What can publish to npm or changes which code runs while building.
+/.github/            @philipsens @frankframework/maintainers
+/scripts/publish.mjs @philipsens @frankframework/maintainers
+/pnpm-workspace.yaml @philipsens @frankframework/maintainers
+/pnpm-lock.yaml      @philipsens @frankframework/maintainers

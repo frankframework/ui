@@ -3,6 +3,10 @@ packages:
   - apps/*
   - tests/*
 
+# A new version of a dependency waits 5 days (in minutes): a hijacked one is usually found and removed by then. The same
+# as in Renovate. For an urgent fix, list the package in minimumReleaseAgeExclude.
+minimumReleaseAge: 7200
+
 # Fixes for advisories in development tools (Storybook's Angular builder) that still ask for an older version.
 # Remove one when `pnpm why <package>` shows a fixed version without it.
 overrides:
