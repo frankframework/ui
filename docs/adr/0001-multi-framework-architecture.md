@@ -1,6 +1,6 @@
 # ADR 0001: One design, two frameworks
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-18
 - **Issue:** #5 (research spike)
 

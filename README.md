@@ -144,6 +144,8 @@ To follow the OS's dark mode and remember what the user picks, use `FfTheme` (An
 and put `themeScript` in the page's `<head>` so a dark page does not flash light while loading. See the
 showcase's Theming page.
 
+Is your app not in English? The components' own texts can be translated: [Angular](packages/angular/README.md#texts-in-another-language) · [React](packages/react/README.md#texts-in-another-language).
+
 ### 4️⃣ Set up toasts _(if you use them)_
 
 Do this once, at the root.
@@ -180,6 +182,8 @@ useToast().show({ title: 'Saved' });
 
 Every component has the same name and options in both frameworks: `FfButton` / `<button ff-button>` in Angular is
 `Button` in React. Each file starts with a usage example.
+
+Moving an existing app, and which versions are supported: [Moving an app to the library](docs/migrating.md).
 
 ## 🧩 Components
 
