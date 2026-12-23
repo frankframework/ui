@@ -12,7 +12,7 @@
 [![Storybook](https://img.shields.io/badge/Showcase-Storybook-FF4785?style=for-the-badge&logo=storybook&logoColor=white)](https://frankframework.github.io/ui/)
 
 [![npm](https://img.shields.io/npm/v/@frankframework/ui-react/next?label=npm%20%40next&color=FDC300&labelColor=000&style=flat-square)](https://www.npmjs.com/package/@frankframework/ui-react)
-[![WCAG 2.1 AA](https://img.shields.io/badge/a11y-WCAG%202.1%20AA-4F46E5?style=flat-square&labelColor=000)](docs/adr/0003-interaction-behaviour.md)
+[![Accessibility checks: axe](https://img.shields.io/badge/a11y-checked%20with%20axe-4F46E5?style=flat-square&labelColor=000)](docs/adr/0003-interaction-behaviour.md)
 [![Licence](https://img.shields.io/badge/licence-Apache%202.0-FDC300?style=flat-square&labelColor=000)](LICENSE)
 [![Node 24](https://img.shields.io/badge/node-24-4F46E5?style=flat-square&labelColor=000)](package.json)
 
@@ -50,8 +50,9 @@ Tokens, a Tailwind 4 theme and one style recipe per component. Change a recipe a
 
 ### 🧪 Parity is tested
 
-Screenshot and keyboard parity tests compare Angular and React. Every story is checked with axe against
-WCAG 2.1 AA.
+Screenshot and keyboard parity tests compare Angular and React. axe checks every story and
+open overlay against the WCAG 2.1 AA rules it can test; own tests cover the keyboard, focus and border contrast.
+No audit by people with a screen reader yet.
 
 </td>
 </tr>
@@ -116,6 +117,11 @@ With Tailwind 4 (recommended), in the app's global stylesheet:
 @import '@frankframework/ui-styles/tailwind.css'; /* tokens, theme and the components' classes */
 ```
 
+> [!IMPORTANT]
+> `tailwind.css` replaces Tailwind's default colours, radii, shadows and font sizes: `bg-blue-500` and `text-sm` stop
+> working, so that an app keeps to the design. An existing app that uses them imports `tailwind-additive.css` instead,
+> until they are gone ([migration guide](docs/migrating.md)).
+
 Your app can then use the same theme names as the components (`bg-surface`, `text-muted`, `px-inset-md` …).
 
 <details>
@@ -123,7 +129,8 @@ Your app can then use the same theme names as the components (`bg-surface`, `tex
 
 <br />
 
-Import `@frankframework/ui-styles/ui.css` (precompiled) and `fonts.css` instead.
+Import `@frankframework/ui-styles/ui.css` (precompiled) and `fonts.css` instead. It includes Tailwind's reset of the
+browser's default styles (margins, headings, lists), which the components need.
 
 </details>
 
@@ -215,7 +222,7 @@ pnpm dev:angular      # 🅰️  playground on http://localhost:4300, reloads on
 pnpm dev:storybook    # 📚 the showcase on http://localhost:6006 (React and, composed in, Angular on 6007)
 pnpm test             # 🧪 unit tests of the styles package
 pnpm test:parity      # 🔁 compares Angular and React screenshots and keyboard behaviour
-pnpm test:a11y        # ♿ checks every story with axe (WCAG 2.1 AA); run pnpm build:storybook first
+pnpm test:a11y        # ♿ checks every story and open overlay with axe; run pnpm build:storybook first
 pnpm build            # 📦 builds all packages
 pnpm build:storybook  # 🏗️  builds the showcase into apps/storybook-react/dist
 ```

@@ -30,6 +30,9 @@ This ADR lists those choices, so nobody undoes one by accident.
 - **Form field wires everything.** The control inside gets its id, `aria-describedby` (help or error text),
   `aria-invalid` and `aria-required` from the field. Clicking the label focuses the control; for a select it
   focuses without opening it. A disabled control greys out its label, also when an Angular form disables it.
+  "Required" is told, not enforced: React Aria's native validation would stop a form without a word, as its inputs are
+  hidden. An error that appears later is also announced, politely, because focus is often elsewhere by then.
+- **File drop area:** a drop follows `accept`, like the file picker. Refused files get a message, and the app hears of them.
 - **Search:** Escape clears the text; with no text it is left to the page (to close a dialog). The clear
   button is not in the tab order, because Escape does the same.
 - **Combobox:** a text input that filters a list of options; the value is always one of the options.
@@ -55,13 +58,15 @@ This ADR lists those choices, so nobody undoes one by accident.
   focus moves to the next tag. React Aria puts the remove buttons in the Tab order; both leave them out, as
   Delete does the same from the tag. With no tags left, the empty text gets focus.
 - **Dates are ISO strings** (`2026-12-21`), without time zones: what forms and APIs exchange. The date picker is a
-  text field (`YYYY-MM-DD`) with a button that opens a calendar in a popover; a typed date is checked on Enter or
-  when the field is left and, when wrong or out of range, marks the field invalid and keeps the text. The value is then empty (`null`), so a form cannot send an old
-  date; an Angular form control also gets the error `ffDate`. Not React
+  text field with a button that opens a calendar in a popover. It takes `YYYY-MM-DD`, and the order of the browser's
+  language with a year of four digits (`21-12-2026`), and then shows the ISO date, so a mix-up of day and month is seen.
+  It checks on Enter or when the field is left. A wrong date keeps its text, the field says and announces why (not a
+  date, too early, too late), unless the app shows an error of its own. The value is then empty (`null`), so a form
+  cannot send an old date; an Angular form control also gets the error `ffDate`. Not React
   Aria's DateField (a field per part): our own code in both, on one model (`calendar-model.ts`).
 - **Calendar:** the WAI-ARIA date picker grid with one Tab stop: arrows by a day and a week, Home and End to the
   start and end of the week, Page Up and Page Down by a month, with Shift by a year. Days out of range are
-  `aria-disabled` and skipped by the keys (they stop at the limit). Weeks start on Monday (`firstDay`). Opened
+  `aria-disabled` and skipped by the keys (they stop at the limit). Weeks start on Monday (`firstDay`). The calendar ends at the years 1 and 9999, what `YYYY-MM-DD` can hold. Opened
   from the date picker, the chosen (or today's) day gets focus; choosing closes it and focus returns to the button.
 - **Time field:** the browser's own time input, in both frameworks the same element.
 
@@ -76,11 +81,15 @@ This ADR lists those choices, so nobody undoes one by accident.
 - **Choosing an item returns focus to the trigger.** Escape does the same.
 - **Modals and popovers focus the dialog itself** when they open; Tab then goes to the first control. Focus
   stays inside a modal; Escape and the backdrop close both; focus returns to where it was.
+- **A click on the backdrop does not close an `alertdialog`**, nor a modal with `dismissable` off: a stray click is no
+  answer, and loses what was typed. Escape always closes; it is the same as Cancel.
 - **Escape closes the overlay on top only:** a calendar, popover, list or menu in a modal closes, the modal stays.
 - **Tooltips** open after 500 ms of hover, or at once on keyboard focus (not on a click). They describe the
   element (`aria-describedby`) and never replace its name, so an icon button still needs its `label`. They
   follow the element when the page scrolls. The React tooltip keeps its own open state and only uses React
-  Aria to position it, so the timing is the same code path as the Angular directive.
+  Aria to position it, so the timing is the same code path as the Angular directive. A tooltip stays 300 ms after the
+  pointer leaves, and as long as the pointer is on the tooltip itself, so it can be read when magnified; Escape closes it
+  wherever the focus is (WCAG 1.4.13).
 - **Context menu:** a right-click, Shift+F10 or the menu key opens it with its top left corner at the pointer (above
   it when there is no room). The CDK's context menu does this in Angular; React Aria has none, so the React menu
   opens at an empty element placed at the pointer. It works like the dropdown menu otherwise, and focus returns to
@@ -99,7 +108,8 @@ This ADR lists those choices, so nobody undoes one by accident.
   Table can drive them when an app needs more, so the library does not depend on one.
 - **Row details** open with a button in the first column (`aria-expanded`, `aria-controls`), not by clicking the
   row, so the row can hold its own buttons. The details are a row of their own below it, with any content.
-- **Sorting:** a sortable header is a button; it goes ascending first, then back and forth. The header cell
+- **Sorting:** a sortable header is a button; it goes ascending first, then back and forth. The data grid sorts its rows
+  itself (numbers and `Date`s by value, the rest as text), unless a server does it (`manualSort`). The header cell
   says the order (`aria-sort`).
 - **Yes / no / not set** in a cell is a check, a cross or a dash; screen readers hear the word.
 - **Tabs:** the arrow keys move between tabs and select them at once, skipping disabled tabs, and wrap; Home
@@ -109,8 +119,8 @@ This ADR lists those choices, so nobody undoes one by accident.
 - **Document tabs** (open documents, like a browser's) are not `Tabs` (views of one thing): they come and go,
   close, and scroll when they don't fit. Our own code in both on one model (`document-tabs-model.ts`). The arrow
   keys move and open at once (wrapping), Home and End go to the ends, Delete closes (`aria-keyshortcuts`).
-  Closing the open tab opens its right neighbour, or the left one at the end, and focus goes along when it was on
-  the tabs. The close button is for the mouse only (`aria-hidden`, not focusable: a button inside a tab would be
+  A close only asks the app, which may refuse or first ask about unsaved changes. When the open tab has left `tabs`, its
+  right neighbour opens, or the left one at the end, and focus goes along when it was on the closed tab. The close button is for the mouse only (`aria-hidden`, not focusable: a button inside a tab would be
   nested interactive content); a middle click also closes. The selected tab scrolls into view; the wheel scrolls
   the strip sideways. With `reorderable`, a tab is dragged by its whole
   body (mouse or pen, after 4px; touch scrolls the strip instead) with a live preview, and the strip scrolls
@@ -213,7 +223,13 @@ This ADR lists those choices, so nobody undoes one by accident.
 - **Errors interrupt, the rest waits.** Error and warning banners and error toasts use `role="alert"`;
   info and success use `role="status"` or the toaster's polite live region.
 - **Toasts close by themselves, except errors:** 5 s, warnings 8 s; error toasts stay until closed, so there
-  is time to read them.
+  is time to read them. The time stands still while the pointer or the focus is on the toasts. At most five show; older
+  ones come back when those close, with the time they had left.
+- **Toasts are above everything, also a modal,** at the end of `<body>`, so that a modal does not hide them from the mouse
+  or a screen reader. Closing one does not close the modal, and focus goes back to where it was (with the keyboard first
+  to the next toast). The keyboard stays inside an open modal, so there a toast is reached after closing it.
+- **High contrast mode** (Windows) removes backgrounds: parts that are only a colour (a toggle, a slider, a meter) have a
+  border there.
 - **Announcements without a toast:** `announce(message, politeness)` from the styles package, re-exported by
   both, speaks a message through one shared live region; for changes that show no message, like "Draft saved".
 - **Progress meter level follows the value:** busy from 70%, near limit from 85%, at limit at 100%.

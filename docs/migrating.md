@@ -23,9 +23,14 @@ night the behaviour is also tested in Firefox and WebKit (Safari's engine).
 
 ## Steps
 
-1. **Install** the package and import the styles ([README](../README.md#-get-started)). Nothing changes yet, except
-   that Tailwind's preflight resets the browser's default styles if the app did not use Tailwind before. If that is
-   too much at once, use the precompiled `ui.css`.
+1. **Install** the package and import the styles ([README](../README.md#-get-started)). What changes at once depends on
+   the app:
+   - **It uses Tailwind 4:** import `tailwind-additive.css` instead of `tailwind.css`. The library's names come next to
+     Tailwind's own, so `bg-blue-500` and `text-sm` keep working. Only names that both have get the library's value:
+     `rounded-sm`, `rounded-md`, `rounded-lg`, `font-sans` and `font-mono`.
+   - **It does not use Tailwind:** import the precompiled `ui.css`. With it, or when you add Tailwind now, Tailwind's
+     preflight resets the browser's default styles (margins, headings, lists, buttons). The components need that. It
+     sits in a CSS layer, so any style of the app itself wins; look for places that relied on the browser's defaults.
 2. **Theme.** The library is leading: replace the app's colours and sizes by the library's names (`bg-surface`,
    `text-muted`, `px-inset-md`). Set `data-theme` and `data-density` on `<html>`. Is there a dark mode already? Let
    `FfTheme` or `useTheme()` take it over, so there is one switch.
@@ -36,7 +41,8 @@ night the behaviour is also tested in Firefox and WebKit (Safari's engine).
 5. **Overlays:** modal, menu, tooltip, toasts. Move all of one kind together, and remove the old service or portal.
    Do not open a new modal from an old one: each keeps the focus to itself.
 6. **App shell** last: rail, sidebar, page header. It changes every page at once.
-7. **Remove** the old components and styles. Look for leftovers: hard-coded colours, `z-index`, a font size on
+7. **Remove** the old components and styles. Replace `tailwind-additive.css` by `tailwind.css`: Tailwind's own colours and
+   sizes are then gone, so what still used them shows. Look for leftovers: hard-coded colours, `z-index`, a font size on
    `html` (it shrinks everything in the library).
 
 ## What to check on every screen
