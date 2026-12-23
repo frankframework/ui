@@ -1,5 +1,5 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { themeStore, type Density, type ThemePreference } from '@frankframework/ui-styles';
+import { themeStore, type Density, type ThemePreference } from '@frankframework/ui-styles/internal';
 
 /**
  * Theme and density of the app: follows the OS (dark mode) until the user chooses, and remembers the

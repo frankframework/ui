@@ -33,7 +33,7 @@ export const container = tv({
       /** About 75 characters a line: for text to read. */
       narrow: 'max-w-3xl',
       default: 'max-w-7xl',
-      wide: 'max-w-[96rem]',
+      wide: 'max-w-384',
       full: 'max-w-none',
     },
   },

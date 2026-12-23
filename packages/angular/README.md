@@ -35,6 +35,39 @@ import { FfButton, FfFormField, FfTextInput } from '@frankframework/ui-angular';
 Form controls work with Angular forms (`formControlName`, `ngModel`) and with two-way binding (`[(value)]`,
 `[(checked)]`). Each component's source starts with a usage example.
 
+A date picker with a wrong or out-of-range date has the value `null` and the validation error `ffDate`:
+
+```html
+<ff-form-field label="Start" [error]="start.hasError('ffDate') ? 'Not a date' : ''">
+  <ff-date-picker [formControl]="start" />
+</ff-form-field>
+```
+
+### Typed data grid cells
+
+`[cellOf]` tells the template which rows it gets, so `row` is typed; it does nothing else:
+
+```html
+<ff-data-grid aria-label="Adapters" [columns]="columns" [rows]="rows">
+  <ng-template ff-data-grid-cell="name" [cellOf]="rows" let-row>{{ row.name }}</ng-template>
+</ff-data-grid>
+```
+
+### Texts in another language
+
+The components' own texts ("Select all", "Page 2 of 3") are in English. Replace them once, for the whole app:
+
+```ts
+import { provideFfMessages, type MessageOverrides } from '@frankframework/ui-angular';
+
+const dutch: MessageOverrides = { close: 'Sluiten', pageOf: (page, pages) => `Pagina ${page} van ${pages}` };
+
+bootstrapApplication(App, { providers: [provideFfMessages(dutch)] });
+```
+
+A text you pass to a component (`label`, `placeholder`) still wins. Give a signal instead of an object when the app switches
+language while it runs. Dates and numbers follow the browser's locale.
+
 ### Links and the router
 
 The library does not depend on the router. Nav items, rail items and breadcrumb links are plain `<a>` elements,

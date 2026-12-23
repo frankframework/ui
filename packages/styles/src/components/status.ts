@@ -37,9 +37,9 @@ export const statusBadge = tv({
       neutral: { root: 'border-default bg-subtle', glyph: 'text-muted', label: 'text-secondary' },
     },
     size: {
-      sm: { root: 'h-5 gap-1 px-2', glyph: 'text-[8px]' },
+      sm: { root: 'h-5 gap-1 px-2', glyph: 'text-glyph-sm' },
       // md adds a border in the tone.
-      md: { root: 'h-6 gap-1.5 border px-2.5', glyph: 'text-[9px]' },
+      md: { root: 'h-6 gap-1.5 border px-2.5', glyph: 'text-glyph-md' },
     },
   },
   defaultVariants: { tone: 'success', size: 'sm' },

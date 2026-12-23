@@ -6,7 +6,7 @@ Use the Penpot MCP only to check visuals (screenshots) or when this export may b
 | Need | Read |
 |---|---|
 | Colours, spacing, radius, typography, shadows, themes | `tokens.css` (CSS custom properties) |
-| Why a choice was made (colour strategy, DTAP, status, density) | `decisions.md` (Dutch) |
+| Why a choice was made (colour strategy, DTAP, status, density) | `decisions.md` (translated from Dutch) |
 | Icon names | `icons.md` (Lucide) |
 | One component's structure, variants and tokens | `components/<name>.md` |
 

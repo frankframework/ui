@@ -1,3 +1,5 @@
+'use client';
+
 import {
   createContext,
   useCallback,
@@ -25,7 +27,9 @@ import {
   type AppLogoProduct,
   type AppLogoSize,
   type Environment,
-} from '@frankframework/ui-styles';
+} from '@frankframework/ui-styles/internal';
+import { useMessages } from '../messages/Messages.js';
+import type { AriaNativeProps, NativeProps } from '../native-props.js';
 import { EnvStripe } from '../environment/Environment.js';
 import { Tooltip } from '../overlay/Popover.js';
 
@@ -58,7 +62,7 @@ function useOverlay(): boolean {
   );
 }
 
-export interface AppLayoutProps {
+export interface AppLayoutProps extends NativeProps<'div', 'ref'> {
   /** Shows the env stripe in this environment's colour. */
   environment?: Environment;
   /** An `<AppRail>`. */
@@ -72,7 +76,6 @@ export interface AppLayoutProps {
   onSidebarOpenChange?: (open: boolean) => void;
   /** Text of the link that skips to the page, the first thing the Tab key reaches. Default: "Skip to content". */
   skipLinkLabel?: string;
-  className?: string;
 }
 
 /**
@@ -93,9 +96,11 @@ export function AppLayout({
   children,
   sidebarOpen,
   onSidebarOpenChange,
-  skipLinkLabel = 'Skip to content',
+  skipLinkLabel,
   className,
+  ...props
 }: AppLayoutProps) {
+  const messages = useMessages();
   const overlay = useOverlay();
   const [ownOpen, setOwnOpen] = useState(!overlay);
   const open = sidebarOpen ?? ownOpen;
@@ -148,7 +153,7 @@ export function AppLayout({
   const styles = appLayout();
   return (
     <LayoutContext.Provider value={{ open, overlay, setOpen, sidebarId, registerToggle }}>
-      <div ref={root} className={styles.root({ class: className })}>
+      <div ref={root} className={styles.root({ class: className })} {...props}>
         <a
           href={`#${mainId}`}
           className={styles.skipLink()}
@@ -158,7 +163,7 @@ export function AppLayout({
             main.current?.focus();
           }}
         >
-          {skipLinkLabel}
+          {skipLinkLabel ?? messages.skipToContent}
         </a>
         {environment && <EnvStripe environment={environment} />}
         <div className={styles.frame()}>
@@ -175,7 +180,7 @@ export function AppLayout({
   );
 }
 
-export interface AppRailProps {
+export interface AppRailProps extends NativeProps<'div'> {
   /** Usually a link home with an `<AppLogo product="frank" />`. */
   brand?: ReactNode;
   /** `<RailItem>`s. */
@@ -184,7 +189,6 @@ export interface AppRailProps {
   bottom?: ReactNode;
   /** Name of the navigation landmark. Default: "Main". */
   label?: string;
-  className?: string;
 }
 
 /**
@@ -196,13 +200,14 @@ export interface AppRailProps {
  * </AppRail>
  * ```
  */
-export function AppRail({ brand, children, bottom, label = 'Main', className }: AppRailProps) {
+export function AppRail({ brand, children, bottom, label, className, ...props }: AppRailProps) {
+  const messages = useMessages();
   const styles = appRail();
   return (
-    <div data-app-rail="" className={styles.root({ class: className })}>
+    <div data-app-rail="" className={styles.root({ class: className })} {...props}>
       <div className={styles.top()}>
         <div className={styles.brand()}>{brand}</div>
-        <nav className={styles.items()} aria-label={label}>
+        <nav className={styles.items()} aria-label={label ?? messages.mainNavigation}>
           {children}
         </nav>
       </div>
@@ -211,7 +216,7 @@ export function AppRail({ brand, children, bottom, label = 'Main', className }: 
   );
 }
 
-export interface RailItemProps {
+export interface RailItemProps extends Omit<AriaNativeProps<HTMLElement>, 'onClick'> {
   /** Its name; shows as a tooltip on the right. */
   label: string;
   /** A link to this address; without it, a button. */
@@ -225,12 +230,13 @@ export interface RailItemProps {
 }
 
 /** An icon in the app rail. Spec: design-system/components/rail-item.md */
-export function RailItem({ label, href, current, onPress, children, className }: RailItemProps) {
+export function RailItem({ label, href, current, onPress, children, className, ...props }: RailItemProps) {
   const classes = railItem({ class: className });
   return (
     <Tooltip content={label} placement="right">
       {href ? (
         <Link
+          {...props}
           href={href}
           aria-label={label}
           aria-current={current ? 'page' : undefined}
@@ -240,7 +246,7 @@ export function RailItem({ label, href, current, onPress, children, className }:
           {children}
         </Link>
       ) : (
-        <button type="button" aria-label={label} onClick={onPress} className={classes}>
+        <button type="button" {...props} aria-label={label} onClick={onPress} className={classes}>
           {children}
         </button>
       )}
@@ -250,10 +256,11 @@ export function RailItem({ label, href, current, onPress, children, className }:
 
 /** Shows and hides the sidebar of the app layout around it. Put it in the rail: `bottom={<SidebarToggle />}`. */
 export function SidebarToggle() {
+  const messages = useMessages();
   const layout = useContext(LayoutContext);
   if (!layout) throw new Error('SidebarToggle must be inside an AppLayout.');
   const { open, setOpen, sidebarId, registerToggle } = layout;
-  const label = open ? 'Hide sidebar' : 'Show sidebar';
+  const label = open ? messages.hideSidebar : messages.showSidebar;
   return (
     <Tooltip content={label} placement="right">
       <button
@@ -270,9 +277,8 @@ export function SidebarToggle() {
   );
 }
 
-export interface SidebarProps {
+export interface SidebarProps extends NativeProps<'div', 'id'> {
   children?: ReactNode;
-  className?: string;
 }
 
 /**
@@ -290,10 +296,11 @@ export interface SidebarProps {
  * </Sidebar>
  * ```
  */
-export function Sidebar({ children, className }: SidebarProps) {
+export function Sidebar({ children, className, ...props }: SidebarProps) {
   const layout = useContext(LayoutContext);
   return (
     <div
+      {...props}
       data-sidebar=""
       id={layout?.sidebarId}
       className={sidebar({ open: layout?.open ?? true, overlay: layout?.overlay ?? false }).root({ class: className })}
@@ -313,17 +320,17 @@ export function SidebarBack({ className, children, ...props }: LinkProps & { chi
   );
 }
 
-export interface SidebarAppProps {
+export interface SidebarAppProps extends NativeProps<'div'> {
   name: string;
   /** Default: `framework`. */
   product?: AppLogoProduct;
 }
 
 /** The app the sidebar is about: its logo, name and product. */
-export function SidebarApp({ name, product = 'framework' }: SidebarAppProps) {
+export function SidebarApp({ name, product = 'framework', className, ...props }: SidebarAppProps) {
   const styles = sidebar();
   return (
-    <div className={styles.app()}>
+    <div className={styles.app({ class: className })} {...props}>
       <AppLogo product={product} />
       <div className={styles.appText()}>
         <span className={styles.appName()}>{name}</span>
@@ -334,14 +341,22 @@ export function SidebarApp({ name, product = 'framework' }: SidebarAppProps) {
 }
 
 /** A line between the parts of the sidebar. */
-export function SidebarDivider() {
-  return <hr className={sidebar().divider()} />;
+export function SidebarDivider({ className, ...props }: NativeProps<'hr'>) {
+  return <hr className={sidebar().divider({ class: className })} {...props} />;
+}
+
+export interface SidebarNavProps extends NativeProps<'nav'> {
+  /** Name of the landmark. Default: "Sidebar". */
+  label?: string;
+  /** `<NavItem>`s. */
+  children?: ReactNode;
 }
 
 /** The links in the sidebar: a navigation landmark. */
-export function SidebarNav({ label = 'Sidebar', children }: { label?: string; children?: ReactNode }) {
+export function SidebarNav({ label, className, children, ...props }: SidebarNavProps) {
+  const messages = useMessages();
   return (
-    <nav aria-label={label} className={sidebar().nav()}>
+    <nav aria-label={label ?? messages.sidebarNavigation} className={sidebar().nav({ class: className })} {...props}>
       {children}
     </nav>
   );
@@ -364,27 +379,26 @@ export function NavItem({ current, className, children, ...props }: NavItemProps
   );
 }
 
-export interface AppLogoProps {
+export interface AppLogoProps extends NativeProps<'span'> {
   /** Default: `framework`. */
   product?: AppLogoProduct;
   /** 28 or 40 pixels. Default: 40. */
   size?: AppLogoSize;
-  className?: string;
 }
 
 /**
  * Logo of a Frank! product, as in the sidebar and the rail. Decoration: name the product next to it, or
  * give the link around it a label. Spec: design-system/components/app-logo.md
  */
-export function AppLogo({ product = 'framework', size = 40, className }: AppLogoProps) {
+export function AppLogo({ product = 'framework', size = 40, className, ...props }: AppLogoProps) {
   return (
-    <span aria-hidden="true" className={appLogo({ size, mark: product === 'frank', class: className })}>
+    <span aria-hidden="true" className={appLogo({ size, mark: product === 'frank', class: className })} {...props}>
       {appLogoMarks[product].mark}
     </span>
   );
 }
 
-export interface BreadcrumbProps {
+export interface BreadcrumbProps extends NativeProps<'nav'> {
   /** `<BreadcrumbItem>`s; the last one without `href` is the current page. */
   children: ReactNode;
   /** Name of the landmark. Default: "Breadcrumb". */
@@ -401,25 +415,26 @@ export interface BreadcrumbProps {
  * </Breadcrumb>
  * ```
  */
-export function Breadcrumb({ children, label = 'Breadcrumb' }: BreadcrumbProps) {
+export function Breadcrumb({ children, label, ...props }: BreadcrumbProps) {
+  const messages = useMessages();
   return (
-    <nav aria-label={label}>
+    <nav aria-label={label ?? messages.breadcrumb} {...props}>
       <ol className={breadcrumb().list()}>{children}</ol>
     </nav>
   );
 }
 
-export interface BreadcrumbItemProps {
+export interface BreadcrumbItemProps extends NativeProps<'li'> {
   /** A link to this address; without it, the current page. */
   href?: string;
   children: ReactNode;
 }
 
 /** A step in the breadcrumb. */
-export function BreadcrumbItem({ href, children }: BreadcrumbItemProps) {
+export function BreadcrumbItem({ href, className, children, ...props }: BreadcrumbItemProps) {
   const styles = breadcrumb();
   return (
-    <li className={styles.item()}>
+    <li className={styles.item({ class: className })} {...props}>
       <ChevronRight className={styles.separator()} aria-hidden="true" />
       {href ? (
         <Link href={href} className={styles.link()}>
@@ -434,7 +449,7 @@ export function BreadcrumbItem({ href, children }: BreadcrumbItemProps) {
   );
 }
 
-export interface PageHeaderProps {
+export interface PageHeaderProps extends NativeProps<'div', 'title'> {
   title: string;
   description?: string;
   /** A `<Breadcrumb>` above the title. */
@@ -445,7 +460,6 @@ export interface PageHeaderProps {
   after?: ReactNode;
   /** Buttons on the right. */
   actions?: ReactNode;
-  className?: string;
 }
 
 /**
@@ -456,10 +470,19 @@ export interface PageHeaderProps {
  * <PageHeader title="Applications" description="2 applications" actions={<Button>Create application</Button>} />
  * ```
  */
-export function PageHeader({ title, description, breadcrumb, before, after, actions, className }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  description,
+  breadcrumb,
+  before,
+  after,
+  actions,
+  className,
+  ...props
+}: PageHeaderProps) {
   const styles = pageHeader();
   return (
-    <div className={styles.root({ class: className })}>
+    <div className={styles.root({ class: className })} {...props}>
       {breadcrumb}
       <div className={styles.row()}>
         <div className={styles.titles()}>

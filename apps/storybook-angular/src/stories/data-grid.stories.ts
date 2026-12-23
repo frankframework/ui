@@ -7,7 +7,7 @@ function grid(selectionMode: 'none' | 'multiple') {
   const rows = signal(properties);
   return {
     props: {
-      columns: propertyColumns as unknown as DataGridColumn[],
+      columns: propertyColumns as unknown as DataGridColumn<(typeof properties)[number]>[],
       rows,
       selectionMode,
       change: ({ rowId, column, value }: DataGridCellChange) =>

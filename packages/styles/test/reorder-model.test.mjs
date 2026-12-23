@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { moveItem, reorderIndexAt, reorderKeyAction, reorderMessages } from '../dist/index.js';
+import { moveItem, reorderIndexAt, reorderKeyAction } from '../dist/internal.js';
 
 test('moveItem moves one item and keeps the rest in order', () => {
   assert.deepEqual(moveItem(['a', 'b', 'c', 'd'], 0, 2), ['b', 'c', 'a', 'd']);
@@ -29,8 +29,4 @@ test('reorderIndexAt: past a middle, the item takes that place', () => {
   assert.equal(reorderIndexAt(99, middles, 1), 3);
   assert.equal(reorderIndexAt(5, middles, 2), 0);
   assert.equal(reorderIndexAt(25, middles, 2), 1);
-});
-
-test('messages count from 1', () => {
-  assert.equal(reorderMessages.pickedUp('Orders', 2, 4), 'Picked up Orders. Position 2 of 4.');
 });

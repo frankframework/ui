@@ -14,7 +14,8 @@ import {
   TemplateRef,
   viewChild,
 } from '@angular/core';
-import { feed, feedKeyAction, focusOutside } from '@frankframework/ui-styles';
+import { feed, feedKeyAction, focusOutside } from '@frankframework/ui-styles/internal';
+import { FF_MESSAGES } from '../messages/messages';
 
 /**
  * Content of a feed article.
@@ -76,11 +77,12 @@ export class FfFeed {
   /** Asked when the end of the feed comes into view, or Page Down is pressed on the last article. */
   readonly loadMore = output();
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly styles = feed();
   protected readonly status = computed(() => {
     const total = this.total();
-    if (this.loading()) return 'Loading more…';
-    return total !== undefined && this.items().length >= total ? `All ${total} loaded` : '';
+    if (this.loading()) return this.messages().loadingMore;
+    return total !== undefined && this.items().length >= total ? this.messages().allLoaded(total) : '';
   });
   protected readonly itemTemplate = contentChild(FfFeedItem);
   private readonly root = viewChild.required<ElementRef<HTMLElement>>('root');

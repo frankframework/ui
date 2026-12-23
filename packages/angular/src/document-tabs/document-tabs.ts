@@ -30,9 +30,9 @@ import {
   documentTabs,
   moveItem,
   reorderIndexAt,
-  reorderMessages,
-} from '@frankframework/ui-styles';
+} from '@frankframework/ui-styles/internal';
 import { FfTooltip } from '../overlay/popover';
+import { FF_MESSAGES } from '../messages/messages';
 
 let nextId = 0;
 
@@ -149,6 +149,7 @@ export class FfDocumentTabs {
   /** The new order, after a drop or a key. The app updates `tabs`. */
   readonly reorder = output<DocumentTab[]>();
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly id = `ff-document-tabs-${nextId++}`;
   /** The order while a tab is dragged; the app only hears of it on a drop. */
   private readonly preview = signal<readonly DocumentTab[] | null>(null);
@@ -177,9 +178,11 @@ export class FfDocumentTabs {
     'false-true': documentTabs({ selected: false, dragging: true }),
     'true-true': documentTabs({ selected: true, dragging: true }),
   };
-  private dragging = false;
+  /** The listeners of a drag, removed when it ends or when the tabs go away during it. */
+  private drag?: AbortController;
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.drag?.abort());
     // Fades follow the strip's size and the tabs in it.
     afterNextRender(() => {
       const observer = new ResizeObserver(() => this.measure());
@@ -249,7 +252,7 @@ export class FfDocumentTabs {
     if (to === from) return;
     const next = moveItem(tabs, from, to);
     this.reorder.emit(next);
-    announce(reorderMessages.moved(tabs[from]!.label, to + 1, next.length), 'assertive');
+    announce(this.messages().reorderMoved(tabs[from].label, to + 1, next.length), 'assertive');
     requestAnimationFrame(() => this.focusTab(tab));
   }
 
@@ -260,13 +263,15 @@ export class FfDocumentTabs {
    */
   protected onPointerDown(event: PointerEvent, tab: DocumentTab): void {
     const target = event.target as Element;
-    if (!this.reorderable() || event.button !== 0 || event.pointerType === 'touch' || this.dragging) return;
+    if (!this.reorderable() || event.button !== 0 || event.pointerType === 'touch' || this.drag) return;
     if (target.closest('[data-tab-close]')) return;
     const startX = event.clientX;
     const original = this.tabs();
     let order: readonly DocumentTab[] = original;
     let started = false;
-    this.dragging = true;
+    const listeners = new AbortController();
+    this.drag = listeners;
+    const { signal } = listeners;
     const onMove = (move: PointerEvent) => {
       const strip = this.list().nativeElement;
       if (!started) {
@@ -288,22 +293,18 @@ export class FfDocumentTabs {
       this.preview.set(order);
     };
     const stop = (commit: boolean) => () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onCancel);
-      this.dragging = false;
+      listeners.abort();
+      this.drag = undefined;
       this.dragId.set(null);
       this.preview.set(null);
       if (!started || !commit || order.every((item, index) => item.id === original[index]?.id)) return;
       this.reorder.emit([...order]);
       const position = order.findIndex((item) => item.id === tab.id) + 1;
-      announce(reorderMessages.dropped(tab.label, position, order.length), 'assertive');
+      announce(this.messages().reorderDropped(tab.label, position, order.length), 'assertive');
     };
-    const onUp = stop(true);
-    const onCancel = stop(false);
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('pointermove', onMove, { signal });
+    window.addEventListener('pointerup', stop(true), { signal });
+    window.addEventListener('pointercancel', stop(false), { signal });
   }
 
   /** The mouse wheel scrolls the strip sideways. */

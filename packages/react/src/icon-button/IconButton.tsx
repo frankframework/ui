@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { iconButton, type IconButtonSize, type IconButtonVariant } from '@frankframework/ui-styles';
+import { iconButton, type IconButtonSize, type IconButtonVariant } from '@frankframework/ui-styles/internal';
 
 export type { IconButtonSize, IconButtonVariant };
 

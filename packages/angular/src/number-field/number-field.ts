@@ -1,5 +1,4 @@
 import {
-  booleanAttribute,
   Component,
   computed,
   DestroyRef,
@@ -14,7 +13,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { NumberFormatter, NumberParser } from '@internationalized/number';
 import { LucideMinus, LucidePlus } from '@lucide/angular';
 import {
@@ -25,8 +24,11 @@ import {
   numberField,
   snapValueToStep,
   stepValue,
-} from '@frankframework/ui-styles';
+  hasModifier,
+} from '@frankframework/ui-styles/internal';
 import { FfFormField } from '../form-field/form-field';
+import { FormControlBase } from '../forms/form-control';
+import { FF_MESSAGES } from '../messages/messages';
 
 let nextId = 0;
 
@@ -88,7 +90,7 @@ function defaultLocale(): string {
       <button
         type="button"
         tabindex="-1"
-        aria-label="Decrease"
+        [attr.aria-label]="messages().decrease(accessibleName())"
         [attr.aria-controls]="inputId"
         [disabled]="!canDecrement()"
         [class]="styles().button()"
@@ -100,7 +102,7 @@ function defaultLocale(): string {
       <button
         type="button"
         tabindex="-1"
-        aria-label="Increase"
+        [attr.aria-label]="messages().increase(accessibleName())"
         [attr.aria-controls]="inputId"
         [disabled]="!canIncrement()"
         [class]="styles().button()"
@@ -112,7 +114,7 @@ function defaultLocale(): string {
     </div>
   `,
 })
-export class FfNumberField implements ControlValueAccessor {
+export class FfNumberField extends FormControlBase<number | null> {
   /** The number; `null` when empty. Two-way bindable: `[(value)]`. Changes when committed, as in React. */
   readonly value = model<number | null>(null);
   readonly min = input<number>();
@@ -122,17 +124,17 @@ export class FfNumberField implements ControlValueAccessor {
   /** How the number shows, as for `Intl.NumberFormat`: `{ style: 'percent' }`, `{ maximumFractionDigits: 2 }`. */
   readonly formatOptions = input<Intl.NumberFormatOptions>();
   readonly placeholder = input<string>();
-  readonly disabled = input(false, { transform: booleanAttribute });
   /** Accessible name, needed outside a form field. */
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
 
   /** Inside a form field: labelled, described and marked invalid by the field. */
   protected readonly field = inject(FfFormField, { optional: true });
   protected readonly inputId = this.field?.controlId ?? `ff-number-field-${nextId++}`;
+  protected readonly messages = inject(FF_MESSAGES);
+  /** The field's name, for the buttons: "Increase Replicas". */
+  protected readonly accessibleName = computed(() => this.ariaLabel() ?? this.field?.label() ?? '');
   private readonly inputRef = viewChild.required<ElementRef<HTMLInputElement>>('input');
 
-  private readonly disabledByForm = signal(false);
-  protected readonly isDisabled = computed(() => this.disabled() || this.disabledByForm());
   protected readonly styles = computed(() =>
     numberField({ invalid: !!this.field?.invalid(), disabled: this.isDisabled() }),
   );
@@ -172,6 +174,7 @@ export class FfNumberField implements ControlValueAccessor {
   private repeatTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
+    super();
     // While the field has focus, every change of the number is read out, as React Aria's spin button does.
     const spoken = computed(() => {
       const value = this.parsed();
@@ -274,7 +277,7 @@ export class FfNumberField implements ControlValueAccessor {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (this.isDisabled() || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (this.isDisabled() || hasModifier(event)) return;
     switch (event.key) {
       case 'ArrowUp':
       case 'PageUp':
@@ -342,24 +345,7 @@ export class FfNumberField implements ControlValueAccessor {
     this.repeatTimer = undefined;
   }
 
-  // ── ControlValueAccessor: connects the field to Angular forms ──
-  private onChange: (value: number | null) => void = () => {
-    /* replaced by registerOnChange */
-  };
-  private onTouched: () => void = () => {
-    /* replaced by registerOnTouched */
-  };
-
   writeValue(value: number | null): void {
     this.value.set(value ?? null);
-  }
-  registerOnChange(fn: (value: number | null) => void): void {
-    this.onChange = fn;
-  }
-  registerOnTouched(fn: () => void): void {
-    this.onTouched = fn;
-  }
-  setDisabledState(disabled: boolean): void {
-    this.disabledByForm.set(disabled);
   }
 }

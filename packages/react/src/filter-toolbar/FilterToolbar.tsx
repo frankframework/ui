@@ -1,5 +1,8 @@
+'use client';
+
 import type { ComponentProps } from 'react';
-import { filterToolbar } from '@frankframework/ui-styles';
+import { filterToolbar } from '@frankframework/ui-styles/internal';
+import { useMessages } from '../messages/Messages.js';
 
 export interface FilterToolbarProps extends ComponentProps<'div'> {
   /** Default: "Filters". */
@@ -17,6 +20,14 @@ export interface FilterToolbarProps extends ComponentProps<'div'> {
  * </FilterToolbar>
  * ```
  */
-export function FilterToolbar({ label = 'Filters', className, ...props }: FilterToolbarProps) {
-  return <div role="group" aria-label={label} className={filterToolbar({ class: className })} {...props} />;
+export function FilterToolbar({ label, className, ...props }: FilterToolbarProps) {
+  const messages = useMessages();
+  return (
+    <div
+      role="group"
+      aria-label={label ?? messages.filters}
+      className={filterToolbar({ class: className })}
+      {...props}
+    />
+  );
 }

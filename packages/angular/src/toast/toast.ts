@@ -1,6 +1,17 @@
-import { Component, computed, inject, Injectable, input, output, signal, type OnDestroy } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  Injectable,
+  input,
+  output,
+  signal,
+  type OnDestroy,
+  booleanAttribute,
+} from '@angular/core';
 import { LucideCircleCheck, LucideCircleX, LucideInfo, LucideTriangleExclamationPoint, LucideX } from '@lucide/angular';
-import { iconButton, toast, toastDuration, toaster, type ToastStatus } from '@frankframework/ui-styles';
+import { iconButton, toast, toastDuration, toaster, type ToastStatus } from '@frankframework/ui-styles/internal';
+import { FF_MESSAGES } from '../messages/messages';
 
 /**
  * One toast. Usually shown through FfToasts; use it directly only for a static example.
@@ -38,7 +49,7 @@ import { iconButton, toast, toastDuration, toaster, type ToastStatus } from '@fr
       }
     </div>
     @if (closable()) {
-      <button type="button" aria-label="Close" [class]="closeClasses" (click)="closed.emit()">
+      <button type="button" [attr.aria-label]="messages().close" [class]="closeClasses" (click)="closed.emit()">
         <svg lucideX aria-hidden="true"></svg>
       </button>
     }
@@ -50,9 +61,10 @@ export class FfToast {
   readonly title = input.required<string>();
   readonly message = input<string>();
   /** Shows the close button. */
-  readonly closable = input(true);
+  readonly closable = input(true, { transform: booleanAttribute });
   readonly closed = output();
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly closeClasses = iconButton({ size: 'sm' });
   protected readonly styles = computed(() => toast({ status: this.status() }));
 }
@@ -111,7 +123,12 @@ export class FfToasts implements OnDestroy {
 @Component({
   selector: 'ff-toaster',
   imports: [FfToast],
-  host: { '[class]': 'classes', 'aria-label': 'Notifications', 'aria-live': 'polite', role: 'region' },
+  host: {
+    '[class]': 'classes',
+    '[attr.aria-label]': 'messages().notifications',
+    'aria-live': 'polite',
+    role: 'region',
+  },
   template: `
     @for (item of toasts.toasts(); track item.id) {
       <ff-toast
@@ -124,6 +141,7 @@ export class FfToasts implements OnDestroy {
   `,
 })
 export class FfToaster {
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly toasts = inject(FfToasts);
   protected readonly classes = toaster();
 }

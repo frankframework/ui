@@ -1,10 +1,14 @@
+'use client';
+
 import { useRef, useState, type DragEvent } from 'react';
 import { Check, CloudUpload } from 'lucide-react';
-import { fileDropArea, fileExtension, fileRow } from '@frankframework/ui-styles';
+import { fileDropArea, fileExtension, fileRow } from '@frankframework/ui-styles/internal';
+import { useMessages } from '../messages/Messages.js';
+import type { NativeProps } from '../native-props.js';
 import { Button } from '../button/Button.js';
 import { FileTypeTag, Tag } from '../status/StatusBadge.js';
 
-export interface FileDropAreaProps {
+export interface FileDropAreaProps extends NativeProps<'div'> {
   /** Default: `large`. `compact` is one row. */
   size?: 'large' | 'compact';
   /** File types the picker offers, like ".jar" or ".pem,.crt". Check dropped files yourself: drops ignore it. */
@@ -17,7 +21,6 @@ export interface FileDropAreaProps {
   disabled?: boolean;
   /** Called with the dropped or chosen files. */
   onFiles: (files: File[]) => void;
-  className?: string;
 }
 
 /**
@@ -37,7 +40,9 @@ export function FileDropArea({
   disabled = false,
   onFiles,
   className,
+  ...props
 }: FileDropAreaProps) {
+  const messages = useMessages();
   const input = useRef<HTMLInputElement>(null);
   // dragenter/dragleave also fire for every child, so count them.
   const depth = useRef(0);
@@ -49,37 +54,39 @@ export function FileDropArea({
     if (files.length) onFiles(multiple ? files : files.slice(0, 1));
   }
 
-  const drag = disabled
-    ? {}
-    : {
-        onDragEnter: (event: DragEvent) => {
-          event.preventDefault();
-          depth.current++;
-          setDragOver(true);
-        },
-        onDragOver: (event: DragEvent) => event.preventDefault(),
-        onDragLeave: () => {
-          depth.current--;
-          if (depth.current === 0) setDragOver(false);
-        },
-        onDrop: (event: DragEvent) => {
-          event.preventDefault();
-          depth.current = 0;
-          setDragOver(false);
-          emit(event.dataTransfer.files);
-        },
-      };
+  // Also when disabled: a drop that nobody cancels makes the browser open the file, and the app is gone.
+  const drag = {
+    onDragEnter: (event: DragEvent) => {
+      event.preventDefault();
+      depth.current++;
+      setDragOver(!disabled);
+    },
+    onDragOver: (event: DragEvent) => {
+      event.preventDefault();
+      if (disabled) event.dataTransfer.dropEffect = 'none';
+    },
+    onDragLeave: () => {
+      depth.current--;
+      if (depth.current === 0) setDragOver(false);
+    },
+    onDrop: (event: DragEvent) => {
+      event.preventDefault();
+      depth.current = 0;
+      setDragOver(false);
+      if (!disabled) emit(event.dataTransfer.files);
+    },
+  };
 
   return (
-    <div className={styles.root({ class: className })} {...drag}>
+    <div className={styles.root({ class: className })} {...props} {...drag}>
       <div className={styles.content()}>
         <span className={styles.chip()} aria-hidden="true">
           <CloudUpload />
         </span>
         <p className={styles.line()} aria-live="polite">
-          <span>{error ?? 'Drag & drop your file here, or'}</span>
+          <span>{error ?? messages.dropFile}</span>
           <button type="button" className={styles.browse()} disabled={disabled} onClick={() => input.current?.click()}>
-            {error ? 'Choose another file' : 'browse files'}
+            {error ? messages.chooseAnotherFile : messages.browseFiles}
           </button>
         </p>
       </div>
@@ -100,7 +107,7 @@ export function FileDropArea({
   );
 }
 
-export interface FileRowProps {
+export interface FileRowProps extends NativeProps<'div'> {
   /** File name; its extension becomes the type tag. */
   name: string;
   /** Size or date, like "24.3 MB" or "Uploaded 7 Aug 2026". */
@@ -112,14 +119,14 @@ export interface FileRowProps {
   /** Default: "Remove", or "Replace" for the current file. */
   actionLabel?: string;
   onAction?: () => void;
-  className?: string;
 }
 
 /** One chosen or uploaded file. Spec: design-system/components/file-row.md */
-export function FileRow({ name, meta, state, statusLabel, actionLabel, onAction, className }: FileRowProps) {
+export function FileRow({ name, meta, state, statusLabel, actionLabel, onAction, className, ...props }: FileRowProps) {
+  const messages = useMessages();
   const styles = fileRow({ invalid: state === 'invalid' });
   return (
-    <div className={styles.root({ class: className })}>
+    <div className={styles.root({ class: className })} {...props}>
       <div className={styles.file()}>
         <FileTypeTag>{fileExtension(name)}</FileTypeTag>
         <div className={styles.info()}>
@@ -130,13 +137,13 @@ export function FileRow({ name, meta, state, statusLabel, actionLabel, onAction,
       <div className={styles.status()}>
         {state === 'valid' && (
           <Tag tone="success">
-            <Check aria-hidden /> {statusLabel ?? 'Format valid'}
+            <Check aria-hidden /> {statusLabel ?? messages.fileValid}
           </Tag>
         )}
-        {state === 'invalid' && <Tag tone="error">{statusLabel ?? 'Invalid format'}</Tag>}
+        {state === 'invalid' && <Tag tone="error">{statusLabel ?? messages.fileInvalid}</Tag>}
         {onAction && (
           <Button variant="ghost" size="sm" onClick={onAction}>
-            {actionLabel ?? (state === 'current' ? 'Replace' : 'Remove')}
+            {actionLabel ?? (state === 'current' ? messages.replaceFile : messages.removeFile)}
           </Button>
         )}
       </div>

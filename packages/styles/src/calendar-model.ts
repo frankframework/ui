@@ -113,6 +113,11 @@ export function todayIso(now = new Date()): string {
   return toIsoDate({ year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() });
 }
 
+/** Whether typed text is a date (`YYYY-MM-DD`) within `min` and `max`. */
+export function isValidDate(text: string, min?: string | null, max?: string | null): boolean {
+  return parseIsoDate(text) !== null && !isOutOfRange(text, min, max);
+}
+
 /** Names for the calendar in a language: the month heading and the weekday column headers. */
 export function calendarLabels(locale: string | undefined, date: string, firstDay = 1) {
   const { year, month } = parseIsoDate(date)!;

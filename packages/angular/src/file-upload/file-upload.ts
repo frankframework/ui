@@ -1,8 +1,9 @@
-import { booleanAttribute, Component, computed, input, output, signal } from '@angular/core';
+import { booleanAttribute, Component, computed, input, output, signal, inject } from '@angular/core';
 import { LucideCheck, LucideCloudUpload } from '@lucide/angular';
-import { fileDropArea, fileExtension, fileRow } from '@frankframework/ui-styles';
+import { fileDropArea, fileExtension, fileRow } from '@frankframework/ui-styles/internal';
 import { FfButton } from '../button/button';
 import { FfFileTypeTag, FfTag } from '../status/status-badge';
+import { FF_MESSAGES } from '../messages/messages';
 
 /**
  * Drop a file here, or browse for one. Spec: design-system/components/file-drop-area.md
@@ -26,9 +27,9 @@ import { FfFileTypeTag, FfTag } from '../status/status-badge';
     <div [class]="styles().content()">
       <span [class]="styles().chip()" aria-hidden="true"><svg lucideCloudUpload></svg></span>
       <p [class]="styles().line()" aria-live="polite">
-        <span>{{ error() ?? 'Drag & drop your file here, or' }}</span>
+        <span>{{ error() ?? messages().dropFile }}</span>
         <button type="button" [class]="styles().browse()" [disabled]="disabled()" (click)="input.click()">
-          {{ error() ? 'Choose another file' : 'browse files' }}
+          {{ error() ? messages().chooseAnotherFile : messages().browseFiles }}
         </button>
       </p>
     </div>
@@ -52,6 +53,7 @@ export class FfFileDropArea {
   /** The dropped or chosen files. */
   readonly files = output<File[]>();
 
+  protected readonly messages = inject(FF_MESSAGES);
   // dragenter/dragleave also fire for every child, so count them.
   private depth = 0;
   private readonly over = signal(false);
@@ -59,29 +61,28 @@ export class FfFileDropArea {
     fileDropArea({ size: this.size(), dragOver: this.over(), invalid: !!this.error() }),
   );
 
+  // Also when disabled: a drop that nobody cancels makes the browser open the file, and the app is gone.
   protected dragEnter(event: DragEvent): void {
-    if (this.disabled()) return;
     event.preventDefault();
     this.depth++;
-    this.over.set(true);
+    this.over.set(!this.disabled());
   }
 
   protected dragOver(event: DragEvent): void {
-    if (!this.disabled()) event.preventDefault();
+    event.preventDefault();
+    if (this.disabled() && event.dataTransfer) event.dataTransfer.dropEffect = 'none';
   }
 
   protected dragLeave(): void {
-    if (this.disabled()) return;
     this.depth--;
     if (this.depth === 0) this.over.set(false);
   }
 
   protected drop(event: DragEvent): void {
-    if (this.disabled()) return;
     event.preventDefault();
     this.depth = 0;
     this.over.set(false);
-    this.emit(event.dataTransfer?.files ?? null);
+    if (!this.disabled()) this.emit(event.dataTransfer?.files ?? null);
   }
 
   protected choose(input: HTMLInputElement): void {
@@ -119,13 +120,15 @@ export class FfFileDropArea {
     </div>
     <div [class]="styles().status()">
       @if (state() === 'valid') {
-        <ff-tag tone="success"><svg lucideCheck aria-hidden="true"></svg> {{ statusLabel() ?? 'Format valid' }}</ff-tag>
+        <ff-tag tone="success"
+          ><svg lucideCheck aria-hidden="true"></svg> {{ statusLabel() ?? messages().fileValid }}</ff-tag
+        >
       } @else if (state() === 'invalid') {
-        <ff-tag tone="error">{{ statusLabel() ?? 'Invalid format' }}</ff-tag>
+        <ff-tag tone="error">{{ statusLabel() ?? messages().fileInvalid }}</ff-tag>
       }
       @if (actionLabel() !== '') {
         <button ff-button variant="ghost" size="sm" (click)="action.emit()">
-          {{ actionLabel() ?? (state() === 'current' ? 'Replace' : 'Remove') }}
+          {{ actionLabel() ?? (state() === 'current' ? messages().replaceFile : messages().removeFile) }}
         </button>
       }
     </div>
@@ -144,6 +147,7 @@ export class FfFileRow {
   readonly actionLabel = input<string>();
   readonly action = output();
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly extension = computed(() => fileExtension(this.name()));
   protected readonly styles = computed(() => fileRow({ invalid: this.state() === 'invalid' }));
 }

@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { card } from '@frankframework/ui-styles';
+import { card } from '@frankframework/ui-styles/internal';
 
 export interface CardProps extends Omit<ComponentProps<'div'>, 'title'> {
   title: string;

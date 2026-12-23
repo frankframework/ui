@@ -18,7 +18,7 @@ export const slider = tv({
       'start-(--ff-slider-start) end-[calc(100%-var(--ff-slider-end))]',
     ],
     thumb: [
-      'border-surface absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-action shadow-overlay',
+      'absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-action shadow-overlay',
       'cursor-grab data-dragging:cursor-grabbing',
       'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus',
     ],

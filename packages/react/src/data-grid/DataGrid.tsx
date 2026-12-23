@@ -1,13 +1,20 @@
+'use client';
+
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import {
   dataGrid,
   gridKeyAction,
+  isComposing,
+  isOnGridCell,
   sortGridRows,
+  toggleAllRows,
   type GridSortDirection,
   type TableCellKind,
-} from '@frankframework/ui-styles';
+} from '@frankframework/ui-styles/internal';
 import { Checkbox } from '../choice/Checkbox.js';
+import { useMessages } from '../messages/Messages.js';
+import type { NativeProps } from '../native-props.js';
 
 export interface DataGridColumn<T> {
   key: keyof T & string;
@@ -18,7 +25,7 @@ export interface DataGridColumn<T> {
   editable?: boolean;
   /** Text style of the cells, as in the table. */
   kind?: TableCellKind;
-  /** Custom content; editing still edits the value. */
+  /** Custom content, also controls: Tab goes to them, and their keys are theirs. Editing still edits the value. */
   render?: (row: T) => ReactNode;
 }
 
@@ -27,7 +34,7 @@ export interface DataGridSort {
   direction: GridSortDirection;
 }
 
-export interface DataGridProps<T> {
+export interface DataGridProps<T> extends NativeProps<'div'> {
   'aria-label': string;
   columns: DataGridColumn<T>[];
   rows: readonly T[];
@@ -43,7 +50,6 @@ export interface DataGridProps<T> {
   onSelectedChange?: (selected: string[]) => void;
   /** An edited cell was committed. The app updates `rows`. */
   onCellChange?: (rowId: string, column: string, value: string) => void;
-  className?: string;
 }
 
 interface Focus {
@@ -67,6 +73,8 @@ const PAGE_SIZE = 10;
  * cancels. The WAI-ARIA data grid, our own code in both frameworks on the shared model in @frankframework/ui-styles
  * (ADR 0003). For tables that only show data, use the Table building blocks.
  *
+ * Every row is rendered: give it up to about 500 rows and page the rest (`Pagination`). Not for logs.
+ *
  * ```tsx
  * <DataGrid aria-label="Properties" columns={columns} rows={properties} onCellChange={save} />
  * ```
@@ -84,12 +92,15 @@ export function DataGrid<T extends object>({
   onSelectedChange,
   onCellChange,
   className,
-  ...aria
+  'aria-label': ariaLabel,
+  ...props
 }: DataGridProps<T>) {
+  const messages = useMessages();
   const [ownSort, setOwnSort] = useState(defaultSort);
   const sort = sortProp === undefined ? ownSort : sortProp;
   const [ownSelected, setOwnSelected] = useState(defaultSelected);
   const selected = selectedProp ?? ownSelected;
+  const selectedIds = useMemo(() => new Set(selected), [selected]);
   const [focus, setFocus] = useState<Focus>({ row: null, col: 0 });
   const [editing, setEditing] = useState<Editing | null>(null);
   const table = useRef<HTMLTableElement>(null);
@@ -105,6 +116,11 @@ export function DataGrid<T extends object>({
   const column = (col: number) => columns[col - offset];
   const editable = (col: number) => col >= offset && !!column(col)?.editable;
   const styles = dataGrid();
+  // Once per grid and per column, not per cell.
+  const rowClass = { plain: styles.row(), selected: dataGrid({ selected: true }).row() };
+  const cellClasses = columns.map((c) => dataGrid({ kind: c.kind, editable: c.editable }).cell());
+  const selectCellClass = styles.cell({ class: styles.selectCell() });
+  const anyEditable = columns.some((c) => c.editable);
 
   /** The row index (0 = header) of the focused cell; the header when its row is gone. */
   const rowIndex = (row: string | null) => (row === null ? 0 : shown.findIndex((r) => id(r) === row) + 1);
@@ -123,12 +139,12 @@ export function DataGrid<T extends object>({
   };
 
   const toggleRow = (row: string) => {
-    if (selectionMode === 'single') setSelected(selected.includes(row) ? [] : [row]);
-    else setSelected(selected.includes(row) ? selected.filter((r) => r !== row) : [...selected, row]);
+    if (selectionMode === 'single') setSelected(selectedIds.has(row) ? [] : [row]);
+    else setSelected(selectedIds.has(row) ? selected.filter((r) => r !== row) : [...selected, row]);
   };
 
-  const allSelected = shown.length > 0 && shown.every((row) => selected.includes(id(row)));
-  const toggleAll = () => setSelected(allSelected ? [] : shown.map(id));
+  const allSelected = shown.length > 0 && shown.every((row) => selectedIds.has(id(row)));
+  const toggleAll = () => setSelected(toggleAllRows(selected, shown.map(id)));
 
   const sortBy = (col: number) => {
     const key = column(col)?.key;
@@ -164,7 +180,7 @@ export function DataGrid<T extends object>({
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (editing) return;
+    if (editing || isComposing(event.nativeEvent) || !isOnGridCell(event.target, table.current)) return;
     const action = gridKeyAction(
       event,
       { row: focusedRow, col: focusedCol },
@@ -227,29 +243,37 @@ export function DataGrid<T extends object>({
   };
 
   return (
-    <div className={styles.container({ class: className })}>
+    <div className={styles.container({ class: className })} {...props}>
       <table
         ref={table}
         role="grid"
-        aria-label={aria['aria-label']}
+        aria-label={ariaLabel}
         aria-rowcount={shown.length + 1}
         aria-colcount={cols}
         aria-multiselectable={selectionMode === 'multiple' || undefined}
-        aria-readonly={columns.some((c) => c.editable) ? undefined : true}
+        aria-readonly={anyEditable ? undefined : true}
         className={styles.root()}
         onKeyDown={onKeyDown}
       >
         <thead>
           <tr className={styles.headerRow()} aria-rowindex={1}>
             {selectable && (
-              <th scope="col" className={styles.headerCell({ class: styles.selectCell() })} {...cellProps(0, 0)}>
+              <th
+                scope="col"
+                className={styles.headerCell({ class: styles.selectCell() })}
+                data-select-cell
+                {...cellProps(0, 0)}
+              >
                 {selectionMode === 'multiple' && (
                   <Checkbox
                     tabIndex={-1}
-                    aria-label="Select all"
+                    aria-label={messages.selectAll}
                     checked={allSelected}
-                    indeterminate={!allSelected && shown.some((row) => selected.includes(id(row)))}
-                    onChange={toggleAll}
+                    indeterminate={!allSelected && shown.some((row) => selectedIds.has(id(row)))}
+                    onChange={() => {
+                      toggleAll();
+                      moveFocus(0, 0);
+                    }}
                   />
                 )}
               </th>
@@ -261,25 +285,25 @@ export function DataGrid<T extends object>({
           {shown.map((data, index) => {
             const row = index + 1;
             const rowId = id(data);
-            const isSelected = selected.includes(rowId);
+            const isSelected = selectedIds.has(rowId);
             return (
               <tr
                 key={rowId}
                 aria-rowindex={row + 1}
                 aria-selected={selectable ? isSelected : undefined}
-                className={dataGrid({ selected: isSelected }).row()}
+                className={isSelected ? rowClass.selected : rowClass.plain}
               >
                 {selectable && (
-                  <td
-                    className={styles.cell({ class: styles.selectCell() })}
-                    data-row-id={rowId}
-                    {...cellProps(row, 0)}
-                  >
+                  <td className={selectCellClass} data-select-cell data-row-id={rowId} {...cellProps(row, 0)}>
                     <Checkbox
                       tabIndex={-1}
-                      aria-label={`Select ${String(data[columns[0].key] ?? rowId)}`}
+                      aria-label={messages.selectRow(String(data[columns[0].key] ?? rowId))}
                       checked={isSelected}
-                      onChange={() => toggleRow(rowId)}
+                      // Focus back to the cell: the arrow keys are the grid's, not the checkbox's.
+                      onChange={() => {
+                        toggleRow(rowId);
+                        moveFocus(row, 0);
+                      }}
                     />
                   </td>
                 )}
@@ -290,13 +314,14 @@ export function DataGrid<T extends object>({
                     <td
                       key={c.key}
                       data-row-id={rowId}
-                      aria-readonly={columns.some((x) => x.editable) && !c.editable ? true : undefined}
-                      className={dataGrid({ kind: c.kind, editable: c.editable }).cell()}
+                      aria-readonly={(anyEditable && !c.editable) || undefined}
+                      className={cellClasses[i]}
                       onDoubleClick={() => startEdit(row, col)}
                       {...cellProps(row, col)}
                     >
                       {isEditing ? (
                         <input
+                          // eslint-disable-next-line jsx-a11y/no-autofocus -- the user asked to edit this cell
                           autoFocus
                           aria-label={c.label}
                           className={styles.editor()}
@@ -304,6 +329,7 @@ export function DataGrid<T extends object>({
                           onChange={(event) => setEditing({ ...editing, draft: event.target.value })}
                           onKeyDown={(event) => {
                             event.stopPropagation();
+                            if (isComposing(event.nativeEvent)) return;
                             if (event.key === 'Enter') {
                               event.preventDefault();
                               finishEdit(true, true);

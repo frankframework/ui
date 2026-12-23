@@ -24,10 +24,21 @@ CI runs all of this on every pull request; running it locally first saves a roun
 pnpm format         # format everything with Prettier
 pnpm lint           # ESLint
 pnpm build          # build the packages
-pnpm test           # unit tests of the styles package
+pnpm test           # unit and component tests of the packages
 pnpm test:parity    # Angular and React must look and behave the same
+pnpm test:baselines # nothing looks different from the approved screenshots (needs Docker)
+pnpm test:packages  # the packed packages install and build in a small Angular and React app
 pnpm build:storybook && pnpm test:a11y   # every story passes axe (WCAG 2.1 AA), light and dark
 ```
+
+`build:storybook` gives Node 8 GB of memory: with less it can run out.
+
+**The approved screenshots** (`tests/parity/baselines/`) catch what the parity tests cannot: a change that is the same
+in both frameworks. Did you change the look on purpose? Run `pnpm test:baselines --update-snapshots` and look at the
+new images in your pull request. They are made in Playwright's Docker image, so they are the same on every computer.
+
+**Firefox and WebKit** run the behaviour tests every night (workflow "Firefox and WebKit"). For a change in focus or
+dragging, run them yourself: `pnpm test:browsers`.
 
 When a parity test fails, open `tests/parity/playwright-report/index.html`: it shows the React screenshot,
 the Angular screenshot and a diff. In CI, the same report is attached to the run as `parity-report`. A failing accessibility test names the rule, the
@@ -43,7 +54,7 @@ the showcase need none.
 All three packages share one version and are released together.
 
 1. Pull requests add changesets (above).
-2. On master, the Release workflow keeps a **"Version packages"** pull request open: it raises the version and
+2. On master, when CI passes, the Release workflow keeps a **"Version packages"** pull request open: it raises the version and
    writes the changelogs from the changesets.
 3. Merging that pull request publishes to npm (with provenance) and makes a GitHub release.
 
@@ -53,21 +64,40 @@ During the pilot the repository is in pre-release mode: versions look like `0.1.
 
 `node scripts/publish.mjs --dry-run` shows what would be published, without publishing.
 
+npm trusts this repository's `release.yml` (trusted publishing), so there is no npm token.
+
+The bot user opens the "Version packages" pull request with the secret `FRANKFRAMEWORK_BOT_PAT` (read and write on
+contents and pull requests), so CI runs on it. Has the token expired? Then the release step fails: make a new one and
+replace the secret.
+
+## Upgrading React Aria, Angular Aria or the CDK
+
+Angular copies some of React Aria's behaviour (number field, slider, tag group, tabs, toolbar, see
+[ADR 0003](docs/adr/0003-interaction-behaviour.md)), so an upgrade can change React only. For every such upgrade:
+
+1. Read the release notes for the components named above and for focus, overlays and dates.
+2. Run `pnpm test:parity` and `pnpm test:browsers`. A difference means: decide which behaviour is right, and make
+   both do it.
+3. Try the number field, slider, tag group and date picker with a screen reader when the notes mention them: tests do
+   not hear announcements.
+
 ## Where things live
 
-| Path                                | What                                                                                                             |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `design-system/`                    | The design, exported from Penpot. Start at `design-system/README.md`                                             |
-| `packages/styles/src/components/`   | One style recipe per component, shared by both frameworks                                                        |
-| `packages/styles/src/tailwind.css`  | Tailwind theme: maps names like `bg-surface` to the tokens                                                       |
-| `packages/styles/src/density.css`   | Everything that differs between compact and comfortable                                                          |
-| `packages/styles/src/tokens.css`    | Generated from `design-system/tokens.css` (`pnpm --filter @frankframework/ui-styles tokens`), never edit by hand |
-| `packages/angular/src/<component>/` | Angular component                                                                                                |
-| `packages/react/src/<component>/`   | React component                                                                                                  |
-| `apps/playground-*`                 | The same page in both frameworks, used by the parity tests                                                       |
-| `tests/parity/`                     | Playwright tests that compare the playgrounds                                                                    |
-| `apps/storybook-*`                  | The showcase: a Storybook per framework, composed into one site. The docs pages are in `storybook-react`         |
-| `apps/storybook-shared/`            | The story catalogue both Storybooks follow, and the shared controls                                              |
+| Path                                | What                                                                                                                                                       |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `design-system/`                    | The design, exported from Penpot. Start at `design-system/README.md`                                                                                       |
+| `packages/styles/src/components/`   | One style recipe per component, shared by both frameworks                                                                                                  |
+| `packages/styles/src/tailwind.css`  | Tailwind theme: maps names like `bg-surface` to the tokens                                                                                                 |
+| `packages/styles/src/density.css`   | Everything that differs between compact and comfortable                                                                                                    |
+| `packages/styles/src/tokens.css`    | Generated from `design-system/tokens.css` (`pnpm --filter @frankframework/ui-styles tokens`), never edit by hand                                           |
+| `packages/angular/src/<component>/` | Angular component                                                                                                                                          |
+| `packages/react/src/<component>/`   | React component                                                                                                                                            |
+| `apps/playground-*`                 | The same page in both frameworks, used by the parity tests                                                                                                 |
+| `tests/parity/`                     | Playwright: `visual.spec.ts` (same look), `behaviour/` (one file per component), `composition.spec.ts` (components inside each other), `baselines.spec.ts` |
+| `packages/*/test/`                  | Unit and component tests, on the built packages                                                                                                            |
+| `tests/consumer/`                   | The small apps that `pnpm test:packages` installs the packages in                                                                                          |
+| `apps/storybook-*`                  | The showcase: a Storybook per framework, composed into one site. The docs pages are in `storybook-react`                                                   |
+| `apps/storybook-shared/`            | The story catalogue both Storybooks follow, and the shared controls                                                                                        |
 
 ## Adding a component
 
@@ -75,7 +105,8 @@ Work through these in order. Use Button and Select as examples.
 
 1. **Read the spec** in `design-system/components/<name>.md`. Missing or unclear? Extrapolate from similar
    components and show it at WUIDS, or design it in Penpot first.
-2. **Recipe** in `packages/styles/src/components/<name>.ts`, exported from `packages/styles/src/index.ts`.
+2. **Recipe** in `packages/styles/src/components/<name>.ts`, exported from `packages/styles/src/internal.ts`.
+   (`index.ts` is the public API for apps: only add what an app needs.)
    - Import `tv` from `../tv.js`, never from `tailwind-variants` directly.
    - All classes live here. Interaction state (open, active, selected, …) is passed in as a variant, because
      Angular Aria and React Aria name their states differently.
@@ -88,13 +119,14 @@ Work through these in order. Use Button and Select as examples.
    - Signal inputs (`input()`, `model()`). Form controls implement `ControlValueAccessor`.
    - Behaviour and accessibility from Angular Aria or the CDK.
 4. **React** in `packages/react/src/<name>/`, exported from `index.ts`.
-   - Component `<Name>`, native props passed through. Behaviour from React Aria Components.
+   - Component `<Name>`. Behaviour from React Aria Components. Hooks or context? Start the file with `'use client'`.
 5. **Same DOM structure in both**, so the same classes land on the same elements.
 6. **Playground**: add a section to both `apps/playground-angular/src/app/app.html` and
    `apps/playground-react/src/App.tsx`, with a heading, a short description and every variant and state.
    Keep the two pages identical.
-7. **Parity tests** in `tests/parity/parity.spec.ts`: screenshots per theme and density, plus keyboard tests
-   for anything interactive, run against both frameworks.
+7. **Parity tests**: add the section to `sections` in `tests/parity/helpers.ts` for the screenshots, and put keyboard
+   tests for anything interactive in `tests/parity/behaviour/<name>.spec.ts`. Can it hold, or sit in, another
+   component? Add that to `composition.spec.ts`. Say in a test what is right, not only that both do the same.
 8. **Stories** in `apps/storybook-react/src/stories/` and `apps/storybook-angular/src/stories/`: add the
    component to the catalogue in `apps/storybook-shared/README.md` and write the same stories in both.
    `pnpm build:storybook` fails when the two lists differ.
@@ -103,6 +135,11 @@ Work through these in order. Use Button and Select as examples.
 
 - **Icons**: Lucide's own components, sized with `size-icon-sm|md|lg`, decorative ones `aria-hidden`; no wrapper
   ([ADR 0002](docs/adr/0002-icons-and-fonts.md)). Use the names from `design-system/icons.md`.
+- **Native attributes** (`id`, `data-*`, `aria-*`, `className`): every React component passes them on to its outer
+  element, or for a form control to where React Aria puts them. `test/components.test.mjs` checks this. In Angular they
+  land on the host by themselves.
+- **No text in a component** that a user sees or hears: add it to `messages.ts` in the styles package, so apps can
+  translate it.
 - **Prop names**: `variant` for the visual kind, `size` for `sm` / `md` / `lg`.
 - **No browser globals at import or construction time** (`window`, `document`), so server rendering stays possible.
 - **Never set a font size on `html`**: Tailwind sizes are in rem and would all shrink.

@@ -20,10 +20,11 @@ export const formField = tv({
     label: 'text-body-strong text-primary group-has-[:disabled,[aria-disabled=true]]/field:text-muted',
     required: 'text-body-strong text-error-solid',
     control: 'relative',
-    // Inside text inputs only: textareas and selects have no error icon in the design.
+    // Inside text inputs only: textareas and selects have no error icon in the design, a search has
+    // its clear button there.
     errorIcon: [
       'pointer-events-none absolute top-1/2 right-inset-sm hidden size-icon-md -translate-y-1/2 text-error-solid',
-      'group-has-[input[aria-invalid=true]]/field:block',
+      'group-has-[input[aria-invalid=true]:not([type=search])]/field:block',
     ],
     message: 'text-body-small text-secondary group-has-[:disabled,[aria-disabled=true]]/field:text-muted',
   },

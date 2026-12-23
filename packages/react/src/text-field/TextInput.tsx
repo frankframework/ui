@@ -1,5 +1,7 @@
+'use client';
+
 import type { ComponentProps } from 'react';
-import { textarea, textInput } from '@frankframework/ui-styles';
+import { textarea, textInput } from '@frankframework/ui-styles/internal';
 import { useFieldControlProps } from '../form-field/FormField.js';
 
 /**

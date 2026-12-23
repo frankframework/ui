@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Search } from 'lucide-react';
 import { Dialog, Modal as AriaModal, ModalOverlay } from 'react-aria-components';
@@ -6,10 +8,13 @@ import {
   filterCommands,
   firstCommand,
   flattenCommands,
+  hasModifier,
   isCommandPaletteKey,
+  isComposing,
   nextCommand,
   type Command,
-} from '@frankframework/ui-styles';
+} from '@frankframework/ui-styles/internal';
+import { useMessages } from '../messages/Messages.js';
 
 export interface CommandPaletteProps<T extends Command> {
   commands: readonly T[];
@@ -40,8 +45,9 @@ export function CommandPalette<T extends Command>({
   open: openProp,
   onOpenChange,
   shortcut = true,
-  placeholder = 'Type a command or search',
+  placeholder,
 }: CommandPaletteProps<T>) {
+  const messages = useMessages();
   const [ownOpen, setOwnOpen] = useState(false);
   const open = openProp ?? ownOpen;
   const setOpen = (next: boolean) => {
@@ -69,10 +75,10 @@ export function CommandPalette<T extends Command>({
   return (
     <ModalOverlay isOpen={open} onOpenChange={setOpen} isDismissable className={styles.overlay()}>
       <AriaModal className="max-w-full outline-none">
-        <Dialog aria-label="Command palette" className={styles.dialog()}>
+        <Dialog aria-label={messages.commandPalette} className={styles.dialog()}>
           <Palette
             commands={commands}
-            placeholder={placeholder}
+            placeholder={placeholder ?? messages.commandPlaceholder}
             onAction={(command) => {
               setOpen(false);
               onAction(command);
@@ -95,6 +101,7 @@ function Palette<T extends Command>({
   onAction: (command: T) => void;
 }) {
   const id = useId();
+  const messages = useMessages();
   const [query, setQuery] = useState('');
   const groups = useMemo(() => filterCommands(commands, query), [commands, query]);
   const flat = useMemo(() => flattenCommands(groups), [groups]);
@@ -104,6 +111,7 @@ function Palette<T extends Command>({
   const activeCommand = flat[active] as T | undefined;
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (isComposing(event.nativeEvent) || hasModifier(event)) return;
     const next = nextCommand(event.key, active, flat);
     if (next !== undefined) {
       event.preventDefault();
@@ -120,9 +128,10 @@ function Palette<T extends Command>({
       <div className={styles.search()}>
         <Search aria-hidden="true" />
         <input
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- the dialog opened for typing in this field
           autoFocus
           role="combobox"
-          aria-label="Command"
+          aria-label={messages.command}
           aria-expanded="true"
           aria-controls={`${id}-list`}
           aria-autocomplete="list"
@@ -139,20 +148,22 @@ function Palette<T extends Command>({
           onKeyDown={onKeyDown}
         />
       </div>
-      <div id={`${id}-list`} role="listbox" aria-label="Commands" className={styles.list()}>
-        {groups.map((group) => (
+      <div id={`${id}-list`} role="listbox" aria-label={messages.commands} className={styles.list()}>
+        {groups.map((group, index) => (
           <div
             key={group.name}
             role="group"
-            aria-labelledby={group.name ? `${id}-group-${group.name}` : undefined}
+            aria-labelledby={group.name ? `${id}-group-${index}` : undefined}
             className={styles.group()}
           >
             {group.name && (
-              <div id={`${id}-group-${group.name}`} role="presentation" className={styles.groupLabel()}>
+              <div id={`${id}-group-${index}`} role="presentation" className={styles.groupLabel()}>
                 {group.name}
               </div>
             )}
             {group.commands.map((command) => (
+              // The keys are the search field's: it keeps focus and points here with aria-activedescendant.
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus
               <div
                 key={command.id}
                 id={optionId(command)}
@@ -172,7 +183,7 @@ function Palette<T extends Command>({
       </div>
       {groups.length === 0 && (
         <p role="status" className={styles.empty()}>
-          No commands found
+          {messages.noCommands}
         </p>
       )}
     </>

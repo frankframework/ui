@@ -1,5 +1,5 @@
 import { booleanAttribute, Component, computed, Directive, input } from '@angular/core';
-import { keyValueList } from '@frankframework/ui-styles';
+import { keyValueList } from '@frankframework/ui-styles/internal';
 
 /**
  * Facts about one thing, one per row. Spec: design-system/components/key-value-list.md

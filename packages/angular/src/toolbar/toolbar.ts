@@ -1,15 +1,8 @@
 import { InputModalityDetector } from '@angular/cdk/a11y';
 import { Directive, ElementRef, inject, input } from '@angular/core';
-import { toolbar } from '@frankframework/ui-styles';
+import { toolbar, tabbable, hasModifier } from '@frankframework/ui-styles/internal';
 
-const focusable = [
-  'button:not([disabled])',
-  'a[href]',
-  'input:not([disabled])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(',');
+// The same list as the feed's: what Tab can reach.
 
 /**
  * A row of buttons that is one stop for the Tab key. The arrow keys move between the buttons (left and right, or
@@ -47,10 +40,11 @@ export class FfToolbar {
   protected readonly classes = toolbar().root();
 
   private items(): HTMLElement[] {
-    return [...this.element.querySelectorAll<HTMLElement>(focusable)];
+    return [...this.element.querySelectorAll<HTMLElement>(tabbable)];
   }
 
   protected onKeydown(event: KeyboardEvent): void {
+    if (hasModifier(event)) return;
     const items = this.items();
     const index = items.indexOf(event.target as HTMLElement);
     if (index < 0) return;
@@ -61,7 +55,7 @@ export class FfToolbar {
     else if (event.key === 'Tab') {
       // Leave the whole toolbar: from the first or last button the browser's Tab goes out of it.
       this.lastFocused = items[index]!;
-      (event.shiftKey ? items[0] : items[items.length - 1])!.focus();
+      (event.shiftKey ? items[0] : items[items.length - 1]).focus();
       return;
     } else return;
     next?.focus();

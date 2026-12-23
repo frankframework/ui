@@ -37,9 +37,35 @@ export type GridAction =
   | { type: 'selectAll' }
   | { type: 'sort' };
 
+/**
+ * Whether a key was pressed on a cell of `grid` itself. Pressed in something inside the cell (a button, a menu it
+ * opened, an input), the key belongs to that: Space on a button presses it and does not select the row.
+ * The grid's own checkbox (in a `data-select-cell`) counts as its cell: WebKit moves focus into it on a click.
+ */
+export function isOnGridCell(target: EventTarget | null, grid: Element | null | undefined): boolean {
+  return (
+    target instanceof Element &&
+    target.matches('[data-row], [data-select-cell] input') &&
+    target.closest('[role="grid"]') === grid
+  );
+}
+
+/**
+ * The selection after "select all" on the rows that show: they are added, or removed when all of them were already
+ * selected. Selected rows that do not show (filtered out, on another page) stay as they are.
+ */
+export function toggleAllRows(selected: readonly string[], shown: readonly string[]): string[] {
+  const visible = new Set(shown);
+  const others = selected.filter((id) => !visible.has(id));
+  const current = new Set(selected);
+  return shown.every((id) => current.has(id)) ? others : [...others, ...shown];
+}
+
 /** What a key on the focused cell does, or `undefined` when the grid leaves the key alone. */
 export function gridKeyAction(event: GridKey, at: GridPosition, shape: GridShape): GridAction | undefined {
+  // Ctrl and Cmd only with Home, End and A; Alt never: the rest are browser shortcuts (Alt+Left is Back).
   const command = event.ctrlKey || event.metaKey;
+  if (event.altKey || (command && !['Home', 'End', 'a', 'A'].includes(event.key))) return undefined;
   const lastRow = shape.rows - 1;
   const lastCol = shape.cols - 1;
   const focus = (row: number, col: number): GridAction => ({
@@ -78,7 +104,7 @@ export function gridKeyAction(event: GridKey, at: GridPosition, shape: GridShape
       break;
   }
   // Typing a character into an editable cell starts editing with it, as in a spreadsheet.
-  if (!header && event.key.length === 1 && !command && !event.altKey && shape.editable(at.row, at.col))
+  if (!header && event.key.length === 1 && !command && shape.editable(at.row, at.col))
     return { type: 'edit', initial: event.key };
   return undefined;
 }

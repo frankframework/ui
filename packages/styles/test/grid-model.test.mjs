@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { gridKeyAction, sortGridRows } from '../dist/index.js';
+import { gridKeyAction, sortGridRows, toggleAllRows } from '../dist/internal.js';
 
 // Header plus 10 rows, 3 columns; column 2 editable, columns 0 and 2 sortable.
 const shape = {
@@ -69,4 +69,18 @@ test('sortGridRows: numbers as numbers, text with numeric collation, empty last'
     sortGridRows([{ n: 10 }, { n: 9 }], 'n', 'descending').map((r) => r.n),
     [10, 9],
   );
+});
+
+test('shortcuts of the browser are left alone: Alt with anything, Ctrl and Cmd except Home, End and A', () => {
+  const at = { row: 1, col: 1 };
+  assert.equal(gridKeyAction({ key: 'ArrowLeft', altKey: true }, at, shape), undefined);
+  assert.equal(gridKeyAction({ key: 'ArrowLeft', metaKey: true }, at, shape), undefined);
+  assert.equal(gridKeyAction({ key: 'Enter', ctrlKey: true }, at, shape), undefined);
+  assert.equal(gridKeyAction({ key: 'Home', ctrlKey: true }, at, shape)?.type, 'focus');
+});
+
+test('select all keeps the selected rows that are filtered out', () => {
+  assert.deepEqual(toggleAllRows(['r5'], ['r1', 'r2']), ['r5', 'r1', 'r2']);
+  assert.deepEqual(toggleAllRows(['r5', 'r1'], ['r1', 'r2']), ['r5', 'r1', 'r2']);
+  assert.deepEqual(toggleAllRows(['r5', 'r1', 'r2'], ['r1', 'r2']), ['r5']);
 });

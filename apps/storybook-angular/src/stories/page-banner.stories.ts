@@ -1,6 +1,6 @@
 import { type Meta, type StoryObj } from '@storybook/angular';
 import { FfPageBanner } from '@frankframework/ui-angular';
-import { pageBanner } from '@frankframework/ui-styles';
+import { pageBanner } from '@frankframework/ui-styles/internal';
 import { choose, text } from '../../../storybook-shared/controls';
 
 interface Args {

@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "playwright test",
+    "test": "playwright test --project=chromium",
+    "test:baselines": "node ../../scripts/playwright-docker.mjs --project=baselines",
+    "test:browsers": "node ../../scripts/playwright-docker.mjs --project=firefox --project=webkit",
     "typecheck": "tsc --noEmit -p ."
   },
   "devDependencies": {

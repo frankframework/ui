@@ -20,10 +20,10 @@ export interface ThemeState {
 }
 
 export interface ThemeStore {
-  get(): ThemeState;
-  subscribe(listener: () => void): () => void;
-  setPreference(preference: ThemePreference): void;
-  setDensity(density: Density): void;
+  get: () => ThemeState;
+  subscribe: (listener: () => void) => () => void;
+  setPreference: (preference: ThemePreference) => void;
+  setDensity: (density: Density) => void;
 }
 
 const keys = { theme: 'ff-theme', density: 'ff-density' };

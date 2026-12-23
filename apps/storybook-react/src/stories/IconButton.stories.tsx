@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Settings } from 'lucide-react';
 import { IconButton } from '@frankframework/ui-react';
-import { iconButton } from '@frankframework/ui-styles';
+import { iconButton } from '@frankframework/ui-styles/internal';
 import { choose, flag, text } from '../../../storybook-shared/controls';
 
 const meta = {

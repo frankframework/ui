@@ -1,0 +1,135 @@
+import { environments, type Environment } from './components/environment.js';
+import type { MeterLevel } from './components/progress-meter.js';
+import { statuses, type Status } from './components/status.js';
+import type { CheckMarkValue } from './components/table.js';
+
+/**
+ * Every text the components show or say themselves, in English. An app in another language replaces them once:
+ * `<MessagesProvider messages={…}>` in React, `provideFfMessages(…)` in Angular. Text an app passes to a component
+ * (`label`, `placeholder`) still wins over these. Dates and numbers are not here: they follow the browser's locale.
+ */
+export const defaultMessages = {
+  // Used by several components
+  close: 'Close',
+  loading: 'Loading',
+
+  // App shell
+  skipToContent: 'Skip to content',
+  mainNavigation: 'Main',
+  sidebarNavigation: 'Sidebar',
+  showSidebar: 'Show sidebar',
+  hideSidebar: 'Hide sidebar',
+  breadcrumb: 'Breadcrumb',
+
+  // Banners and toasts
+  errorPrefix: 'Error: ',
+  warningPrefix: 'Warning: ',
+  notifications: 'Notifications',
+
+  // Calendar and date picker
+  previousMonth: 'Previous month',
+  nextMonth: 'Next month',
+  chooseDate: 'Choose date',
+  /** The format to type; the order (year, month, day) and the dashes are fixed. */
+  datePlaceholder: 'YYYY-MM-DD',
+
+  // Command palette
+  commandPalette: 'Command palette',
+  command: 'Command',
+  commands: 'Commands',
+  commandPlaceholder: 'Type a command or search',
+  noCommands: 'No commands found',
+
+  // Data grid and table
+  selectAll: 'Select all',
+  selectRow: (row: string) => `Select ${row}`,
+  details: 'Details',
+  checkMarks: { yes: 'Yes', no: 'No', unset: 'Not set' } as Record<CheckMarkValue, string>,
+
+  // Environments and statuses
+  environment: 'Environment',
+  environments: names(environments, 'name') as Record<Environment, string>,
+  /** On chips and in the switcher; the Production chip shows the full name in capitals. */
+  environmentsShort: names(environments, 'short') as Record<Environment, string>,
+  statuses: names(statuses, 'label') as Record<Status, string>,
+  meterLevels: {
+    comfortable: 'Comfortable',
+    busy: 'Busy',
+    'near-limit': 'Near limit',
+    'at-limit': 'At limit',
+  } as Record<MeterLevel, string>,
+
+  // Feed
+  loadingMore: 'Loading more…',
+  allLoaded: (total: number) => `All ${total} loaded`,
+
+  // File upload
+  dropFile: 'Drag & drop your file here, or',
+  browseFiles: 'browse files',
+  chooseAnotherFile: 'Choose another file',
+  fileValid: 'Format valid',
+  fileInvalid: 'Invalid format',
+  replaceFile: 'Replace',
+  removeFile: 'Remove',
+
+  // Filters and pagination
+  filters: 'Filters',
+  pagination: 'Pagination',
+  previousPage: 'Previous page',
+  nextPage: 'Next page',
+  pageOf: (page: number, pages: number) => `Page ${page} of ${pages}`,
+  rowsOf: (from: number, to: number, total: number) => `${from}–${to} of ${total}`,
+
+  // Form controls. `label` is the name of the field, or empty when it has none.
+  search: 'Search',
+  clearSearch: 'Clear search',
+  selectPlaceholder: 'Select an option',
+  showOptions: 'Show options',
+  decrease: (label: string) => `Decrease ${label}`.trim(),
+  increase: (label: string) => `Increase ${label}`.trim(),
+  minimum: 'Minimum',
+  maximum: 'Maximum',
+
+  // Panes
+  showPane: (label: string) => `Show ${label}`,
+  hidePane: (label: string) => `Hide ${label}`,
+
+  // Reordering (lists and document tabs). Positions count from 1.
+  reorder: (label: string) => `Reorder ${label}`,
+  reorderInstructions: 'Press Space to pick up. Use the arrow keys to move, Space to drop, Escape to cancel.',
+  reorderPickedUp: (label: string, position: number, count: number) =>
+    `Picked up ${label}. Position ${position} of ${count}.`,
+  reorderMoved: (label: string, position: number, count: number) =>
+    `${label} moved to position ${position} of ${count}.`,
+  reorderDropped: (label: string, position: number, count: number) =>
+    `Dropped ${label} at position ${position} of ${count}.`,
+  reorderCancelled: (label: string, position: number, count: number) =>
+    `Cancelled. ${label} is back at position ${position} of ${count}.`,
+
+  // Tag group
+  removeTag: 'Remove',
+  removeTagHint: 'Press Delete to remove tag.',
+};
+
+/** All interface text. An override may leave out what it does not change, also inside `statuses` and the like. */
+export type Messages = typeof defaultMessages;
+export type MessageOverrides = {
+  [K in keyof Messages]?: Messages[K] extends Record<string, string> ? Partial<Messages[K]> : Messages[K];
+};
+
+/** `base` with `overrides` over it. */
+export function mergeMessages(overrides: MessageOverrides, base: Messages = defaultMessages): Messages {
+  return {
+    ...base,
+    ...overrides,
+    checkMarks: { ...base.checkMarks, ...overrides.checkMarks },
+    environments: { ...base.environments, ...overrides.environments },
+    environmentsShort: { ...base.environmentsShort, ...overrides.environmentsShort },
+    statuses: { ...base.statuses, ...overrides.statuses },
+    meterLevels: { ...base.meterLevels, ...overrides.meterLevels },
+  };
+}
+
+function names<Field extends string>(items: Record<string, Record<Field, string>>, field: Field) {
+  return Object.fromEntries(Object.entries(items).map(([key, item]) => [key, item[field]]));
+}

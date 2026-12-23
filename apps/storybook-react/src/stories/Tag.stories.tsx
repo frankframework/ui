@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Tag, type TagTone } from '@frankframework/ui-react';
-import { tag } from '@frankframework/ui-styles';
+import { tag } from '@frankframework/ui-styles/internal';
 import { choose, text } from '../../../storybook-shared/controls';
 
 const meta = {

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Plus } from 'lucide-react';
 import { Button, Container, PageSection, Panel } from '@frankframework/ui-react';
-import { pageSection } from '@frankframework/ui-styles';
+import { pageSection } from '@frankframework/ui-styles/internal';
 import { choose, text } from '../../../storybook-shared/controls';
 
 const meta = {

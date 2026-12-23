@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button, Divider, Stack } from '@frankframework/ui-react';
-import { stack } from '@frankframework/ui-styles';
+import { stack } from '@frankframework/ui-styles/internal';
 import { choose, flag } from '../../../storybook-shared/controls';
 
 const meta = {

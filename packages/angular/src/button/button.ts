@@ -1,6 +1,6 @@
 import { booleanAttribute, Component, computed, ElementRef, inject, input } from '@angular/core';
 import { LucideLoaderCircle } from '@lucide/angular';
-import { button, spinner, type ButtonSize, type ButtonVariant } from '@frankframework/ui-styles';
+import { button, spinner, type ButtonSize, type ButtonVariant } from '@frankframework/ui-styles/internal';
 
 /**
  * A native `<button>` (or `<a>`) with the design-system styles.

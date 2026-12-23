@@ -15,9 +15,17 @@ import {
   viewChildren,
 } from '@angular/core';
 import { LucideChevronRight } from '@lucide/angular';
-import { tree, treeKeyAction, treePath, Typeahead, visibleTreeItems, type TreeNode } from '@frankframework/ui-styles';
+import {
+  tree,
+  treeKeyAction,
+  treePath,
+  Typeahead,
+  visibleTreeItems,
+  type TreeNode,
+  hasModifier,
+} from '@frankframework/ui-styles/internal';
 
-export type { TreeNode } from '@frankframework/ui-styles';
+export type { TreeNode } from '@frankframework/ui-styles/internal';
 
 /**
  * Content of a row instead of its label, for an icon or a badge: `<ng-template ff-tree-item let-item>`.
@@ -152,7 +160,7 @@ export class FfTree {
   }
 
   protected onKeydown(event: KeyboardEvent, id: string): void {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (hasModifier(event)) return;
     const action = treeKeyAction(this.visible(), id, event.key, this.typeahead.type(event.key));
     if (!action) return;
     event.preventDefault();

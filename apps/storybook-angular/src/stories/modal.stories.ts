@@ -1,6 +1,6 @@
 import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
 import { FfButton, FfFormField, FfModal, FfSelect, FfTextInput, type SelectOption } from '@frankframework/ui-angular';
-import { modal } from '@frankframework/ui-styles';
+import { modal } from '@frankframework/ui-styles/internal';
 import { choose, text } from '../../../storybook-shared/controls';
 
 const environments: SelectOption[] = [

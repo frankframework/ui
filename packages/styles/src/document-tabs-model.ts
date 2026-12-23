@@ -42,13 +42,13 @@ export function documentTabKeyAction(
   }
   switch (key) {
     case 'ArrowRight':
-      return { select: ids[(index + 1) % ids.length]! };
+      return { select: ids[(index + 1) % ids.length] };
     case 'ArrowLeft':
-      return { select: ids[(index - 1 + ids.length) % ids.length]! };
+      return { select: ids[(index - 1 + ids.length) % ids.length] };
     case 'Home':
-      return { select: ids[0]! };
+      return { select: ids[0] };
     case 'End':
-      return { select: ids[ids.length - 1]! };
+      return { select: ids[ids.length - 1] };
     case 'Delete':
       return { close: current };
     default:

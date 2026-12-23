@@ -11,7 +11,7 @@ import {
   FfPaneToggle,
   FfRailItem,
 } from '@frankframework/ui-angular';
-import { paneDefaults } from '@frankframework/ui-styles';
+import { paneDefaults } from '@frankframework/ui-styles/internal';
 import { choose, text } from '../../../storybook-shared/controls';
 
 interface Args {

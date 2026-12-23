@@ -1,7 +1,7 @@
 import { argsToTemplate, moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
 import { LucideSettings } from '@lucide/angular';
 import { FfIconButton } from '@frankframework/ui-angular';
-import { iconButton } from '@frankframework/ui-styles';
+import { iconButton } from '@frankframework/ui-styles/internal';
 import { choose, flag, text } from '../../../storybook-shared/controls';
 
 type Args = FfIconButton & { disabled: boolean };

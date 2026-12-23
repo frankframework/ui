@@ -2,7 +2,6 @@ import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { Overlay, type OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
 import {
-  booleanAttribute,
   ChangeDetectorRef,
   Component,
   computed,
@@ -18,8 +17,9 @@ import {
   TemplateRef,
   viewChild,
   ViewContainerRef,
+  untracked,
 } from '@angular/core';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import { NG_VALUE_ACCESSOR, NG_VALIDATORS, type ValidationErrors, type Validator } from '@angular/forms';
 import { LucideCalendarDays, LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
 import {
   addMonths,
@@ -28,12 +28,17 @@ import {
   calendarLabels,
   clampIsoDate,
   datePicker,
-  isOutOfRange,
   monthGrid,
   parseIsoDate,
   todayIso,
-} from '@frankframework/ui-styles';
+  hasModifier,
+  isValidDate,
+  isOutOfRange,
+} from '@frankframework/ui-styles/internal';
 import { FfFormField } from '../form-field/form-field';
+import { FF_MESSAGES } from '../messages/messages';
+import { FormControlBase } from '../forms/form-control';
+import { onOverlayEscape } from '../overlay/overlay-escape';
 
 let nextId = 0;
 const browserLocale = () => (typeof navigator !== 'undefined' ? navigator.language : 'en-US');
@@ -58,11 +63,11 @@ const browserLocale = () => (typeof navigator !== 'undefined' ? navigator.langua
   },
   template: `
     <div [class]="styles.header()">
-      <button type="button" aria-label="Previous month" [class]="styles.nav()" (click)="month(-1)">
+      <button type="button" [attr.aria-label]="messages().previousMonth" [class]="styles.nav()" (click)="month(-1)">
         <svg lucideChevronLeft aria-hidden="true"></svg>
       </button>
       <h2 [id]="id + '-heading'" aria-live="polite" [class]="styles.heading()">{{ labels().heading }}</h2>
-      <button type="button" aria-label="Next month" [class]="styles.nav()" (click)="month(1)">
+      <button type="button" [attr.aria-label]="messages().nextMonth" [class]="styles.nav()" (click)="month(1)">
         <svg lucideChevronRight aria-hidden="true"></svg>
       </button>
     </div>
@@ -123,11 +128,15 @@ export class FfCalendar {
   /** A day was chosen (also when it was already the value). */
   readonly chosen = output<string>();
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly id = `ff-calendar-${nextId++}`;
   protected readonly styles = calendar();
   protected readonly today = todayIso();
-  /** The day with the Tab stop; its month is shown. */
-  readonly focused = linkedSignal(() => clampIsoDate(this.value() ?? todayIso(), this.min(), this.max()));
+  /** The day with the Tab stop; its month is shown. It follows a new value, and stays when that is null. */
+  readonly focused = linkedSignal<string | null, string>({
+    source: this.value,
+    computation: (value, previous) => clampIsoDate(value ?? previous?.value ?? todayIso(), this.min(), this.max()),
+  });
   protected readonly labels = computed(() => calendarLabels(browserLocale(), this.focused(), this.firstDay()));
   protected readonly weeks = computed(() => monthGrid(this.focused(), this.firstDay()));
   private readonly grid = viewChild.required<ElementRef<HTMLTableElement>>('grid');
@@ -160,6 +169,7 @@ export class FfCalendar {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
+    if (hasModifier(event)) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       this.choose(this.focused());
@@ -179,8 +189,9 @@ export class FfCalendar {
 /**
  * A date, typed as `YYYY-MM-DD` or chosen in a calendar. The button opens the calendar in a popover with the
  * chosen (or today's) day focused; choosing a day closes it and focus returns to the button. Typed dates are
- * checked when the field is left or Enter is pressed; one that is not a date, or out of range, marks the field
- * invalid and keeps the text to correct. Works with `[(value)]` and Angular forms. Shared with React (ADR 0003).
+ * checked when the field is left or Enter is pressed; one that is not a date, or out of range, keeps its text to
+ * correct, marks the field invalid and makes the value null, so the old date is never submitted by mistake. In an
+ * Angular form the control then has the error `ffDate`. Works with `[(value)]` too. Shared with React (ADR 0003).
  *
  * ```html
  * <ff-form-field label="Start date"><ff-date-picker min="2026-01-01" [(value)]="start" /></ff-form-field>
@@ -189,7 +200,10 @@ export class FfCalendar {
 @Component({
   selector: 'ff-date-picker',
   imports: [FfCalendar, CdkTrapFocus, LucideCalendarDays],
-  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FfDatePicker), multi: true }],
+  providers: [
+    { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FfDatePicker), multi: true },
+    { provide: NG_VALIDATORS, useExisting: forwardRef(() => FfDatePicker), multi: true },
+  ],
   host: { '[class]': 'styles().root()', '[attr.aria-label]': 'null' },
   template: `
     <div #group role="group" [attr.aria-disabled]="isDisabled() || null" [class]="styles().group()">
@@ -201,7 +215,7 @@ export class FfCalendar {
         [attr.aria-describedby]="field?.describedBy() ?? null"
         [attr.aria-invalid]="invalid() || null"
         [attr.aria-required]="field?.required() || null"
-        placeholder="YYYY-MM-DD"
+        [attr.placeholder]="messages().datePlaceholder"
         autocomplete="off"
         spellcheck="false"
         [disabled]="isDisabled()"
@@ -211,10 +225,13 @@ export class FfCalendar {
         (blur)="commit()"
         (keydown.enter)="commit()"
       />
+      @if (name(); as name) {
+        <input type="hidden" [name]="name" [value]="value() ?? ''" [disabled]="isDisabled()" />
+      }
       <button
         #button
         type="button"
-        aria-label="Choose date"
+        [attr.aria-label]="messages().chooseDate"
         aria-haspopup="dialog"
         [attr.aria-expanded]="open()"
         [disabled]="isDisabled()"
@@ -227,40 +244,46 @@ export class FfCalendar {
     <ng-template #panel>
       <div
         role="dialog"
-        aria-label="Choose date"
+        [attr.aria-label]="messages().chooseDate"
         tabindex="-1"
         cdkTrapFocus
         [class]="styles().popover()"
-        (keydown.escape)="close()"
       >
         <ff-calendar
           [value]="validValue()"
           [min]="min()"
           [max]="max()"
           [firstDay]="firstDay()"
-          (chosen)="set($event); close()"
+          (chosen)="choose($event); close()"
         />
       </div>
     </ng-template>
   `,
 })
-export class FfDatePicker implements ControlValueAccessor {
+export class FfDatePicker extends FormControlBase<string | null> implements Validator {
   /** The date, as ISO (`2026-12-21`), or null when empty. Two-way bindable: `[(value)]`. */
   readonly value = model<string | null>(null);
   readonly min = input<string>();
   readonly max = input<string>();
   /** First day of the week in the calendar: 0 Sunday, 1 Monday. */
   readonly firstDay = input(1);
-  readonly disabled = input(false, { transform: booleanAttribute });
+  /** Submits the date (or nothing, while it is invalid) with a native form. */
+  readonly name = input<string>();
   /** Accessible name, needed outside a form field. */
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly field = inject(FfFormField, { optional: true });
-  private readonly disabledByForm = signal(false);
-  protected readonly isDisabled = computed(() => this.disabled() || this.disabledByForm());
-  /** What the field shows: the value, or what is being typed. */
-  protected readonly text = linkedSignal(() => this.value() ?? '');
-  private readonly wrong = linkedSignal<string | null, boolean>({ source: this.value, computation: () => false });
+  /** What was typed is not a date that can be chosen. Until the next one, or a new value from outside. */
+  private readonly wrong = linkedSignal<string | null, boolean>({
+    source: this.value,
+    computation: (value, previous) => value === null && !!previous?.value,
+  });
+  /** What the field shows: the value, or what is being typed. Wrong text stays, to correct it. */
+  protected readonly text = linkedSignal<string | null, string>({
+    source: this.value,
+    computation: (value, previous) => (previous && untracked(this.wrong) ? previous.value : (value ?? '')),
+  });
   protected readonly invalid = computed(() => this.wrong() || !!this.field?.invalid());
   protected readonly validValue = computed(() => (parseIsoDate(this.value()) ? this.value() : null));
   protected readonly styles = computed(() => datePicker({ invalid: this.invalid(), disabled: this.isDisabled() }));
@@ -275,26 +298,36 @@ export class FfDatePicker implements ControlValueAccessor {
   private overlayRef: OverlayRef | null = null;
 
   constructor() {
+    super();
     inject(DestroyRef).onDestroy(() => this.overlayRef?.dispose());
   }
 
-  protected set(date: string | null): void {
-    this.text.set(date ?? '');
+  protected choose(date: string | null): void {
     this.wrong.set(false);
-    if (date !== this.value()) {
-      this.value.set(date);
-      this.onChange(date);
-    }
+    this.set(date);
+    this.text.set(date ?? '');
   }
 
   protected commit(): void {
     this.onTouched();
     const typed = this.text().trim();
-    if (!typed) return this.set(null);
-    if (parseIsoDate(typed) && !isOutOfRange(typed, this.min(), this.max())) this.set(typed);
-    else this.wrong.set(true);
+    if (!typed || isValidDate(typed, this.min(), this.max())) {
+      this.choose(typed || null);
+    } else {
+      this.wrong.set(true);
+      this.set(null);
+    }
     // Render now, as React does, so the field is marked before the next key.
     this.changeDetector.detectChanges();
+  }
+
+  private set(date: string | null): void {
+    if (date !== this.value()) {
+      this.value.set(date);
+      this.onChange(date);
+    }
+    // Also when the value stays null: the text may have become wrong, or right.
+    this.onValidatorChange();
   }
 
   protected toggle(): void {
@@ -318,11 +351,12 @@ export class FfDatePicker implements ControlValueAccessor {
     });
     const view = ref.attach(new TemplatePortal(this.panel(), this.viewContainer));
     ref.backdropClick().subscribe(() => this.close());
+    onOverlayEscape(ref, () => this.close());
     this.overlayRef = ref;
     this.open.set(true);
     // The chosen (or today's) day gets focus, as in React Aria's popover.
     view.detectChanges();
-    (ref.overlayElement.querySelector('[tabindex="0"][data-date]') as HTMLElement | null)?.focus();
+    ref.overlayElement.querySelector<HTMLElement>('[tabindex="0"][data-date]')?.focus();
   }
 
   protected close(): void {
@@ -332,24 +366,20 @@ export class FfDatePicker implements ControlValueAccessor {
     this.button().nativeElement.focus();
   }
 
-  // ── ControlValueAccessor: connects the picker to Angular forms ──
-  private onChange: (value: string | null) => void = () => {
-    /* replaced by registerOnChange */
-  };
-  private onTouched: () => void = () => {
-    /* replaced by registerOnTouched */
-  };
-
   writeValue(value: string | null): void {
+    this.wrong.set(false);
     this.value.set(value ?? null);
+    // Also when the value was null already: a form that resets clears wrong text too.
+    this.text.set(value ?? '');
   }
-  registerOnChange(fn: (value: string | null) => void): void {
-    this.onChange = fn;
+
+  // ── Validator: a form with a wrong date is invalid ──
+  private onValidatorChange: () => void = () => undefined;
+
+  validate(): ValidationErrors | null {
+    return this.wrong() ? { ffDate: { text: this.text() } } : null;
   }
-  registerOnTouched(fn: () => void): void {
-    this.onTouched = fn;
-  }
-  setDisabledState(disabled: boolean): void {
-    this.disabledByForm.set(disabled);
+  registerOnValidatorChange(fn: () => void): void {
+    this.onValidatorChange = fn;
   }
 }

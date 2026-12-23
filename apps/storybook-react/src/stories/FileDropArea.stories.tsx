@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { FileDropArea } from '@frankframework/ui-react';
-import { fileDropArea } from '@frankframework/ui-styles';
+import { fileDropArea } from '@frankframework/ui-styles/internal';
 import { choose, flag, text } from '../../../storybook-shared/controls';
 import { inBox } from './decorators';
 import { noop } from './data';

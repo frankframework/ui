@@ -1,7 +1,7 @@
 import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
 import { LucidePlus } from '@lucide/angular';
 import { FfButton, FfContainer, FfPageSection, FfPanel } from '@frankframework/ui-angular';
-import { pageSection } from '@frankframework/ui-styles';
+import { pageSection } from '@frankframework/ui-styles/internal';
 import { choose, text } from '../../../storybook-shared/controls';
 
 interface Args {

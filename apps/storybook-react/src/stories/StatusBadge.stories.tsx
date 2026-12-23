@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { StatusBadge, type Status } from '@frankframework/ui-react';
-import { statusBadge, statuses } from '@frankframework/ui-styles';
+import { statusBadge, statuses } from '@frankframework/ui-styles/internal';
 import { choose, text } from '../../../storybook-shared/controls';
 
 const meta = {

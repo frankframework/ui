@@ -1,7 +1,8 @@
 import { Dialog, type DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, effect, inject, input, model, TemplateRef, viewChild } from '@angular/core';
 import { LucideX } from '@lucide/angular';
-import { iconButton, modal, type ModalLayout } from '@frankframework/ui-styles';
+import { iconButton, modal, type ModalLayout } from '@frankframework/ui-styles/internal';
+import { FF_MESSAGES } from '../messages/messages';
 
 let nextId = 0;
 
@@ -35,7 +36,7 @@ let nextId = 0;
               <p [id]="subtitleId" [class]="styles().subtitle()">{{ subtitle() }}</p>
             }
           </div>
-          <button type="button" aria-label="Close" [class]="closeClasses" (click)="open.set(false)">
+          <button type="button" [attr.aria-label]="messages().close" [class]="closeClasses" (click)="open.set(false)">
             <svg lucideX aria-hidden="true"></svg>
           </button>
         </div>
@@ -59,6 +60,7 @@ export class FfModal {
   private readonly content = viewChild.required<TemplateRef<unknown>>('content');
   private ref: DialogRef | null = null;
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly titleId = `ff-modal-${nextId++}-title`;
   protected readonly subtitleId = `${this.titleId}-subtitle`;
   protected readonly closeClasses = iconButton({ size: 'sm' });

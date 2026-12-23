@@ -409,7 +409,7 @@ export function App() {
   const [properties, setProperties] = useState(initialProperties);
   const [pipeline, setPipeline] = useState(initialPipeline);
   const [files, setFiles] = useState<DocumentTab[]>(initialFiles);
-  const [file, setFile] = useState(initialFiles[0]!.id);
+  const [file, setFile] = useState(initialFiles[0].id);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [activity, setActivity] = useState(allActivity.slice(0, 5));
   const [labels, setLabels] = useState(initialLabels);
@@ -1446,6 +1446,7 @@ export function App() {
           >
             <div
               id="context-area"
+              // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- so Shift+F10 can open the menu too
               tabIndex={0}
               className="rounded-md border border-dashed border-strong px-4 py-2 text-body text-secondary outline-focus focus-visible:outline-2"
             >

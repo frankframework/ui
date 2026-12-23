@@ -116,15 +116,15 @@ export const appLogo = tv({
   base: 'flex shrink-0 items-center justify-center bg-brand leading-none font-bold tracking-tight text-on-brand select-none',
   variants: {
     size: {
-      28: 'size-7 rounded-[6px] text-[18px]',
-      40: 'size-10 rounded-[8px] text-[26px]',
+      28: 'size-7 rounded-logo-sm text-logo-md',
+      40: 'size-10 rounded-logo-md text-logo-lg',
     },
     /** The plain "!" mark is smaller: it fills the square less than a wordmark. */
     mark: { true: '' },
   },
   compoundVariants: [
-    { size: 40, mark: true, class: 'text-[18px]' },
-    { size: 28, mark: true, class: 'text-[14px]' },
+    { size: 40, mark: true, class: 'text-logo-md' },
+    { size: 28, mark: true, class: 'text-logo-sm' },
   ],
   defaultVariants: { size: 40 },
 });

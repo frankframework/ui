@@ -1,7 +1,7 @@
 import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
 import { LucideCheck } from '@lucide/angular';
 import { FfTag } from '@frankframework/ui-angular';
-import { tag } from '@frankframework/ui-styles';
+import { tag } from '@frankframework/ui-styles/internal';
 import { choose, text } from '../../../storybook-shared/controls';
 
 interface Args {

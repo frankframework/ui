@@ -5,7 +5,7 @@ import { tv } from '../tv.js';
  */
 export const fileDropArea = tv({
   slots: {
-    root: 'flex rounded-md border-[1.5px] border-dashed border-strong bg-canvas',
+    root: 'flex rounded-md border-(length:--ff-border-choice) border-dashed border-strong bg-canvas',
     content: 'flex items-center',
     chip: 'flex h-6 shrink-0 items-center justify-center rounded-full bg-action-subtle text-action [&_svg]:size-3.5',
     line: 'flex flex-wrap items-center gap-1 text-body text-primary',

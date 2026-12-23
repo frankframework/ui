@@ -56,7 +56,8 @@ This ADR lists those choices, so nobody undoes one by accident.
   Delete does the same from the tag. With no tags left, the empty text gets focus.
 - **Dates are ISO strings** (`2026-12-21`), without time zones: what forms and APIs exchange. The date picker is a
   text field (`YYYY-MM-DD`) with a button that opens a calendar in a popover; a typed date is checked on Enter or
-  when the field is left and, when wrong or out of range, marks the field invalid and keeps the text. Not React
+  when the field is left and, when wrong or out of range, marks the field invalid and keeps the text. The value is then empty (`null`), so a form cannot send an old
+  date; an Angular form control also gets the error `ffDate`. Not React
   Aria's DateField (a field per part): our own code in both, on one model (`calendar-model.ts`).
 - **Calendar:** the WAI-ARIA date picker grid with one Tab stop: arrows by a day and a week, Home and End to the
   start and end of the week, Page Up and Page Down by a month, with Shift by a year. Days out of range are
@@ -75,6 +76,7 @@ This ADR lists those choices, so nobody undoes one by accident.
 - **Choosing an item returns focus to the trigger.** Escape does the same.
 - **Modals and popovers focus the dialog itself** when they open; Tab then goes to the first control. Focus
   stays inside a modal; Escape and the backdrop close both; focus returns to where it was.
+- **Escape closes the overlay on top only:** a calendar, popover, list or menu in a modal closes, the modal stays.
 - **Tooltips** open after 500 ms of hover, or at once on keyboard focus (not on a click). They describe the
   element (`aria-describedby`) and never replace its name, so an icon button still needs its `label`. They
   follow the element when the page scrolls. The React tooltip keeps its own open state and only uses React
@@ -133,7 +135,10 @@ This ADR lists those choices, so nobody undoes one by accident.
 - **Data grid**, next to the table, for property pages and other cells to edit: the WAI-ARIA grid with one Tab
   stop. Arrows move between cells, Home and End along the row, Ctrl+Home and Ctrl+End to the first and last cell,
   Page Up and Page Down by a page. Enter, F2 or typing edits an editable cell; Enter saves, Escape cancels, both
-  return focus to the cell. Space selects the row, or sorts in a sortable header; Ctrl+A selects all. Our own
+  return focus to the cell. Space selects the row, or sorts in a sortable header; Ctrl+A selects all.
+  Keys pressed in a control inside a cell belong to that control, except in the grid's own row checkboxes. Keys with
+  Alt, or that an input method is using, are left alone. "Select all" is about the rows that show: selected rows that
+  are filtered out stay selected. Our own
   code in both, on one model (`grid-model.ts`).
 - **Reorder list:** drag by the handle, or with the keyboard: Space or Enter picks up an item, the arrows (Home,
   End) move it, Space or Enter drops it, Escape or Tab puts it back. Every step is announced. Our own code in
@@ -194,6 +199,12 @@ This ADR lists those choices, so nobody undoes one by accident.
 - **Options never become attributes the browser reads.** Angular also writes a static input to the element.
   So the stack's options are `alignItems` and `justifyContent`: an `align` attribute centres a div's text. And
   a component with a `title` input removes the attribute, or the whole card shows its title as a tooltip.
+
+### Texts
+
+- **Every text the components show or say themselves is in one list** (`messages.ts` in the styles package), in English;
+  an app replaces them once (`provideFfMessages`, `MessagesProvider`). A text passed to a component wins. Dates and
+  numbers follow the browser's locale.
 
 ### Feedback
 

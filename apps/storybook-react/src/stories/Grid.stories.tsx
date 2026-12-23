@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Grid, Panel } from '@frankframework/ui-react';
-import { grid } from '@frankframework/ui-styles';
+import { grid } from '@frankframework/ui-styles/internal';
 import { choose, text } from '../../../storybook-shared/controls';
 
 const meta = {

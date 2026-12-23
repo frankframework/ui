@@ -12,7 +12,7 @@ import {
   RailItem,
   type PaneProps,
 } from '@frankframework/ui-react';
-import { paneDefaults } from '@frankframework/ui-styles';
+import { paneDefaults } from '@frankframework/ui-styles/internal';
 import { choose, text } from '../../../storybook-shared/controls';
 import { inBox } from './decorators';
 

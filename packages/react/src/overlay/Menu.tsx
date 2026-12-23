@@ -1,3 +1,5 @@
+'use client';
+
 import { useRef, useState, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import {
   Menu as AriaMenu,
@@ -9,7 +11,7 @@ import {
   type Key,
 } from 'react-aria-components';
 import { createPortal } from 'react-dom';
-import { menu } from '@frankframework/ui-styles';
+import { menu } from '@frankframework/ui-styles/internal';
 import { asDomElement } from './as-dom-element.js';
 
 export interface DropdownMenuProps {

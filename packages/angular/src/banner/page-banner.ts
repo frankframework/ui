@@ -1,6 +1,12 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, inject } from '@angular/core';
 import { LucideCircleCheck, LucideCircleX, LucideInfo, LucideTriangleExclamationPoint } from '@lucide/angular';
-import { pageBanner, pageBannerGrouped, type BannerIssueSeverity, type BannerTone } from '@frankframework/ui-styles';
+import {
+  pageBanner,
+  pageBannerGrouped,
+  type BannerIssueSeverity,
+  type BannerTone,
+} from '@frankframework/ui-styles/internal';
+import { FF_MESSAGES } from '../messages/messages';
 
 /**
  * A message about the whole page, below the page header. Spec: design-system/components/page-banner.md
@@ -94,7 +100,9 @@ export interface BannerIssue {
             ></svg>
           }
           <span [class]="styles().issueTitle()">
-            <span class="sr-only">{{ issue.severity === 'error' ? 'Error: ' : 'Warning: ' }}</span>{{ issue.title }}
+            <span class="sr-only">{{
+              issue.severity === 'error' ? messages().errorPrefix : messages().warningPrefix
+            }}</span>{{ issue.title }}
           </span>
           @if (issue.detail) {
             <span [class]="styles().issueDetail()">{{ issue.detail }}</span>
@@ -112,5 +120,6 @@ export class FfPageBannerGrouped {
   readonly summary = input<string>();
   readonly issues = input.required<BannerIssue[]>();
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly styles = computed(() => pageBannerGrouped({ tone: this.tone() }));
 }

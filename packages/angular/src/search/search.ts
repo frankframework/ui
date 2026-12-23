@@ -1,17 +1,10 @@
-import {
-  booleanAttribute,
-  Component,
-  computed,
-  ElementRef,
-  forwardRef,
-  input,
-  model,
-  signal,
-  viewChild,
-} from '@angular/core';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import { Component, ElementRef, forwardRef, input, model, viewChild, inject } from '@angular/core';
+import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { LucideSearch, LucideX } from '@lucide/angular';
-import { search } from '@frankframework/ui-styles';
+import { search, isComposing } from '@frankframework/ui-styles/internal';
+import { FormControlBase } from '../forms/form-control';
+import { FF_MESSAGES } from '../messages/messages';
+import { FfFormField } from '../form-field/form-field';
 
 /**
  * Search input with a clear button. Escape clears it too. Spec: design-system/components/search.md
@@ -31,7 +24,11 @@ import { search } from '@frankframework/ui-styles';
     <input
       #input
       type="search"
-      [attr.aria-label]="ariaLabel()"
+      [attr.id]="field?.controlId"
+      [attr.aria-label]="ariaLabel() ?? (field ? null : messages().search)"
+      [attr.aria-describedby]="field?.describedBy()"
+      [attr.aria-invalid]="field?.invalid() || null"
+      [attr.aria-required]="field?.required() || null"
       [placeholder]="placeholder()"
       [disabled]="isDisabled()"
       [value]="value()"
@@ -42,24 +39,29 @@ import { search } from '@frankframework/ui-styles';
     />
     @if (value() && !isDisabled()) {
       <!-- Not in the tab order: Escape does the same from the keyboard. -->
-      <button type="button" tabindex="-1" aria-label="Clear search" [class]="styles.clear()" (click)="clear()">
+      <button
+        type="button"
+        tabindex="-1"
+        [attr.aria-label]="messages().clearSearch"
+        [class]="styles.clear()"
+        (click)="clear()"
+      >
         <svg lucideX aria-hidden="true"></svg>
       </button>
     }
   `,
 })
-export class FfSearch implements ControlValueAccessor {
+export class FfSearch extends FormControlBase<string> {
   /** The text. Two-way bindable: `[(value)]`. */
   readonly value = model('');
   readonly placeholder = input('');
-  readonly disabled = input(false, { transform: booleanAttribute });
-  /** Accessible name, for when there is no visible label. Default: "Search". */
-  readonly ariaLabel = input('Search', { alias: 'aria-label' });
+  /** Accessible name, for when there is no visible label. Default: "Search", or the label of its form field. */
+  readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
 
+  protected readonly messages = inject(FF_MESSAGES);
+  protected readonly field = inject(FfFormField, { optional: true });
   protected readonly styles = search();
   private readonly input = viewChild.required<ElementRef<HTMLInputElement>>('input');
-  private readonly disabledByForm = signal(false);
-  protected readonly isDisabled = computed(() => this.disabled() || this.disabledByForm());
 
   protected change(value: string): void {
     this.value.set(value);
@@ -73,30 +75,13 @@ export class FfSearch implements ControlValueAccessor {
 
   /** Escape clears the text; with no text it is left to the page (to close a dialog, for example). */
   protected escape(event: Event): void {
-    if (!this.value()) return;
+    if (!this.value() || isComposing(event as KeyboardEvent)) return;
     event.preventDefault();
     event.stopPropagation();
     this.change('');
   }
 
-  // ── ControlValueAccessor: connects the search to Angular forms ──
-  private onChange: (value: string) => void = () => {
-    /* replaced by registerOnChange */
-  };
-  protected onTouched: () => void = () => {
-    /* replaced by registerOnTouched */
-  };
-
   writeValue(value: string | null): void {
     this.value.set(value ?? '');
-  }
-  registerOnChange(fn: (value: string) => void): void {
-    this.onChange = fn;
-  }
-  registerOnTouched(fn: () => void): void {
-    this.onTouched = fn;
-  }
-  setDisabledState(disabled: boolean): void {
-    this.disabledByForm.set(disabled);
   }
 }

@@ -1,6 +1,6 @@
 import { argsToTemplate, type Meta, type StoryObj } from '@storybook/angular';
 import { FfEnvChip } from '@frankframework/ui-angular';
-import { envChip, environmentOrder, environments } from '@frankframework/ui-styles';
+import { envChip, environmentOrder, environments } from '@frankframework/ui-styles/internal';
 import { choose } from '../../../storybook-shared/controls';
 
 type Args = FfEnvChip;

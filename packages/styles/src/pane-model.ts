@@ -80,13 +80,27 @@ export function paneStorageKey(layoutKey: string, side: PaneSide): string {
   return `ff-pane:${layoutKey}:${side}`;
 }
 
-/** Reads a remembered pane, or `undefined` when there is none or it cannot be read. */
-export function readPaneMemory(storage: Pick<Storage, 'getItem'> | undefined, key: string): PaneMemory | undefined {
+/** The stored text of a pane, or `null` when there is none or storage is blocked. */
+export function readPaneText(storage: Pick<Storage, 'getItem'> | undefined, key: string): string | null {
   try {
-    const value: unknown = JSON.parse(storage?.getItem(key) ?? 'null');
+    return storage?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What a pane remembers, from its stored text; `undefined` when there is none or it makes no sense. The width is
+ * kept within the limits, which may have changed since it was stored.
+ */
+export function parsePaneMemory(text: string | null, limits: Pick<PaneLimits, 'min' | 'max'>): PaneMemory | undefined {
+  try {
+    const value: unknown = JSON.parse(text ?? 'null');
     if (typeof value !== 'object' || value === null) return undefined;
     const { size, open } = value as Record<string, unknown>;
-    return typeof size === 'number' && typeof open === 'boolean' ? { size, open } : undefined;
+    return typeof size === 'number' && typeof open === 'boolean'
+      ? { size: clampPaneSize(size, limits), open }
+      : undefined;
   } catch {
     return undefined;
   }

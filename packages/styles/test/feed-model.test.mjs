@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { feedKeyAction } from '../dist/index.js';
+import { feedKeyAction } from '../dist/internal.js';
 
 test('Page Down and Page Up move between articles; past the last, more loads', () => {
   assert.deepEqual(feedKeyAction({ key: 'PageDown' }, 0, 3), { type: 'focus', index: 1 });

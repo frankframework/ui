@@ -1,9 +1,14 @@
-import { Label, Slider as AriaSlider, SliderOutput, SliderThumb, SliderTrack } from 'react-aria-components';
-import type { CSSProperties } from 'react';
-import { slider } from '@frankframework/ui-styles';
+'use client';
 
-export interface SliderProps<T extends number | number[]> {
-  /** Shown above the track, with the value on the right. Without it, give `aria-label`. */
+import { Label, Slider as AriaSlider, SliderOutput, SliderThumb, SliderTrack } from 'react-aria-components';
+import { useImperativeHandle, useRef, type CSSProperties, type Ref } from 'react';
+import { slider } from '@frankframework/ui-styles/internal';
+import { useFormField } from '../form-field/FormField.js';
+import { useMessages } from '../messages/Messages.js';
+import type { AriaNativeProps } from '../native-props.js';
+
+export interface SliderProps<T extends number | number[]> extends AriaNativeProps {
+  /** Shown above the track, with the value on the right. Without it, give `aria-label` or use a FormField. */
   label?: string;
   'aria-label'?: string;
   /** One number, or two for a range with two thumbs. */
@@ -24,7 +29,10 @@ export interface SliderProps<T extends number | number[]> {
   /** Names of the two thumbs of a range. Default: "Minimum" and "Maximum". */
   thumbLabels?: [string, string];
   disabled?: boolean;
-  id?: string;
+  /** Submits the value with a native form; a range submits two values under this name. */
+  name?: string;
+  /** The (first) thumb's input, to focus it. */
+  ref?: Ref<HTMLInputElement>;
   className?: string;
 }
 
@@ -48,17 +56,26 @@ export function Slider<T extends number | number[]>({
   max = 100,
   step = 1,
   formatOptions,
-  thumbLabels = ['Minimum', 'Maximum'],
+  thumbLabels,
   disabled,
-  id,
+  name,
+  ref,
   className,
-  ...aria
+  ...props
 }: SliderProps<T>) {
+  const messages = useMessages();
+  // The field's label by name, not by id: the thumbs are labelled by this group, and an id is only followed once.
+  const field = useFormField();
+  const labels = thumbLabels ?? [messages.minimum, messages.maximum];
+  const input = useRef<HTMLInputElement>(null);
+  useImperativeHandle(ref, () => input.current!);
   const styles = slider({ disabled });
   return (
     <AriaSlider<T>
-      {...aria}
-      id={id}
+      {...props}
+      id={field?.controlId ?? props.id}
+      aria-label={props['aria-label'] ?? (label ? undefined : field?.label)}
+      aria-describedby={field?.describedBy}
       value={value}
       defaultValue={defaultValue}
       onChange={onChange}
@@ -91,7 +108,10 @@ export function Slider<T extends number | number[]>({
                 <SliderThumb
                   key={index}
                   index={index}
-                  aria-label={range ? thumbLabels[index] : undefined}
+                  name={name}
+                  inputRef={index === 0 ? input : undefined}
+                  isInvalid={field?.invalid}
+                  aria-label={range ? labels[index] : undefined}
                   className={styles.thumb()}
                   // Centred by the recipe (the same in Angular), not by React Aria's inline transform.
                   style={({ defaultStyle }) => ({ ...defaultStyle, transform: undefined })}

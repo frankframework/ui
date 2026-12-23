@@ -1,53 +1,18 @@
-export * from './components/app-shell.js';
-export * from './components/banner.js';
-export * from './components/button.js';
-export * from './components/card.js';
-export * from './components/choice.js';
-export * from './components/combobox.js';
-export * from './components/disclosure.js';
-export * from './components/empty-state.js';
-export * from './components/environment.js';
-export * from './components/file-upload.js';
-export * from './components/filter-toolbar.js';
-export * from './components/form-field.js';
-export * from './components/icon-button.js';
-export * from './components/key-value.js';
-export * from './components/layout.js';
-export * from './components/number-field.js';
-export * from './components/slider.js';
-export * from './components/split-view.js';
-export * from './components/pane-layout.js';
-export * from './components/reorder-list.js';
-export * from './components/command-palette.js';
-export * from './components/calendar.js';
-export * from './components/feed.js';
-export * from './components/overlay.js';
-export * from './components/pagination.js';
-export * from './components/progress-meter.js';
-export * from './components/search.js';
-export * from './components/segmented-control.js';
-export * from './components/select.js';
-export * from './components/spinner.js';
-export * from './components/status.js';
-export * from './components/table.js';
-export * from './components/data-grid.js';
-export * from './components/tabs.js';
-export * from './components/document-tabs.js';
-export * from './components/tag-group.js';
-export * from './components/text-field.js';
-export * from './components/toolbar.js';
-export * from './components/tree.js';
-export * from './components/toast.js';
-export { themeNames, tv } from './tv.js';
-export * from './theme.js';
-export * from './tree-model.js';
-export * from './number-model.js';
-export * from './split-model.js';
-export * from './pane-model.js';
-export * from './document-tabs-model.js';
-export * from './grid-model.js';
-export * from './reorder-model.js';
-export * from './command-model.js';
-export * from './calendar-model.js';
-export * from './feed-model.js';
-export * from './announcer.js';
+/**
+ * The public API, covered by semantic versioning: theme, announcements, interface text and the shared vocabulary
+ * (environments and statuses). The recipes and models behind the components are in `./internal`.
+ */
+export {
+  createThemeStore,
+  themeScript,
+  themeStore,
+  type Density,
+  type Theme,
+  type ThemePreference,
+  type ThemeState,
+  type ThemeStore,
+} from './theme.js';
+export { announce, clearAnnouncements, type Politeness } from './announcer.js';
+export { defaultMessages, mergeMessages, type MessageOverrides, type Messages } from './messages.js';
+export { environmentOrder, environments, type Environment } from './components/environment.js';
+export { statuses, type Status } from './components/status.js';

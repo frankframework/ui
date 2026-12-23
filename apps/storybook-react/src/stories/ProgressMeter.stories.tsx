@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ProgressMeter } from '@frankframework/ui-react';
-import { progressMeter } from '@frankframework/ui-styles';
+import { progressMeter } from '@frankframework/ui-styles/internal';
 import { choose, text } from '../../../storybook-shared/controls';
 import { inBox } from './decorators';
 

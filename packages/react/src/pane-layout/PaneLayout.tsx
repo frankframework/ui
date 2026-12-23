@@ -1,11 +1,15 @@
+'use client';
+
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentProps,
   type CSSProperties,
   type KeyboardEvent,
@@ -15,6 +19,7 @@ import {
 import { PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import {
   browserStorage,
+  hasModifier,
   iconButton,
   pane,
   paneDefaults,
@@ -25,12 +30,15 @@ import {
   paneKeyAction,
   paneLayout,
   paneStorageKey,
-  readPaneMemory,
+  parsePaneMemory,
+  readPaneText,
   writePaneMemory,
   type PaneChange,
   type PaneCollapsed,
   type PaneSide,
-} from '@frankframework/ui-styles';
+} from '@frankframework/ui-styles/internal';
+import { useMessages } from '../messages/Messages.js';
+import type { NativeProps } from '../native-props.js';
 
 export type { PaneCollapsed, PaneSide };
 
@@ -110,7 +118,7 @@ export function PaneMain({ className, ...props }: ComponentProps<'div'>) {
   return <div className={paneLayout().main({ class: className })} {...props} />;
 }
 
-export interface PaneProps {
+export interface PaneProps extends NativeProps<'section', 'id' | 'ref'> {
   /** `start`: left. `end`: right. */
   side: PaneSide;
   /** Name of the pane: its landmark, its separator and its strip ("Adapters"). */
@@ -134,8 +142,10 @@ export interface PaneProps {
   step?: number;
   /** What a closed pane leaves: `strip` (default), a strip to open it again; `hidden`, nothing. */
   collapsed?: PaneCollapsed;
-  className?: string;
 }
+
+/** Nothing to listen to: only this pane changes its memory. */
+const noSubscription = () => () => undefined;
 
 /** A drag in progress: from the separator, or from the strip (a click until the pointer moves). */
 type Drag = { from: 'separator'; startSize: number } | { from: 'strip'; startX: number; moved: boolean };
@@ -156,15 +166,25 @@ export function Pane({
   step = paneDefaults.step,
   collapsed = 'strip',
   className,
+  ...props
 }: PaneProps) {
+  const messages = useMessages();
   const layout = useContext(LayoutContext);
   const storageKey = layout?.storageKey === undefined ? undefined : paneStorageKey(layout.storageKey, side);
-  // Read once, on the first render; on the server there is no storage and the defaults apply.
-  const [memory] = useState(() => (storageKey ? readPaneMemory(browserStorage(), storageKey) : undefined));
-  const [ownSize, setOwnSize] = useState(memory?.size ?? defaultSize);
-  const [ownOpen, setOwnOpen] = useState(memory?.open ?? defaultOpen);
-  const size = sizeProp ?? ownSize;
-  const open = openProp ?? ownOpen;
+  // What the last visit left. The server has no storage: it renders the defaults, and so does the browser while it
+  // hydrates; React then renders again with what is stored.
+  const stored = useSyncExternalStore(
+    noSubscription,
+    () => (storageKey ? readPaneText(browserStorage(), storageKey) : null),
+    () => null,
+  );
+  const memory = useMemo(() => parsePaneMemory(stored, { min, max }), [stored, min, max]);
+  const [defaults] = useState({ size: defaultSize, open: defaultOpen });
+  // Undefined until the user changes them.
+  const [ownSize, setOwnSize] = useState<number>();
+  const [ownOpen, setOwnOpen] = useState<boolean>();
+  const size = sizeProp ?? ownSize ?? memory?.size ?? defaults.size;
+  const open = openProp ?? ownOpen ?? memory?.open ?? defaults.open;
 
   const panelId = `${useId()}-pane`;
   const root = useRef<HTMLDivElement>(null);
@@ -199,15 +219,20 @@ export function Pane({
   };
 
   useEffect(() => {
-    if (storageKey) writePaneMemory(browserStorage(), storageKey, { size, open });
-  }, [storageKey, size, open]);
+    // Only what the user changed: on the first render this would overwrite the memory with the defaults.
+    if (storageKey && (ownSize !== undefined || ownOpen !== undefined))
+      writePaneMemory(browserStorage(), storageKey, { size, open });
+  }, [storageKey, ownSize, ownOpen, size, open]);
 
+  // A PaneToggle keeps its handle over many renders; through the ref it always calls the latest `onOpenChange`.
+  const latestSetOpen = useRef(setOpen);
+  useEffect(() => {
+    latestSetOpen.current = setOpen;
+  });
   const register = layout?.register;
   useEffect(() => {
-    register?.(side, { label, panelId, open, setOpen });
+    register?.(side, { label, panelId, open, setOpen: (next) => latestSetOpen.current(next) });
     return () => register?.(side, undefined);
-    // setOpen changes every render; the handle only needs refreshing when what it shows changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [register, side, label, panelId, open]);
 
   // Focus follows the control: closed, to the strip; open, to the collapse button (or the separator).
@@ -219,6 +244,7 @@ export function Pane({
   }, [open]);
 
   const onSeparatorKeyDown = (event: KeyboardEvent) => {
+    if (hasModifier(event)) return;
     const change = paneKeyAction(event.key, side, size, { min, max, step });
     if (!change) return;
     event.preventDefault();
@@ -268,7 +294,7 @@ export function Pane({
     <button
       ref={strip}
       type="button"
-      aria-label={`Show ${label}`}
+      aria-label={messages.showPane(label)}
       aria-expanded={false}
       aria-controls={panelId}
       data-dragging={dragging === 'strip' || undefined}
@@ -285,6 +311,8 @@ export function Pane({
   );
 
   const separatorElement = showSeparator && (
+    // A focusable separator is a widget (WAI-ARIA window splitter); the rule only knows the line.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
       ref={separator}
       role="separator"
@@ -303,7 +331,7 @@ export function Pane({
   );
 
   const panel = (
-    <section id={panelId} aria-label={label} className={styles.panel()}>
+    <section {...props} id={panelId} aria-label={label} className={styles.panel()}>
       {children}
     </section>
   );
@@ -348,30 +376,30 @@ export function Pane({
   );
 }
 
-export interface PaneHeaderProps {
+export interface PaneHeaderProps extends NativeProps<'div', 'title'> {
   /** The pane's title. */
   title: string;
   /** Buttons at the other end. */
   actions?: ReactNode;
-  className?: string;
 }
 
 /**
  * The top of a pane: its title, and the collapse button at the page's edge. That is where the strip's open
  * button shows when the pane is closed, so the control stays in one place.
  */
-export function PaneHeader({ title, actions, className }: PaneHeaderProps) {
+export function PaneHeader({ title, actions, className, ...props }: PaneHeaderProps) {
+  const messages = useMessages();
   const context = useContext(PaneContext);
   if (!context) throw new Error('PaneHeader must be inside a Pane');
   const { side, label, panelId, setOpen, registerCollapse } = context;
   const styles = paneHeader({ side });
   const Collapse = side === 'start' ? PanelLeftClose : PanelRightClose;
   return (
-    <div className={styles.root({ class: className })}>
+    <div className={styles.root({ class: className })} {...props}>
       <button
         ref={registerCollapse}
         type="button"
-        aria-label={`Hide ${label}`}
+        aria-label={messages.hidePane(label)}
         aria-expanded={true}
         aria-controls={panelId}
         className={iconButton({ variant: 'ghost', size: 'md' })}
@@ -385,16 +413,16 @@ export function PaneHeader({ title, actions, className }: PaneHeaderProps) {
   );
 }
 
-export interface PaneToggleProps {
+export interface PaneToggleProps extends NativeProps<'button'> {
   side: PaneSide;
-  className?: string;
 }
 
 /**
  * Shows and hides a pane of the `PaneLayout` around it, from elsewhere on the page (a toolbar). Needed for a
  * pane with `collapsed="hidden"`, which leaves no strip.
  */
-export function PaneToggle({ side, className }: PaneToggleProps) {
+export function PaneToggle({ side, className, ...props }: PaneToggleProps) {
+  const messages = useMessages();
   const handle = useContext(LayoutContext)?.panes[side];
   if (!handle) return null;
   const Icon =
@@ -402,11 +430,12 @@ export function PaneToggle({ side, className }: PaneToggleProps) {
   return (
     <button
       type="button"
-      aria-label={`${handle.open ? 'Hide' : 'Show'} ${handle.label}`}
+      aria-label={handle.open ? messages.hidePane(handle.label) : messages.showPane(handle.label)}
       aria-expanded={handle.open}
       aria-controls={handle.panelId}
       className={iconButton({ variant: 'ghost', size: 'md', class: className })}
       onClick={() => handle.setOpen(!handle.open)}
+      {...props}
     >
       <Icon aria-hidden="true" />
     </button>

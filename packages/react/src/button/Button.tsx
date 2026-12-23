@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { LoaderCircle } from 'lucide-react';
-import { button, spinner, type ButtonSize, type ButtonVariant } from '@frankframework/ui-styles';
+import { button, spinner, type ButtonSize, type ButtonVariant } from '@frankframework/ui-styles/internal';
 
 export type { ButtonSize, ButtonVariant };
 

@@ -1,6 +1,6 @@
 import { argsToTemplate, type Meta, type StoryObj } from '@storybook/angular';
 import { FfStatusBadge } from '@frankframework/ui-angular';
-import { statusBadge, statuses } from '@frankframework/ui-styles';
+import { statusBadge, statuses } from '@frankframework/ui-styles/internal';
 import { choose, text } from '../../../storybook-shared/controls';
 
 type Args = FfStatusBadge;

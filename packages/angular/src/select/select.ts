@@ -1,11 +1,13 @@
 import { CdkConnectedOverlay, CdkOverlayOrigin, type ConnectedPosition } from '@angular/cdk/overlay';
 import { Combobox, ComboboxPopup, ComboboxWidget } from '@angular/aria/combobox';
 import { Listbox, Option } from '@angular/aria/listbox';
-import { booleanAttribute, Component, computed, forwardRef, inject, input, model, signal } from '@angular/core';
-import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
+import { Component, computed, forwardRef, inject, input, model, signal } from '@angular/core';
+import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { LucideCheck, LucideChevronDown } from '@lucide/angular';
-import { select } from '@frankframework/ui-styles';
+import { select } from '@frankframework/ui-styles/internal';
 import { FfFormField } from '../form-field/form-field';
+import { FormControlBase } from '../forms/form-control';
+import { FF_MESSAGES } from '../messages/messages';
 
 export interface SelectOption {
   value: string;
@@ -39,7 +41,7 @@ export interface SelectOption {
   host: { '[class]': 'styles().root()', '[attr.aria-label]': 'null' },
   templateUrl: './select.html',
 })
-export class FfSelect implements ControlValueAccessor {
+export class FfSelect extends FormControlBase<string | null> {
   private static nextId = 0;
   private readonly id = `ff-select-${FfSelect.nextId++}`;
   /** Inside a form field: labelled, described and marked invalid by the field. */
@@ -48,21 +50,20 @@ export class FfSelect implements ControlValueAccessor {
   protected readonly valueId = `${this.id}-value`;
 
   readonly options = input.required<SelectOption[]>();
-  readonly placeholder = input('Select an option');
-  readonly disabled = input(false, { transform: booleanAttribute });
+  /** Default: "Select an option". */
+  readonly placeholder = input<string>();
   /** Accessible name, required when there is no visible label. */
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
   /** Selected value. Two-way bindable: `[(value)]`. */
   readonly value = model<string | null>(null);
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly expanded = signal(false);
   protected readonly positions: ConnectedPosition[] = [
     { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 4 },
     { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -4 },
   ];
 
-  private readonly disabledByForm = signal(false);
-  protected readonly isDisabled = computed(() => this.disabled() || this.disabledByForm());
   protected readonly selectedOption = computed(() => this.options().find((option) => option.value === this.value()));
   protected readonly styles = computed(() =>
     select({
@@ -86,24 +87,7 @@ export class FfSelect implements ControlValueAccessor {
     this.expanded.set(false);
   }
 
-  // ── ControlValueAccessor: connects the select to Angular forms ──
-  private onChange: (value: string | null) => void = () => {
-    /* replaced by registerOnChange */
-  };
-  protected onTouched: () => void = () => {
-    /* replaced by registerOnTouched */
-  };
-
   writeValue(value: string | null): void {
     this.value.set(value);
-  }
-  registerOnChange(fn: (value: string | null) => void): void {
-    this.onChange = fn;
-  }
-  registerOnTouched(fn: () => void): void {
-    this.onTouched = fn;
-  }
-  setDisabledState(disabled: boolean): void {
-    this.disabledByForm.set(disabled);
   }
 }

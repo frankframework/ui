@@ -8,7 +8,7 @@ import {
   monthGrid,
   parseIsoDate,
   weekday,
-} from '../dist/index.js';
+} from '../dist/internal.js';
 
 test('parseIsoDate accepts real dates only', () => {
   assert.deepEqual(parseIsoDate('2026-12-21'), { year: 2026, month: 12, day: 21 });

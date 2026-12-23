@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Panel, type LayoutBackground } from '@frankframework/ui-react';
-import { panel } from '@frankframework/ui-styles';
+import { panel } from '@frankframework/ui-styles/internal';
 import { choose, text } from '../../../storybook-shared/controls';
 
 const meta = {

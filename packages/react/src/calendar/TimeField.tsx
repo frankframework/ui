@@ -1,5 +1,7 @@
+'use client';
+
 import type { ComponentProps } from 'react';
-import { timeField } from '@frankframework/ui-styles';
+import { timeField } from '@frankframework/ui-styles/internal';
 import { useFieldControlProps } from '../form-field/FormField.js';
 
 export type TimeFieldProps = Omit<ComponentProps<'input'>, 'type'>;
@@ -10,5 +12,5 @@ export type TimeFieldProps = Omit<ComponentProps<'input'>, 'type'>;
  * and screen readers, the same in React and Angular.
  */
 export function TimeField({ className, ...props }: TimeFieldProps) {
-  return <input type="time" className={timeField({ class: className })} {...useFieldControlProps(props)} />;
+  return <input type="time" {...useFieldControlProps(props)} className={timeField({ class: className })} />;
 }

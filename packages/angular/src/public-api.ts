@@ -10,6 +10,7 @@ export * from './environment/environment';
 export * from './feedback/feedback';
 export * from './file-upload/file-upload';
 export * from './filter-toolbar/filter-toolbar';
+export * from './form-field/field-control';
 export * from './form-field/form-field';
 export * from './icon-button/icon-button';
 export * from './key-value/key-value';
@@ -69,12 +70,16 @@ export type {
   TableCellKind,
   TagTone,
   ToastStatus,
-} from '@frankframework/ui-styles';
+} from '@frankframework/ui-styles/internal';
+export * from './messages/messages';
 export {
   announce,
   clearAnnouncements,
+  defaultMessages,
   themeScript,
   type Density,
+  type MessageOverrides,
+  type Messages,
   type Politeness,
   type Theme,
   type ThemePreference,

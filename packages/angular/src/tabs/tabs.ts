@@ -10,7 +10,7 @@ import {
   input,
   model,
 } from '@angular/core';
-import { tabs } from '@frankframework/ui-styles';
+import { tabs, hasModifier } from '@frankframework/ui-styles/internal';
 
 let nextId = 0;
 
@@ -41,7 +41,7 @@ export class FfTabs {
   readonly selected = model<string>();
 
   readonly id = `ff-tabs-${nextId++}`;
-  private readonly tabs = contentChildren(
+  private readonly tabs = contentChildren<FfTab>(
     forwardRef(() => FfTab),
     { descendants: true },
   );
@@ -67,8 +67,8 @@ export class FfTabs {
         : to === 'last'
           ? enabled[enabled.length - 1]
           : enabled[(index + (to === 'next' ? 1 : -1) + enabled.length) % enabled.length];
-    target!.focus();
-    this.selected.set(target!.value());
+    target.focus();
+    this.selected.set(target.value());
     // Show the new panel now, as React does after a key press: a quick Tab must land on it.
     this.changeDetector.detectChanges();
   }
@@ -129,7 +129,7 @@ export class FfTab {
 
   protected onKeydown(event: KeyboardEvent): void {
     const to = keys[event.key];
-    if (!to) return;
+    if (!to || hasModifier(event)) return;
     event.preventDefault();
     this.tabs.move(this, to);
   }

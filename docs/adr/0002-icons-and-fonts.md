@@ -1,6 +1,6 @@
 # ADR 0002: Icons and fonts
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-18
 - **Issue:** #14
 

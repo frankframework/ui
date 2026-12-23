@@ -1,6 +1,6 @@
 import { booleanAttribute, Component, computed, input } from '@angular/core';
 import { LucideCircleExclamationPoint } from '@lucide/angular';
-import { formField } from '@frankframework/ui-styles';
+import { formField } from '@frankframework/ui-styles/internal';
 
 let nextId = 0;
 
@@ -15,7 +15,8 @@ let nextId = 0;
  * ```
  *
  * The control inside gets its id, `aria-describedby`, `aria-invalid` and `aria-required` from this field.
- * Disabled styling follows the control, also when an Angular form disables it.
+ * Disabled styling follows the control, also when an Angular form disables it. One control per field: every input,
+ * select, slider, radio group and segmented control here. Checkbox and toggle have a label of their own.
  */
 @Component({
   selector: 'ff-form-field',
@@ -33,7 +34,7 @@ export class FfFormField {
   readonly required = input(false, { transform: booleanAttribute });
 
   private readonly id = `ff-field-${nextId++}`;
-  /** Read by the control inside (ff-input, ff-textarea, ff-select). */
+  /** Read by the control inside. */
   readonly controlId = `${this.id}-control`;
   readonly messageId = `${this.id}-message`;
   readonly labelId = `${this.id}-label`;
@@ -45,14 +46,15 @@ export class FfFormField {
   protected readonly styles = computed(() => formField({ invalid: this.invalid() }));
 
   /**
-   * A label only focuses inputs and textareas by itself. For other controls (a select's trigger) it focuses
-   * them here, without clicking them: clicking the label should not open a select.
+   * A label only focuses inputs and textareas by itself. Other controls are focused here: a select's trigger,
+   * without clicking it (that would open it); in a group (radios, a slider) the checked or else the first input.
    */
   protected focusControl(event: MouseEvent): void {
     const control = (event.currentTarget as HTMLElement).ownerDocument.getElementById(this.controlId);
     if (control && !(control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement)) {
       event.preventDefault();
-      control.focus();
+      const input = control.querySelector<HTMLElement>('input:checked') ?? control.querySelector<HTMLElement>('input');
+      (control.matches('[role=group], [role=radiogroup]') && input ? input : control).focus();
     }
   }
 }

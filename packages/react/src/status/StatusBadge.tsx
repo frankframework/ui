@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+'use client';
+
+import type { ComponentProps } from 'react';
 import {
   fileTypeTag,
   statusBadge,
@@ -7,17 +9,18 @@ import {
   type Status,
   type StatusBadgeSize,
   type TagTone,
-} from '@frankframework/ui-styles';
+} from '@frankframework/ui-styles/internal';
+import { useMessages } from '../messages/Messages.js';
+import type { NativeProps } from '../native-props.js';
 
 export type { Status, StatusBadgeSize, TagTone };
 
-export interface StatusBadgeProps {
+export interface StatusBadgeProps extends NativeProps<'span'> {
   status: Status;
   /** Default: `sm`. `md` adds a border. */
   size?: StatusBadgeSize;
   /** Replaces the standard label ("Healthy" …). Keep it short. */
   label?: string;
-  className?: string;
 }
 
 /**
@@ -28,25 +31,23 @@ export interface StatusBadgeProps {
  * <StatusBadge status="needs-attention" />
  * ```
  */
-export function StatusBadge({ status, size, label, className }: StatusBadgeProps) {
-  const { tone, glyph, label: standardLabel } = statuses[status];
+export function StatusBadge({ status, size, label, className, ...props }: StatusBadgeProps) {
+  const messages = useMessages();
+  const { tone, glyph } = statuses[status];
   const styles = statusBadge({ tone, size });
   return (
-    <span className={styles.root({ class: className })}>
+    <span className={styles.root({ class: className })} {...props}>
       <span className={styles.glyph()} aria-hidden="true">
         {glyph}
       </span>
-      <span className={styles.label()}>{label ?? standardLabel}</span>
+      <span className={styles.label()}>{label ?? messages.statuses[status]}</span>
     </span>
   );
 }
 
-export interface TagProps {
-  /** Default: `neutral`. */
+export interface TagProps extends ComponentProps<'span'> {
+  /** The children are text, optionally with a leading Lucide icon. Default: `neutral`. */
   tone?: TagTone;
-  className?: string;
-  /** Text, optionally with a leading Lucide icon. */
-  children: ReactNode;
 }
 
 /**
@@ -56,11 +57,11 @@ export interface TagProps {
  * <Tag tone="success"><Check /> Format valid</Tag>
  * ```
  */
-export function Tag({ tone, className, children }: TagProps) {
-  return <span className={tag({ tone, class: className })}>{children}</span>;
+export function Tag({ tone, className, ...props }: TagProps) {
+  return <span className={tag({ tone, class: className })} {...props} />;
 }
 
 /** The type of a file, like JAR or PEM. Spec: design-system/components/file-type-tag.md */
-export function FileTypeTag({ className, children }: { className?: string; children: ReactNode }) {
-  return <span className={fileTypeTag({ class: className })}>{children}</span>;
+export function FileTypeTag({ className, ...props }: ComponentProps<'span'>) {
+  return <span className={fileTypeTag({ class: className })} {...props} />;
 }

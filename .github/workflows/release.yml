@@ -1,7 +1,7 @@
 name: Release
 
-# On every push to master: if there are changesets, open or update the "Version packages" pull request.
-# When that pull request is merged (no changesets left), publish the new versions to npm.
+# On every push to master, after CI passed: if there are changesets, open or update the "Version packages" pull
+# request. When that pull request is merged (no changesets left), publish the new versions to npm.
 on:
   push:
     branches: [master]
@@ -11,43 +11,37 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write # version commit, tags and GitHub releases
-  pull-requests: write # the "Version packages" pull request
-  id-token: write # npm trusted publishing and provenance
+  contents: read
 
 jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
   release:
     name: Version or publish
+    needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write # version commit, tags and GitHub releases
+      pull-requests: write # the "Version packages" pull request
+      id-token: write # npm trusted publishing and provenance
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up # Node 24 comes with an npm that supports trusted publishing (11.5 or later)
+        uses: ./.github/actions/setup
         with:
-          node-version-file: .nvmrc
-          cache: pnpm
           registry-url: https://registry.npmjs.org
 
-      - name: Use the newest npm (trusted publishing needs 11.5 or later)
-        run: npm install --global npm@latest
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
       - name: Version pull request or publish
-        uses: changesets/action@v2 # v2 is the one for Changesets 3
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0, v2 is the one for Changesets 3
         with:
+          # The bot user's token: GitHub starts no CI on a pull request opened with the default one.
+          github-token: ${{ secrets.FRANKFRAMEWORK_BOT_PAT || github.token }}
           version-script: pnpm changeset version
           publish-script: pnpm release
           pr-title: Version packages
           commit-message: Version packages
           create-github-releases: true
-        env:
-          # Only for the very first publish, before trusted publishing is set up on npmjs.com; then remove it.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

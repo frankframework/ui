@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    // ES2023: the types of @internationalized/number use it. Without skipLibCheck, so our own types are checked too.
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "strict": true
+  },
+  "angularCompilerOptions": { "strictTemplates": true },
+  "files": ["src/main.ts"]
+}

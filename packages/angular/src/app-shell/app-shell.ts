@@ -30,10 +30,11 @@ import {
   type AppLogoProduct,
   type AppLogoSize,
   type Environment,
-} from '@frankframework/ui-styles';
+} from '@frankframework/ui-styles/internal';
 import { FfEnvStripe } from '../environment/environment';
 import { FfTooltip } from '../overlay/popover';
 import { FF_TOOLTIP_PLACEMENT } from '../overlay/tooltip-placement';
+import { FF_MESSAGES } from '../messages/messages';
 
 let nextId = 0;
 
@@ -77,7 +78,9 @@ export class FfCurrentPage {
   imports: [FfEnvStripe],
   host: { '[class]': 'styles.root()', '(keydown.escape)': 'closeOverlay()', '(click)': 'onClick($event)' },
   template: `
-    <a [href]="'#' + mainId" [class]="styles.skipLink()" (click)="skipToMain($event, main)">{{ skipLinkLabel() }}</a>
+    <a [href]="'#' + mainId" [class]="styles.skipLink()" (click)="skipToMain($event, main)">{{
+      skipLinkLabel() ?? messages().skipToContent
+    }}</a>
     @if (environment(); as environment) {
       <ff-env-stripe [environment]="environment" />
     }
@@ -100,15 +103,16 @@ export class FfAppLayout {
   readonly overlay = signal(false);
   readonly sidebarId = `ff-sidebar-${nextId++}`;
   protected readonly mainId = `ff-main-${nextId++}`;
-  /** Text of the link that skips to the page, the first thing the Tab key reaches. */
-  readonly skipLinkLabel = input('Skip to content');
+  /** Text of the link that skips to the page, the first thing the Tab key reaches. Default: "Skip to content". */
+  readonly skipLinkLabel = input<string>();
   /** Gets focus back when the sidebar closes over the page. Set by FfSidebarToggle. */
   toggleElement?: HTMLElement;
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly styles = appLayout();
 
   constructor() {
-    // SSR-safe: there is no window on the server.
-    const query = inject(DOCUMENT).defaultView?.matchMedia(`(max-width: ${sidebarOverlayBelow - 0.02}px)`);
+    // SSR-safe: on the server there is no window, or one without matchMedia.
+    const query = inject(DOCUMENT).defaultView?.matchMedia?.(`(max-width: ${sidebarOverlayBelow - 0.02}px)`);
     if (!query) return;
     const update = () => {
       this.overlay.set(query.matches);
@@ -161,15 +165,16 @@ export class FfAppLayout {
   template: `
     <div [class]="styles.top()">
       <div [class]="styles.brand()"><ng-content select="[rail-brand]" /></div>
-      <nav [class]="styles.items()" [attr.aria-label]="label()"><ng-content /></nav>
+      <nav [class]="styles.items()" [attr.aria-label]="label() ?? messages().mainNavigation"><ng-content /></nav>
     </div>
     <div [class]="styles.bottom()"><ng-content select="[rail-bottom]" /></div>
   `,
 })
 export class FfAppRail {
   /** Name of the navigation landmark. Default: "Main". */
-  readonly label = input('Main');
+  readonly label = input<string>();
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly styles = appRail();
 }
 
@@ -217,8 +222,11 @@ export class FfRailItem {
   `,
 })
 export class FfSidebarToggle {
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly layout = inject(FfAppLayout);
-  protected readonly label = computed(() => (this.layout.sidebarOpen() ? 'Hide sidebar' : 'Show sidebar'));
+  protected readonly label = computed(() =>
+    this.layout.sidebarOpen() ? this.messages().hideSidebar : this.messages().showSidebar,
+  );
   protected readonly classes = railItem();
 
   private readonly button = viewChild.required<ElementRef<HTMLButtonElement>>('button');
@@ -316,10 +324,14 @@ export class FfSidebarDivider {
 }
 
 /** The links in the sidebar: a navigation landmark. */
-@Directive({ selector: 'nav[ff-sidebar-nav]', host: { '[class]': 'styles.nav()', '[attr.aria-label]': 'label()' } })
+@Directive({
+  selector: 'nav[ff-sidebar-nav]',
+  host: { '[class]': 'styles.nav()', '[attr.aria-label]': 'label() ?? messages().sidebarNavigation' },
+})
 export class FfSidebarNav {
   /** Name of the landmark, like "Application". Default: "Sidebar". */
-  readonly label = input('Sidebar');
+  readonly label = input<string>();
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly styles = sidebar();
 }
 
@@ -345,12 +357,13 @@ export class FfNavItem {
  */
 @Component({
   selector: 'nav[ff-breadcrumb]',
-  host: { '[attr.aria-label]': 'label()' },
+  host: { '[attr.aria-label]': 'label() ?? messages().breadcrumb' },
   template: '<ol [class]="styles.list()"><ng-content /></ol>',
 })
 export class FfBreadcrumb {
   /** Name of the landmark. Default: "Breadcrumb". */
-  readonly label = input('Breadcrumb');
+  readonly label = input<string>();
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly styles = breadcrumb();
 }
 

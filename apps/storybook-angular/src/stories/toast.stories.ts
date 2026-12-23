@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
 import { FfButton, FfToast, FfToaster, FfToasts } from '@frankframework/ui-angular';
-import { toast } from '@frankframework/ui-styles';
+import { toast } from '@frankframework/ui-styles/internal';
 import { choose, flag, text } from '../../../storybook-shared/controls';
 
 /** Buttons that show toasts the way an app does: through FfToasts, in the toaster. */

@@ -6,7 +6,7 @@ import {
   documentTabKeyMode,
   documentTabOverflow,
   documentTabScrollBy,
-} from '../dist/index.js';
+} from '../dist/internal.js';
 
 const ids = ['a', 'b', 'c'];
 

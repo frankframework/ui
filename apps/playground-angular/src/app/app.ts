@@ -409,7 +409,7 @@ export class App {
     { id: 'archive', label: 'Archive' },
   ];
   protected readonly adapter = signal<string | undefined>('orders-validate');
-  protected readonly propertyColumns: DataGridColumn[] = [
+  protected readonly propertyColumns: DataGridColumn<{ id: string; name: string; value: string; source: string }>[] = [
     { key: 'name', label: 'Name', sortable: true, kind: 'mono' },
     { key: 'value', label: 'Value', editable: true },
     { key: 'source', label: 'Source', sortable: true, kind: 'muted' },
@@ -448,7 +448,7 @@ export class App {
     },
     { id: 'configurations/Archive/Schema.xsd', label: 'Schema.xsd', description: 'configurations/Archive/Schema.xsd' },
   ]);
-  protected readonly file = signal(this.files()[0]!.id);
+  protected readonly file = signal(this.files()[0].id);
 
   protected closeFile(id: string): void {
     this.files.update((open) => open.filter((tab) => tab.id !== id));

@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, inject } from '@angular/core';
 import {
   fileTypeTag,
   statusBadge,
@@ -7,7 +7,8 @@ import {
   type Status,
   type StatusBadgeSize,
   type TagTone,
-} from '@frankframework/ui-styles';
+} from '@frankframework/ui-styles/internal';
+import { FF_MESSAGES } from '../messages/messages';
 
 /**
  * The status of an app or environment: colour, glyph and label, never colour alone.
@@ -22,7 +23,7 @@ import {
   host: { '[class]': 'styles().root()' },
   template: `
     <span [class]="styles().glyph()" aria-hidden="true">{{ info().glyph }}</span>
-    <span [class]="styles().label()">{{ label() ?? info().label }}</span>
+    <span [class]="styles().label()">{{ label() ?? messages().statuses[status()] }}</span>
   `,
 })
 export class FfStatusBadge {
@@ -32,6 +33,7 @@ export class FfStatusBadge {
   /** Replaces the standard label ("Healthy" …). Keep it short. */
   readonly label = input<string>();
 
+  protected readonly messages = inject(FF_MESSAGES);
   protected readonly info = computed(() => statuses[this.status()]);
   protected readonly styles = computed(() => statusBadge({ tone: this.info().tone, size: this.size() }));
 }

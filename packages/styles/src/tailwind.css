@@ -69,12 +69,21 @@
   --text-mono--line-height: 1.54;
   --text-mono-small: var(--ff-font-size-12);
   --text-mono-small--line-height: 1.5;
+  /* Drawn as pictures, not read as text: the status glyph and the wordmark on the app logo. Fixed sizes. */
+  --text-glyph-sm: 8px;
+  --text-glyph-md: 9px;
+  --text-logo-sm: 14px;
+  --text-logo-md: 18px;
+  --text-logo-lg: 26px;
 
   /* ── Radius: md for controls, lg for cards and popups; both grow with density ── */
   --radius-sm: var(--ff-radius-sm);
   --radius-md: var(--ff-radius-control);
   --radius-lg: var(--ff-radius-card);
   --radius-full: var(--ff-radius-pill);
+  /* The app logo's square: a drawing, so it does not grow with density. */
+  --radius-logo-sm: 6px;
+  --radius-logo-md: 8px;
 
   /* ── Shadows (only overlays and hover on clickable cards) ── */
   --shadow-overlay: var(--ff-shadow-overlay);
@@ -173,6 +182,8 @@
   /* ── Borders: border-* ───────────────────────────────── */
   --border-color-default: var(--ff-color-border-default);
   --border-color-strong: var(--ff-color-border-strong);
+  /* The ring around a slider thumb: the surface it lies on. */
+  --border-color-surface: var(--ff-surface-tint, var(--ff-color-bg-surface));
   --border-color-control: var(--ff-color-border-control);
   --border-color-success: var(--ff-color-status-success-border);
   --border-color-warning: var(--ff-color-status-warning-border);

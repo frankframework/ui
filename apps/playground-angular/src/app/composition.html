@@ -1,0 +1,64 @@
+<main id="buttons" class="flex w-[900px] flex-col gap-8 p-6">
+  <div id="fields" class="grid grid-cols-2 gap-4">
+    <ff-form-field label="Find" help="By name"><ff-search /></ff-form-field>
+    <ff-form-field label="Threads" help="Per adapter" error="Too many"><ff-slider [value]="30" /></ff-form-field>
+    <ff-form-field label="Target" required>
+      <ff-radio-group [options]="environments" value="prod" />
+    </ff-form-field>
+    <ff-form-field label="View" help="Applies at once">
+      <ff-segmented-control [options]="environments" value="test" />
+    </ff-form-field>
+    <ff-form-field label="Replicas"><ff-number-field [value]="2" /></ff-form-field>
+  </div>
+
+  <div id="grid" class="flex flex-col gap-2">
+    <ff-toggle [(checked)]="filtered">Only the first two</ff-toggle>
+    <ff-data-grid
+      aria-label="Adapters"
+      [columns]="columns"
+      [rows]="rows()"
+      selectionMode="multiple"
+      [(selected)]="selected"
+      (cellChange)="edited.set($event.rowId + ': ' + $event.value)"
+    >
+      <ng-template ff-data-grid-cell="id" [cellOf]="rows()" let-row>
+        <button ff-button size="sm" variant="secondary" (click)="opened.set(row.name)">Open {{ row.name }}</button>
+      </ng-template>
+    </ff-data-grid>
+    <output id="selected">{{ selectedText() }}</output>
+    <output id="opened">{{ opened() }}</output>
+    <output id="edited">{{ edited() }}</output>
+  </div>
+
+  <div id="pages"><ff-pagination [(page)]="page" [pageSize]="10" [total]="25" /></div>
+
+  <div id="files"><ff-file-drop-area disabled (files)="opened.set('file')" /></div>
+
+  <div id="panes" class="h-40">
+    <ff-pane-layout storageKey="composition" class="h-full">
+      <ff-pane side="start" label="Adapters" [max]="300"><ff-pane-header title="Adapters" /></ff-pane>
+      <ff-pane-main><p class="p-3 text-body">Canvas</p></ff-pane-main>
+    </ff-pane-layout>
+  </div>
+
+  <div id="palette">
+    <ff-command-palette [commands]="commands" (action)="command.set($event.id)" />
+    <output id="command">{{ command() }}</output>
+    <ff-status-badge status="healthy" />
+  </div>
+
+  <button ff-button (click)="modal.set(true)">Plan</button>
+  <output id="date">{{ date.value ?? 'none' }}</output>
+  <ff-modal [(open)]="modal" title="Plan a restart">
+    <div class="flex flex-col gap-4">
+      <ff-form-field label="Start date"><ff-date-picker [formControl]="date" max="2027-12-31" /></ff-form-field>
+      <ff-form-field label="Environment"><ff-select [options]="environments" /></ff-form-field>
+      <ff-form-field label="Application"><ff-combobox [options]="environments" /></ff-form-field>
+      <button ff-button variant="secondary" ff-popover-trigger [popover]="details" popoverLabel="Restart details">
+        Details
+      </button>
+      <ng-template #details><p class="text-body">About a minute.</p></ng-template>
+      <button ff-button variant="secondary" (click)="announce('Saved')">Announce</button>
+    </div>
+  </ff-modal>
+</main>
