@@ -2,3 +2,20 @@ packages:
   - packages/*
   - apps/*
   - tests/*
+
+# Fixes for advisories in development tools (Storybook's Angular builder) that still ask for an older version.
+# Remove one when `pnpm why <package>` shows a fixed version without it.
+overrides:
+  minimatch@>=7 <11.0.8: ^11.0.8
+  http-proxy-middleware@<4.2.2: ^4.2.2
+  terser@<5.51.3: ^5.51.3
+  css-what@>=2 <8.1.0: ^8.1.0
+  domutils@<4.1.0: ^4.1.0
+
+peerDependencyRules:
+  allowedVersions:
+    # Works with ESLint 10 (its rules run in `pnpm lint`); its peer range just was not updated yet.
+    eslint-plugin-jsx-a11y>eslint: '10'
+
+# Scripts run the same on Windows: `NAME=value command` works everywhere.
+shellEmulator: true

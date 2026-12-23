@@ -2,6 +2,7 @@
 import eslint from '@eslint/js';
 import angular from 'angular-eslint';
 import prettier from 'eslint-config-prettier';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
 import reactHooks from 'eslint-plugin-react-hooks';
 import { defineConfig } from 'eslint/config';
 import globals from 'globals';
@@ -18,6 +19,16 @@ export default defineConfig([
     files: ['**/*.{js,mjs,ts,tsx}'],
     extends: [eslint.configs.recommended, tseslint.configs.recommended, tseslint.configs.stylistic],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
+    rules: { '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }] },
+  },
+
+  // Rules that need types: forgotten promises, values that are `any` without saying so, needless conditions.
+  {
+    files: ['packages/*/src/**/*.{ts,tsx}', 'apps/playground-*/src/**/*.{ts,tsx}', 'tests/**/*.ts'],
+    // Installed and type-checked outside this workspace, by scripts/test-packages.mjs.
+    ignores: ['tests/consumer/**'],
+    extends: [tseslint.configs.recommendedTypeCheckedOnly],
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
   },
 
   // Angular components and templates.
@@ -46,7 +57,13 @@ export default defineConfig([
   // React components.
   {
     files: ['packages/react/**/*.tsx', 'apps/playground-react/**/*.tsx'],
-    extends: [reactHooks.configs.flat.recommended],
+    extends: [reactHooks.configs.flat.recommended, jsxA11y.flatConfigs.recommended],
+    rules: {
+      // `autoFocus` on our own components (a menu, a calendar in a popover) is a prop, not the HTML attribute.
+      'jsx-a11y/no-autofocus': ['error', { ignoreNonDOM: true }],
+      // Focusable by the WAI-ARIA patterns: a window splitter, a feed's articles and a tab panel.
+      'jsx-a11y/no-noninteractive-tabindex': ['error', { tags: ['article'], roles: ['separator', 'tabpanel'] }],
+    },
   },
 
   prettier,
