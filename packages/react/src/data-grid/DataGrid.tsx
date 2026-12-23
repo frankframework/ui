@@ -19,7 +19,7 @@ import type { NativeProps } from '../native-props.js';
 export interface DataGridColumn<T> {
   key: keyof T & string;
   label: string;
-  /** The header sorts the rows by this column. */
+  /** The header sorts the rows by this column: numbers and `Date`s by value, the rest as text. */
   sortable?: boolean;
   /** The cells can be edited as text: Enter, F2, double-click or typing. */
   editable?: boolean;
@@ -43,6 +43,8 @@ export interface DataGridProps<T> extends NativeProps<'div'> {
   sort?: DataGridSort | null;
   defaultSort?: DataGridSort | null;
   onSortChange?: (sort: DataGridSort) => void;
+  /** The rows are already sorted, by a server for example: the grid only shows and asks for a sort. */
+  manualSort?: boolean;
   /** A checkbox column; Space selects the focused row. */
   selectionMode?: 'none' | 'single' | 'multiple';
   selected?: string[];
@@ -86,6 +88,7 @@ export function DataGrid<T extends object>({
   sort: sortProp,
   defaultSort = null,
   onSortChange,
+  manualSort = false,
   selectionMode = 'none',
   selected: selectedProp,
   defaultSelected = [],
@@ -110,8 +113,8 @@ export function DataGrid<T extends object>({
   const cols = columns.length + offset;
   const id = (row: T) => String(row[rowKey]);
   const shown = useMemo(
-    () => (sort ? sortGridRows(rows, sort.column as keyof T, sort.direction) : [...rows]),
-    [rows, sort],
+    () => (sort && !manualSort ? sortGridRows(rows, sort.column as keyof T, sort.direction) : [...rows]),
+    [rows, sort, manualSort],
   );
   const column = (col: number) => columns[col - offset];
   const editable = (col: number) => col >= offset && !!column(col)?.editable;

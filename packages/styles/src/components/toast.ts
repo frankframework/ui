@@ -27,7 +27,11 @@ export const toast = tv({
 export type ToastStatus = NonNullable<VariantProps<typeof toast>['status']>;
 
 export const toaster = tv({
-  base: 'pointer-events-none fixed right-4 bottom-4 z-50 flex flex-col-reverse items-end gap-2',
+  // Above modals (z-50). Angular shows it as a `popover`, for the browser's top layer: hence the resets.
+  base: [
+    'pointer-events-none fixed inset-auto right-4 bottom-4 z-60 flex flex-col-reverse items-end gap-2',
+    'm-0 overflow-visible border-0 bg-transparent p-0',
+  ],
 });
 
 /** How long a toast stays, in ms. Errors stay until closed: there is time to read them. */

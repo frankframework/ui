@@ -12,8 +12,13 @@ test("built modules that only work in the browser start with 'use client'", () =
     const code = readFileSync(new URL(file, dist), 'utf8');
     const browserOnly =
       /import .*(\buse[A-Z]?\w*\b|\bcreateContext\b).* from ["']react["']|from ["']react-aria-components["']/;
+    // A handler of our own on an element cannot be sent from a server component.
+    const hasHandler = /\bon[A-Z]\w*: (loading|\(|\w+ \?)/;
     const usesClientModule = /\buse(Messages|FormField|FieldControlProps)\(/;
-    return (browserOnly.test(code) || usesClientModule.test(code)) && !/^['"]use client['"];/.test(code);
+    return (
+      (browserOnly.test(code) || hasHandler.test(code) || usesClientModule.test(code)) &&
+      !/^['"]use client['"];/.test(code)
+    );
   });
   assert.deepEqual(missing, []);
 });

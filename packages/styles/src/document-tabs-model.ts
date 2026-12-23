@@ -71,19 +71,18 @@ export function documentTabScrollBy(x: number, strip: { left: number; right: num
 }
 
 /**
- * The tab to select after `closing` closes: the same one when another tab closes; otherwise its right
- * neighbour, or its left one when it was the last; `undefined` when no tab is left.
+ * The tab that shows when `current` is no longer open: its nearest right neighbour from `before` that still is, else
+ * the nearest left one, else the first tab; `undefined` when no tab is left. A tab that is still open stays.
  */
-export function documentTabAfterClose(
-  ids: readonly string[],
-  closing: string,
-  selected: string | undefined,
+export function documentTabFallback(
+  before: readonly string[],
+  after: readonly string[],
+  current: string | undefined,
 ): string | undefined {
-  if (closing !== selected) return selected;
-  const index = ids.indexOf(closing);
-  const rest = ids.filter((id) => id !== closing);
-  if (index === -1 || rest.length === 0) return undefined;
-  return rest[Math.min(index, rest.length - 1)];
+  const index = current === undefined ? -1 : before.indexOf(current);
+  if (index === -1) return after[0];
+  const nearest = [...before.slice(index), ...before.slice(0, index).reverse()];
+  return nearest.find((id) => after.includes(id)) ?? after[0];
 }
 
 /** How far the tab strip can still scroll each way (px), for the fades at its edges. */

@@ -3,6 +3,7 @@ import { Component, computed, effect, inject, input, model, TemplateRef, viewChi
 import { LucideX } from '@lucide/angular';
 import { iconButton, modal, type ModalLayout } from '@frankframework/ui-styles/internal';
 import { FF_MESSAGES } from '../messages/messages';
+import { onOverlayEscape } from './overlay-escape';
 
 let nextId = 0;
 
@@ -47,7 +48,7 @@ let nextId = 0;
   `,
 })
 export class FfModal {
-  /** Two-way bindable: `[(open)]`. Escape, the backdrop and the close button set it to false. */
+  /** Two-way bindable: `[(open)]`. Escape, the close button and the backdrop (`dismissable`) set it to false. */
   readonly open = model(false);
   readonly title = input.required<string>();
   readonly subtitle = input<string>();
@@ -55,6 +56,11 @@ export class FfModal {
   readonly layout = input<ModalLayout>('form');
   /** `alertdialog` for questions that need an answer, like confirming a delete. */
   readonly role = input<'dialog' | 'alertdialog'>('dialog');
+  /**
+   * A click on the backdrop closes it. Default: true, but not for an `alertdialog`. Turn it off for a form that would
+   * lose what was typed. Escape and the close button always work.
+   */
+  readonly dismissable = input<boolean>();
 
   private readonly dialog = inject(Dialog);
   private readonly content = viewChild.required<TemplateRef<unknown>>('content');
@@ -83,7 +89,13 @@ export class FfModal {
       autoFocus: 'dialog',
       // The CDK centres the dialog; React Aria's overlay does the same with flexbox.
       backdropClass: backdrop(),
+      // Escape and the backdrop are handled below: the CDK can only turn off both.
+      disableClose: true,
     });
+    ref.backdropClick.subscribe(() => {
+      if (this.dismissable() ?? this.role() !== 'alertdialog') ref.close();
+    });
+    onOverlayEscape(ref.overlayRef, () => ref.close());
     ref.closed.subscribe(() => {
       this.ref = null;
       this.open.set(false);

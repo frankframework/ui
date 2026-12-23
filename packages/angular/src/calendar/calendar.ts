@@ -32,13 +32,18 @@ import {
   parseIsoDate,
   todayIso,
   hasModifier,
-  isValidDate,
   isOutOfRange,
+  announce,
+  dateProblem,
+  parseTypedDate,
+  type DateProblem,
 } from '@frankframework/ui-styles/internal';
 import { FfFormField } from '../form-field/form-field';
 import { FF_MESSAGES } from '../messages/messages';
 import { FormControlBase } from '../forms/form-control';
 import { onOverlayEscape } from '../overlay/overlay-escape';
+
+export type { DateProblem };
 
 let nextId = 0;
 const browserLocale = () => (typeof navigator !== 'undefined' ? navigator.language : 'en-US');
@@ -212,7 +217,7 @@ export class FfCalendar {
         [attr.id]="field?.controlId ?? null"
         [attr.aria-label]="ariaLabel() ?? null"
         [attr.aria-labelledby]="field?.labelId ?? null"
-        [attr.aria-describedby]="field?.describedBy() ?? null"
+        [attr.aria-describedby]="describedBy()"
         [attr.aria-invalid]="invalid() || null"
         [attr.aria-required]="field?.required() || null"
         [attr.placeholder]="messages().datePlaceholder"
@@ -241,6 +246,9 @@ export class FfCalendar {
         <svg lucideCalendarDays aria-hidden="true"></svg>
       </button>
     </div>
+    @if (explanation(); as explanation) {
+      <p [id]="problemId" [class]="styles().problem()">{{ explanation }}</p>
+    }
     <ng-template #panel>
       <div
         role="dialog"
@@ -267,6 +275,11 @@ export class FfDatePicker extends FormControlBase<string | null> implements Vali
   readonly max = input<string>();
   /** First day of the week in the calendar: 0 Sunday, 1 Monday. */
   readonly firstDay = input(1);
+  /**
+   * What was typed cannot be chosen: not a date, or before `min` or after `max`. The field explains it by itself,
+   * unless its form field shows an `error`. An Angular form gets the error `ffDate`.
+   */
+  readonly invalidDate = output<{ text: string; problem: DateProblem }>();
   /** Submits the date (or nothing, while it is invalid) with a native form. */
   readonly name = input<string>();
   /** Accessible name, needed outside a form field. */
@@ -274,17 +287,26 @@ export class FfDatePicker extends FormControlBase<string | null> implements Vali
 
   protected readonly messages = inject(FF_MESSAGES);
   protected readonly field = inject(FfFormField, { optional: true });
-  /** What was typed is not a date that can be chosen. Until the next one, or a new value from outside. */
-  private readonly wrong = linkedSignal<string | null, boolean>({
+  /** Why what was typed cannot be chosen. Until the next date, or a new value from outside. */
+  private readonly problem = linkedSignal<string | null, DateProblem | null>({
     source: this.value,
-    computation: (value, previous) => value === null && !!previous?.value,
+    computation: (value, previous) => (value === null ? (previous?.value ?? null) : null),
   });
+  /** Not next to an error of the form field, which says it in the app's own words. */
+  protected readonly explanation = computed(() => {
+    const problem = this.problem();
+    return problem && !this.field?.invalid() ? this.explain(problem) : null;
+  });
+  protected readonly problemId = `ff-date-picker-${nextId++}-problem`;
+  protected readonly describedBy = computed(
+    () => [this.field?.describedBy(), this.explanation() && this.problemId].filter(Boolean).join(' ') || null,
+  );
   /** What the field shows: the value, or what is being typed. Wrong text stays, to correct it. */
   protected readonly text = linkedSignal<string | null, string>({
     source: this.value,
-    computation: (value, previous) => (previous && untracked(this.wrong) ? previous.value : (value ?? '')),
+    computation: (value, previous) => (previous && untracked(this.problem) ? previous.value : (value ?? '')),
   });
-  protected readonly invalid = computed(() => this.wrong() || !!this.field?.invalid());
+  protected readonly invalid = computed(() => this.problem() !== null || !!this.field?.invalid());
   protected readonly validValue = computed(() => (parseIsoDate(this.value()) ? this.value() : null));
   protected readonly styles = computed(() => datePicker({ invalid: this.invalid(), disabled: this.isDisabled() }));
   protected readonly open = signal(false);
@@ -303,7 +325,7 @@ export class FfDatePicker extends FormControlBase<string | null> implements Vali
   }
 
   protected choose(date: string | null): void {
-    this.wrong.set(false);
+    this.problem.set(null);
     this.set(date);
     this.text.set(date ?? '');
   }
@@ -311,14 +333,27 @@ export class FfDatePicker extends FormControlBase<string | null> implements Vali
   protected commit(): void {
     this.onTouched();
     const typed = this.text().trim();
-    if (!typed || isValidDate(typed, this.min(), this.max())) {
-      this.choose(typed || null);
+    const date = parseTypedDate(typed, browserLocale());
+    const problem = typed ? dateProblem(date, this.min(), this.max()) : null;
+    if (!problem) {
+      this.choose(date);
     } else {
-      this.wrong.set(true);
+      // Once per mistake, not again each time the field is left.
+      if (problem !== this.problem())
+        announce(this.messages().fieldError(this.field?.label() ?? this.ariaLabel() ?? '', this.explain(problem)));
+      this.problem.set(problem);
+      this.invalidDate.emit({ text: typed, problem });
       this.set(null);
     }
     // Render now, as React does, so the field is marked before the next key.
     this.changeDetector.detectChanges();
+  }
+
+  private explain(problem: DateProblem): string {
+    const messages = this.messages();
+    if (problem === 'tooEarly') return messages.dateTooEarly(this.min() ?? '');
+    if (problem === 'tooLate') return messages.dateTooLate(this.max() ?? '');
+    return messages.dateNotADate;
   }
 
   private set(date: string | null): void {
@@ -367,7 +402,7 @@ export class FfDatePicker extends FormControlBase<string | null> implements Vali
   }
 
   writeValue(value: string | null): void {
-    this.wrong.set(false);
+    this.problem.set(null);
     this.value.set(value ?? null);
     // Also when the value was null already: a form that resets clears wrong text too.
     this.text.set(value ?? '');
@@ -377,7 +412,8 @@ export class FfDatePicker extends FormControlBase<string | null> implements Vali
   private onValidatorChange: () => void = () => undefined;
 
   validate(): ValidationErrors | null {
-    return this.wrong() ? { ffDate: { text: this.text() } } : null;
+    const problem = this.problem();
+    return problem ? { ffDate: { text: this.text(), problem } } : null;
   }
   registerOnValidatorChange(fn: () => void): void {
     this.onValidatorChange = fn;

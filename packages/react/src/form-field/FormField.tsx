@@ -1,9 +1,10 @@
 'use client';
 
-import { createContext, use, useId, type MouseEvent, type ReactNode } from 'react';
+import { createContext, use, useEffect, useId, useRef, type MouseEvent, type ReactNode } from 'react';
 import { CircleExclamationPoint } from 'lucide-react';
-import { formField } from '@frankframework/ui-styles/internal';
+import { announce, formField } from '@frankframework/ui-styles/internal';
 import type { NativeProps } from '../native-props.js';
+import { useMessages } from '../messages/Messages.js';
 
 interface FieldContextValue {
   label: string;
@@ -53,6 +54,14 @@ export function FormField({ label, help, error, required = false, className, chi
   const invalid = !!error;
   const field = { label, controlId, labelId, describedBy: message ? messageId : undefined, invalid, required };
   const styles = formField({ invalid });
+
+  // An error that comes later is read out: focus is often elsewhere by then. Not the ones the page starts with.
+  const messages = useMessages();
+  const shownError = useRef(error);
+  useEffect(() => {
+    if (error && error !== shownError.current) announce(messages.fieldError(label, error));
+    shownError.current = error;
+  }, [error, label, messages]);
 
   return (
     <div className={styles.root({ class: className })} {...props}>

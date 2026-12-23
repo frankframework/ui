@@ -16,12 +16,14 @@ import {
   signal,
   TemplateRef,
   viewChild,
+  linkedSignal,
+  untracked,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { LucideX } from '@lucide/angular';
 import {
   announce,
-  documentTabAfterClose,
+  documentTabFallback,
   documentTabDragThreshold,
   documentTabKeyAction,
   documentTabKeyMode,
@@ -30,6 +32,7 @@ import {
   documentTabs,
   moveItem,
   reorderIndexAt,
+  domId,
 } from '@frankframework/ui-styles/internal';
 import { FfTooltip } from '../overlay/popover';
 import { FF_MESSAGES } from '../messages/messages';
@@ -62,7 +65,8 @@ export class FfDocumentTabIcon {
  *
  * The arrow keys move between tabs and open them, Home and End go to the ends, Delete closes; Tab goes to the
  * document. With `reorderable`, a tab can be dragged to another place, or moved with Ctrl or Cmd and Shift with
- * Left or Right. Closing the open tab opens its right neighbour (or the left one at the end). Our own code in both
+ * Left or Right. A close button, a middle click and Delete only ask: when the app takes the open tab out of `tabs`,
+ * its right neighbour opens (or the left one at the end). Our own code in both
  * frameworks, on the shared model in @frankframework/ui-styles (ADR 0003).
  *
  * ```html
@@ -100,11 +104,12 @@ export class FfDocumentTabIcon {
             [class]="tabStyles(tab.id === current(), tab.id === dragId()).tab()"
             [ff-tooltip]="tab.description ?? ''"
             placement="bottom"
+            (focus)="focused = tab.id"
             (click)="select(tab.id)"
             (keydown)="onKeydown($event, tab.id)"
             (pointerdown)="onPointerDown($event, tab)"
-            (mousedown)="$event.button === 1 && $event.preventDefault()"
-            (auxclick)="$event.button === 1 && requestClose(tab.id)"
+            (mousedown)="onMouseDown($event)"
+            (auxclick)="onAuxClick($event, tab.id)"
           >
             @if (icon(); as icon) {
               <ng-container [ngTemplateOutlet]="icon.template" [ngTemplateOutletContext]="{ $implicit: tab }" />
@@ -114,7 +119,7 @@ export class FfDocumentTabIcon {
               aria-hidden="true"
               data-tab-close=""
               [class]="tabStyles(tab.id === current()).close()"
-              (click)="$event.stopPropagation(); requestClose(tab.id)"
+              (click)="$event.stopPropagation(); tabClose.emit(tab.id)"
               ><svg lucideX></svg
             ></span>
           </div>
@@ -142,7 +147,10 @@ export class FfDocumentTabs {
   readonly tabs = input.required<readonly DocumentTab[]>();
   /** Id of the selected tab. Two-way bindable: `[(selected)]`. Default: the first tab. */
   readonly selected = model<string>();
-  /** A tab asks to close (close button, middle click, Delete). Remove it from `tabs`; the next one is selected. */
+  /**
+   * A tab asks to close (close button, middle click, Delete). The app decides: when it takes the tab out of `tabs`, the
+   * next one is selected.
+   */
   readonly tabClose = output<string>();
   /** Tabs can be put in another order: drag one with the mouse, or Ctrl or Cmd with Shift and Left or Right. */
   readonly reorderable = input(false, { transform: booleanAttribute });
@@ -157,12 +165,17 @@ export class FfDocumentTabs {
   protected readonly shown = computed(() => this.preview() ?? this.tabs());
   protected readonly styles = documentTabs();
   protected readonly icon = contentChild(FfDocumentTabIcon);
-  /** The selected tab; one that is no longer open falls back to the first one. */
-  protected readonly current = computed(() => {
-    const tabs = this.tabs();
-    const wanted = this.selected();
-    return tabs.some((tab) => tab.id === wanted) ? wanted : tabs[0]?.id;
+  /** What is open and selected. When the selected tab is gone, a neighbour takes its place. */
+  private readonly state = linkedSignal<{ ids: string[]; wanted?: string }, { ids: string[]; current?: string }>({
+    source: () => ({ ids: this.tabs().map((tab) => tab.id), wanted: this.selected() }),
+    computation: ({ ids, wanted }, previous) => {
+      if (wanted !== undefined && ids.includes(wanted)) return { ids, current: wanted };
+      return { ids, current: documentTabFallback(previous?.value.ids ?? [], ids, previous?.value.current) };
+    },
   });
+  protected readonly current = computed(() => this.state().current);
+  /** The tab that has (or last had) the focus. */
+  protected focused?: string;
   private readonly overflow = signal({ before: false, after: false });
   protected readonly fadeBefore = computed(() =>
     documentTabs({ edge: 'before', visible: this.overflow().before }).fade(),
@@ -189,6 +202,21 @@ export class FfDocumentTabs {
       observer.observe(this.list().nativeElement);
       this.destroyRef.onDestroy(() => observer.disconnect());
     });
+    // The app decides whether a tab closes (it may ask about unsaved changes first). Only when it has left `tabs`, the
+    // selection and the focus move on.
+    let last: { ids: string[]; current?: string } = { ids: [] };
+    afterRenderEffect(() => {
+      const { ids, current } = this.state();
+      const selected = untracked(this.selected) ?? last.current;
+      const gone = selected !== undefined && last.ids.includes(selected) && !ids.includes(selected);
+      last = { ids, current };
+      if (current === undefined) return;
+      if (gone) this.selected.set(current);
+      if (this.focused === undefined || ids.includes(this.focused)) return;
+      this.focused = undefined;
+      // The focus was on the tab that went away; not when the app has put it somewhere else.
+      if (document.activeElement === document.body) document.getElementById(this.tabId(current))?.focus();
+    });
     // The selected tab scrolls into view, also when it was opened from elsewhere.
     let previous: string | undefined;
     afterRenderEffect(() => {
@@ -201,7 +229,7 @@ export class FfDocumentTabs {
   }
 
   protected tabId(tab: string): string {
-    return `${this.id}-tab-${tab}`;
+    return `${this.id}-tab-${domId(tab)}`;
   }
 
   protected tabStyles(selected: boolean, dragging = false) {
@@ -216,14 +244,13 @@ export class FfDocumentTabs {
     this.selected.set(tab);
   }
 
-  protected requestClose(tab: string): void {
-    const ids = this.tabs().map((item) => item.id);
-    const focusInside = this.list().nativeElement.contains(document.activeElement);
-    const next = documentTabAfterClose(ids, tab, this.current());
-    this.tabClose.emit(tab);
-    if (next === undefined || next === this.current()) return;
-    this.selected.set(next);
-    if (focusInside) this.focusTab(next);
+  /** Middle click closes, as in browsers; no autoscroll on press. */
+  protected onMouseDown(event: MouseEvent): void {
+    if (event.button === 1) event.preventDefault();
+  }
+
+  protected onAuxClick(event: MouseEvent, tab: string): void {
+    if (event.button === 1) this.tabClose.emit(tab);
   }
 
   protected onKeydown(event: KeyboardEvent, tab: string): void {
@@ -236,7 +263,7 @@ export class FfDocumentTabs {
     if (!action) return;
     event.preventDefault();
     if ('close' in action) {
-      this.requestClose(action.close);
+      this.tabClose.emit(action.close);
     } else if ('move' in action) {
       this.moveTo(action.move, action.to);
     } else {

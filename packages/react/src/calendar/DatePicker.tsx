@@ -1,13 +1,22 @@
 'use client';
 
-import { useImperativeHandle, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useImperativeHandle, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { CalendarDays } from 'lucide-react';
-import { Button as AriaButton, Dialog, DialogTrigger, Popover as AriaPopover } from 'react-aria-components';
-import { datePicker, isValidDate, parseIsoDate } from '@frankframework/ui-styles/internal';
+import { Button as AriaButton, Dialog, DialogTrigger, Popover as AriaPopover, useLocale } from 'react-aria-components';
+import {
+  announce,
+  dateProblem,
+  datePicker,
+  parseIsoDate,
+  parseTypedDate,
+  type DateProblem,
+} from '@frankframework/ui-styles/internal';
 import { useFieldControlProps, useFormField } from '../form-field/FormField.js';
 import { useMessages } from '../messages/Messages.js';
 import type { NativeProps } from '../native-props.js';
 import { Calendar } from './Calendar.js';
+
+export type { DateProblem };
 
 export interface DatePickerProps extends NativeProps<
   'input',
@@ -24,15 +33,21 @@ export interface DatePickerProps extends NativeProps<
   max?: string;
   /** First day of the week in the calendar: 0 Sunday, 1 Monday. Default: 1. */
   firstDay?: number;
+  /**
+   * What was typed cannot be chosen: not a date, or before `min` or after `max`. The field explains it by itself,
+   * unless its FormField shows an `error`.
+   */
+  onInvalidDate?: (text: string, problem: DateProblem) => void;
   /** Submits the date (or nothing, while it is invalid) with a native form. */
   name?: string;
 }
 
 /**
- * A date, typed as `YYYY-MM-DD` or chosen in a calendar. The button opens the calendar in a popover with the
+ * A date, typed or chosen in a calendar. Typing takes `YYYY-MM-DD` and the order of the user's language with a full
+ * year (`21-12-2026`); the value is always ISO. The button opens the calendar in a popover with the
  * chosen (or today's) day focused; choosing a day closes it and focus returns to the button. Typed dates are
  * checked when the field is left or Enter is pressed; one that is not a date, or out of range, keeps its text to
- * correct, marks the field invalid and makes the value null, so the old date is never submitted by mistake.
+ * correct, says what is wrong and makes the value null, so the old date is never submitted by mistake.
  * Shared with Angular (ADR 0003).
  *
  * ```tsx
@@ -46,6 +61,7 @@ export function DatePicker({
   min,
   max,
   firstDay,
+  onInvalidDate,
   disabled,
   name,
   className,
@@ -59,13 +75,34 @@ export function DatePicker({
   const [own, setOwn] = useState(defaultValue);
   const value = valueProp === undefined ? own : valueProp;
   const [text, setText] = useState(value ?? '');
-  const [wrong, setWrong] = useState(false);
+  const [problem, setProblem] = useState<DateProblem | null>(null);
+  const { locale } = useLocale();
+  const problemId = useId();
   const [open, setOpen] = useState(false);
   const group = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  // React Aria gives the focus back to what had it before. In Safari a click does not focus a button but what is around
+  // it (the page, a modal), and on a busy computer the focus then goes back there.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (!open && wasOpen.current)
+      requestAnimationFrame(() => {
+        if (document.activeElement?.contains(button.current)) button.current?.focus();
+      });
+    wasOpen.current = open;
+  }, [open]);
   useImperativeHandle(ref, () => input.current!);
   const control = useFieldControlProps(props);
-  const invalid = wrong || control['aria-invalid'] === true;
+  const invalid = problem !== null || control['aria-invalid'] === true;
+  const explain = (reason: DateProblem) =>
+    ({
+      notADate: messages.dateNotADate,
+      tooEarly: messages.dateTooEarly(min ?? ''),
+      tooLate: messages.dateTooLate(max ?? ''),
+    })[reason];
+  // Not next to an error of the form field, which says it in the app's own words.
+  const explanation = problem && !field?.invalid ? explain(problem) : null;
   const styles = datePicker({ invalid, disabled });
 
   // A new value from outside shows in the field (set while rendering, React's way to follow a prop). Not the null
@@ -73,9 +110,9 @@ export function DatePicker({
   const [shownValue, setShownValue] = useState(value);
   if (shownValue !== value) {
     setShownValue(value);
-    if (value !== null || !wrong) {
+    if (value !== null || !problem) {
       setText(value ?? '');
-      setWrong(false);
+      setProblem(null);
     }
   }
 
@@ -86,14 +123,19 @@ export function DatePicker({
 
   const choose = (date: string | null) => {
     setText(date ?? '');
-    setWrong(false);
+    setProblem(null);
     set(date);
   };
 
   const commit = () => {
-    const typed = text.trim();
-    if (!typed || isValidDate(typed, min, max)) return choose(typed || null);
-    setWrong(true);
+    if (!text.trim()) return choose(null);
+    const date = parseTypedDate(text, locale);
+    const reason = dateProblem(date, min, max);
+    if (!reason) return choose(date);
+    // Once per mistake, not again each time the field is left.
+    if (reason !== problem) announce(messages.fieldError(field?.label ?? props['aria-label'] ?? '', explain(reason)));
+    setProblem(reason);
+    onInvalidDate?.(text.trim(), reason);
     set(null);
   };
 
@@ -109,6 +151,9 @@ export function DatePicker({
           {...control}
           ref={input}
           aria-invalid={invalid || undefined}
+          aria-describedby={
+            [control['aria-describedby'], explanation && problemId].filter(Boolean).join(' ') || undefined
+          }
           disabled={disabled}
           className={styles.input()}
           value={text}
@@ -124,7 +169,7 @@ export function DatePicker({
         />
         {name && <input type="hidden" name={name} value={value ?? ''} disabled={disabled} />}
         <DialogTrigger isOpen={open} onOpenChange={setOpen}>
-          <AriaButton aria-label={messages.chooseDate} isDisabled={disabled} className={styles.button()}>
+          <AriaButton ref={button} aria-label={messages.chooseDate} isDisabled={disabled} className={styles.button()}>
             <CalendarDays aria-hidden="true" />
           </AriaButton>
           <AriaPopover triggerRef={group} offset={4} placement="bottom start">
@@ -144,6 +189,11 @@ export function DatePicker({
           </AriaPopover>
         </DialogTrigger>
       </div>
+      {explanation && (
+        <p id={problemId} className={styles.problem()}>
+          {explanation}
+        </p>
+      )}
     </div>
   );
 }

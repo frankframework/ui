@@ -13,6 +13,7 @@ import {
   signal,
   TemplateRef,
   viewChild,
+  booleanAttribute,
 } from '@angular/core';
 import { LucideArrowDown, LucideArrowUp, LucideArrowUpDown, LucideCheck, LucideMinus } from '@lucide/angular';
 import {
@@ -31,7 +32,7 @@ import { FF_MESSAGES } from '../messages/messages';
 export interface DataGridColumn<T> {
   key: keyof T & string;
   label: string;
-  /** The header sorts the rows by this column. */
+  /** The header sorts the rows by this column: numbers and `Date`s by value, the rest as text. */
   sortable?: boolean;
   /** The cells can be edited as text: Enter, F2, double-click or typing. */
   editable?: boolean;
@@ -245,6 +246,8 @@ export class FfDataGrid<T extends object> {
   readonly rowKey = input<keyof T & string>();
   /** Two-way bindable: `[(sort)]`. */
   readonly sort = model<DataGridSort | null>(null);
+  /** The rows are already sorted, by a server for example: the grid only shows and asks for a sort. */
+  readonly manualSort = input(false, { transform: booleanAttribute });
   /** A checkbox column; Space selects the focused row. */
   readonly selectionMode = input<'none' | 'single' | 'multiple'>('none');
   /** Ids of the selected rows. Two-way bindable: `[(selected)]`. */
@@ -272,7 +275,9 @@ export class FfDataGrid<T extends object> {
   protected readonly anyEditable = computed(() => this.columns().some((column) => column.editable));
   protected readonly shown = computed(() => {
     const sort = this.sort();
-    return sort ? sortGridRows(this.rows(), sort.column as keyof T, sort.direction) : [...this.rows()];
+    return sort && !this.manualSort()
+      ? sortGridRows(this.rows(), sort.column as keyof T, sort.direction)
+      : [...this.rows()];
   });
   private readonly selectedIds = computed(() => new Set(this.selected()));
   protected readonly allSelected = computed(

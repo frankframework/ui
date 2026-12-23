@@ -13,6 +13,7 @@ import {
   isComposing,
   nextCommand,
   type Command,
+  domId,
 } from '@frankframework/ui-styles/internal';
 import { useMessages } from '../messages/Messages.js';
 
@@ -107,7 +108,7 @@ function Palette<T extends Command>({
   const flat = useMemo(() => flattenCommands(groups), [groups]);
   const [active, setActive] = useState(() => firstCommand(flat));
   const styles = commandPalette();
-  const optionId = (command: Command) => `${id}-option-${command.id}`;
+  const optionId = (command: Command) => `${id}-option-${domId(command.id)}`;
   const activeCommand = flat[active] as T | undefined;
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

@@ -8,7 +8,7 @@ import { tv } from '../tv.js';
 export const numberField = tv({
   slots: {
     group: [
-      'flex h-control-md w-full items-stretch overflow-hidden rounded-md border border-strong bg-surface',
+      'flex h-control-md w-full items-stretch overflow-hidden rounded-md border border-control bg-surface',
       'focus-within:border-action',
     ],
     input: [

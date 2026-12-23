@@ -26,7 +26,7 @@ export const checkbox = tv({
     root: [root, label],
     input,
     box: [
-      'flex size-choice shrink-0 items-center justify-center rounded-sm border-(length:--ff-border-choice) border-strong bg-surface text-on-action',
+      'flex size-choice shrink-0 items-center justify-center rounded-sm border-(length:--ff-border-choice) border-control bg-surface text-on-action',
       'group-has-checked/choice:border-transparent group-has-checked/choice:bg-action',
       'group-has-indeterminate/choice:border-transparent group-has-indeterminate/choice:bg-action',
       // Disabled wins over checked: a grey box, with a grey mark if it is checked.
@@ -45,7 +45,7 @@ export const radio = tv({
     input,
     // Selected is a thick indigo ring: the white centre is the dot.
     box: [
-      'size-choice shrink-0 rounded-full border-(length:--ff-border-choice) border-strong bg-surface',
+      'size-choice shrink-0 rounded-full border-(length:--ff-border-choice) border-control bg-surface',
       'group-has-checked/choice:border-(length:--ff-radio-ring) group-has-checked/choice:border-action',
       'group-has-disabled/choice:border-default group-has-disabled/choice:bg-subtle',
       focus,
@@ -70,12 +70,13 @@ export const toggle = tv({
     input,
     // The knob sits at the start; when on, the track pushes it to the end.
     track: [
-      'flex h-toggle-h w-toggle-w shrink-0 items-center rounded-full bg-track',
-      'px-[calc((var(--spacing-toggle-h)-var(--spacing-toggle-knob))/2)] transition-colors',
+      'flex h-toggle-h w-toggle-w shrink-0 items-center rounded-full border border-transparent bg-track',
+      'px-[calc((var(--spacing-toggle-h)-var(--spacing-toggle-knob))/2-1px)] transition-colors',
       'group-has-checked/choice:justify-end group-has-checked/choice:bg-action',
       'group-has-disabled/choice:justify-start group-has-disabled/choice:bg-subtle',
       focus,
     ],
-    knob: 'size-toggle-knob rounded-full bg-surface',
+    // High contrast (Windows) removes backgrounds and shows borders: the track's outline, and a knob that is all border.
+    knob: 'size-toggle-knob rounded-full bg-surface forced-colors:border-8',
   },
 });

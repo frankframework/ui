@@ -74,6 +74,8 @@ export function ComboBox({
       aria-describedby={formField?.describedBy}
       isInvalid={formField?.invalid}
       isRequired={formField?.required}
+      // Only marks it as required: native validation would stop the form without saying why.
+      validationBehavior="aria"
       isDisabled={disabled}
       className={combobox().root({ class: className })}
       defaultItems={options}

@@ -1,3 +1,5 @@
+'use client';
+
 import type { ComponentProps } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { button, spinner, type ButtonSize, type ButtonVariant } from '@frankframework/ui-styles/internal';

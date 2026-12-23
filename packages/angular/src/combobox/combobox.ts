@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { LucideCheck, LucideChevronDown } from '@lucide/angular';
-import { combobox, filterOptions } from '@frankframework/ui-styles/internal';
+import { combobox, filterOptions, domId } from '@frankframework/ui-styles/internal';
 import { FfFormField } from '../form-field/form-field';
 import type { SelectOption } from '../select/select';
 import { FormControlBase } from '../forms/form-control';
@@ -102,7 +102,7 @@ export class FfCombobox extends FormControlBase<string | null> {
   }
 
   protected optionId(option: SelectOption): string {
-    return `${this.id}-option-${option.value}`;
+    return `${this.id}-option-${domId(option.value)}`;
   }
 
   protected onType(text: string): void {

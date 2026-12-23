@@ -88,9 +88,9 @@ test('a wrong date makes the form control invalid and null; a reset clears it', 
   const input = element.querySelector('input');
   type(input, '2026-02-30');
   assert.equal(control.value, null);
-  assert.deepEqual(control.errors, { ffDate: { text: '2026-02-30' } });
+  assert.deepEqual(control.errors, { ffDate: { text: '2026-02-30', problem: 'notADate' } });
   type(input, 'never');
-  assert.deepEqual(control.errors, { ffDate: { text: 'never' } });
+  assert.deepEqual(control.errors, { ffDate: { text: 'never', problem: 'notADate' } });
 
   control.reset();
   await fixture.whenStable();
@@ -162,4 +162,33 @@ test('a drag that is still going when its component goes away leaves no listener
   } finally {
     window.addEventListener = original;
   }
+});
+
+test('a grid with manualSort leaves the order of the rows to the app', async () => {
+  const manual = signal(false);
+  const { element, fixture } = await render(
+    '<ff-data-grid aria-label="Grid" [columns]="columns" [rows]="rows" [sort]="sort" [manualSort]="manual()" />',
+    {
+      manual,
+      columns: [{ key: 'id', label: 'Id', sortable: true }],
+      rows: [{ id: 'b' }, { id: 'a' }],
+      sort: { column: 'id', direction: 'ascending' },
+    },
+  );
+  const order = () => [...element.querySelectorAll('tbody td')].map((cell) => cell.textContent.trim());
+  assert.deepEqual(order(), ['a', 'b']);
+  manual.set(true);
+  await fixture.whenStable();
+  assert.deepEqual(order(), ['b', 'a']);
+});
+
+test('a pane remembers only what the user changed', async () => {
+  const { element, fixture } = await render(
+    `<ff-pane-layout storageKey="test"><ff-pane side="start" label="Files" /><ff-pane-main /></ff-pane-layout>`,
+  );
+  assert.equal(localStorage.getItem('ff-pane:test:start'), null);
+  const event = new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true });
+  element.querySelector('[role=separator]').dispatchEvent(event);
+  await fixture.whenStable();
+  assert.equal(JSON.parse(localStorage.getItem('ff-pane:test:start')).open, true);
 });

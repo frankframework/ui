@@ -12,6 +12,9 @@ exist for React in `@frankframework/ui-react`.
 @import '@frankframework/ui-styles/tailwind.css';
 ```
 
+`tailwind.css` replaces Tailwind's default colours and sizes. Does the app still use those? Import
+`@frankframework/ui-styles/tailwind-additive.css` instead.
+
 Without Tailwind: import `@frankframework/ui-styles/ui.css` and `@frankframework/ui-styles/fonts.css` instead.
 Theme and density: `<html data-theme="light|dark" data-density="compact|comfortable">`.
 

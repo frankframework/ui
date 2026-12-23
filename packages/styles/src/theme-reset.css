@@ -1,0 +1,11 @@
+/*
+ * Removes Tailwind's default colours, radii, shadows, font sizes and fonts, so that an app only has the design
+ * system's. Before theme.css, which sets ours.
+ */
+@theme inline {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --text-*: initial;
+  --font-*: initial;
+}

@@ -1,12 +1,21 @@
 'use client';
 
-import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, use, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { CircleCheck, CircleX, Info, TriangleExclamationPoint, X, type LucideIcon } from 'lucide-react';
-import { iconButton, toast, toastDuration, toaster, type ToastStatus } from '@frankframework/ui-styles/internal';
+import {
+  connectToaster,
+  iconButton,
+  toast,
+  toaster,
+  ToastQueue,
+  type ToastOptions,
+  type ToastStatus,
+} from '@frankframework/ui-styles/internal';
 import { useMessages } from '../messages/Messages.js';
 import type { NativeProps } from '../native-props.js';
 
-export type { ToastStatus };
+export type { ToastOptions, ToastStatus };
 
 const icons: Record<ToastStatus, LucideIcon> = {
   success: CircleCheck,
@@ -49,18 +58,6 @@ export function Toast({ status = 'info', title, message, onClose, className, ...
   );
 }
 
-export interface ToastOptions {
-  status?: ToastStatus;
-  title: string;
-  message?: string;
-  /** Milliseconds before it closes by itself; 0 keeps it open. Default: 5 s, warnings 8 s, errors stay. */
-  duration?: number;
-}
-
-interface ToastItem extends ToastOptions {
-  id: number;
-}
-
 interface ToastApi {
   /** Shows a toast; returns its id. */
   show: (options: ToastOptions) => number;
@@ -70,7 +67,9 @@ interface ToastApi {
 const ToastContext = createContext<ToastApi | null>(null);
 
 /**
- * Shows toasts anywhere below it. Put it once around the app; it renders the corner the toasts stack in.
+ * Shows toasts anywhere below it. Put it once around the app; it renders the corner the toasts stack in, at the
+ * end of <body> and above modals. A toast stays while the pointer or the focus is on it; the newest five show, older
+ * ones wait for their turn.
  *
  * ```tsx
  * <ToastProvider><App /></ToastProvider>
@@ -80,48 +79,41 @@ const ToastContext = createContext<ToastApi | null>(null);
  * ```
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const messages = useMessages();
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const nextId = useRef(0);
-  const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
-
-  const dismiss = useCallback((id: number) => {
-    clearTimeout(timers.current.get(id));
-    timers.current.delete(id);
-    setToasts((current) => current.filter((item) => item.id !== id));
-  }, []);
-
-  const show = useCallback(
-    (options: ToastOptions) => {
-      const id = nextId.current++;
-      setToasts((current) => [...current, { ...options, id }]);
-      const duration = options.duration ?? toastDuration[options.status ?? 'info'];
-      if (duration > 0)
-        timers.current.set(
-          id,
-          setTimeout(() => dismiss(id), duration),
-        );
-      return id;
-    },
-    [dismiss],
+  const [queue] = useState(() => new ToastQueue());
+  // Not on the server, which has no <body> to render it in.
+  const inBrowser = useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
   );
-
-  useEffect(() => {
-    const pending = timers.current;
-    return () => pending.forEach(clearTimeout);
-  }, []);
-
-  const api = useMemo(() => ({ show, dismiss }), [show, dismiss]);
-
   return (
-    <ToastContext value={api}>
+    <ToastContext value={queue}>
       {children}
-      <section aria-label={messages.notifications} aria-live="polite" className={toaster()}>
-        {toasts.map(({ id, status, title, message }) => (
-          <Toast key={id} status={status} title={title} message={message} onClose={() => dismiss(id)} />
-        ))}
-      </section>
+      {inBrowser && createPortal(<Toaster queue={queue} />, document.body)}
     </ToastContext>
+  );
+}
+
+const noSubscription = () => () => undefined;
+
+function Toaster({ queue }: { queue: ToastQueue }) {
+  const messages = useMessages();
+  const toasts = useSyncExternalStore(queue.subscribe, queue.get, queue.get);
+  const region = useRef<HTMLElement>(null);
+  useEffect(() => connectToaster(region.current!, queue), [queue]);
+  return (
+    // The data attribute: React Aria's modals leave it usable, and a click on it does not close them.
+    <section
+      ref={region}
+      aria-label={messages.notifications}
+      aria-live="polite"
+      data-react-aria-top-layer="true"
+      className={toaster()}
+    >
+      {toasts.map(({ id, status, title, message }) => (
+        <Toast key={id} status={status} title={title} message={message} onClose={() => queue.dismiss(id)} />
+      ))}
+    </section>
   );
 }
 

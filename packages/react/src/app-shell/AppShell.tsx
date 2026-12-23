@@ -131,7 +131,8 @@ export function AppLayout({
     const element = root.current;
     if (!element || !overlay || !open) return;
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return;
+      // Not an Escape that did something already, like clearing a search in the sidebar.
+      if (event.key !== 'Escape' || event.defaultPrevented || !root.current?.contains(event.target as Node)) return;
       setOpen(false);
       toggleRef.current?.focus();
     }
@@ -142,10 +143,11 @@ export function AppLayout({
       // On the page, or on a link in the sidebar: the sidebar has done its job.
       if (!target.closest('[data-sidebar]') || target.closest('a')) setOpen(false);
     }
-    element.addEventListener('keydown', onKeyDown);
+    // On the document: after the handlers of React, which listens on its root element.
+    document.addEventListener('keydown', onKeyDown);
     element.addEventListener('click', onClick);
     return () => {
-      element.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keydown', onKeyDown);
       element.removeEventListener('click', onClick);
     };
   }, [overlay, open, setOpen]);

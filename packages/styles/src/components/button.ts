@@ -15,7 +15,7 @@ export const button = tv({
     'inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap select-none',
     'rounded-md border border-transparent text-body-strong transition-colors',
     '[&_svg]:size-icon-md [&_svg]:shrink-0',
-    'focus-visible:outline-2 focus-visible:outline-focus',
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
     'disabled:cursor-not-allowed disabled:border-transparent disabled:bg-subtle disabled:text-muted',
   ],
   variants: {

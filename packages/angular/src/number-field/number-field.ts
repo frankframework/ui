@@ -186,7 +186,7 @@ export class FfNumberField extends FormControlBase<number | null> {
       const text = spoken();
       if (previous !== undefined && previous !== text && untracked(this.focused)) {
         clearAnnouncements('assertive');
-        announce(text === '' ? 'Empty' : text.replace('-', '\u2212'), 'assertive');
+        announce(text === '' ? untracked(this.messages).emptyNumber : text.replace('-', '\u2212'), 'assertive');
       }
       previous = text;
     });

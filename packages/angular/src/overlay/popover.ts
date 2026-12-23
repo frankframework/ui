@@ -12,7 +12,7 @@ import {
   type TemplateRef,
   ViewContainerRef,
 } from '@angular/core';
-import { popover, tooltip } from '@frankframework/ui-styles/internal';
+import { popover, tooltip, tooltipHideDelay } from '@frankframework/ui-styles/internal';
 import { FF_TOOLTIP_PLACEMENT, type TooltipPlacement } from './tooltip-placement';
 import { onOverlayEscape } from './overlay-escape';
 
@@ -120,7 +120,8 @@ export class FfTooltipPanel {
 }
 
 /**
- * A short hint on hover (after half a second) or keyboard focus. It describes the element
+ * A short hint on hover (after half a second) or keyboard focus. It stays while the pointer is on it, and Escape
+ * closes it. It describes the element
  * (aria-describedby); it never replaces its name. No design yet: styles are extrapolated.
  *
  * ```html
@@ -132,10 +133,9 @@ export class FfTooltipPanel {
   host: {
     '[attr.aria-describedby]': 'overlayRef && describes() ? id : null',
     '(mouseenter)': 'hoverStart()',
-    '(mouseleave)': 'hide()',
+    '(mouseleave)': 'hideSoon()',
     '(focusin)': 'focusIn()',
     '(focusout)': 'hide()',
-    '(keydown.escape)': 'hide()',
   },
 })
 export class FfTooltip implements OnDestroy {
@@ -149,6 +149,8 @@ export class FfTooltip implements OnDestroy {
   protected readonly id = `ff-tooltip-${nextId++}`;
   protected overlayRef: OverlayRef | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  /** The listeners while it shows. */
+  private listeners?: AbortController;
 
   protected hoverStart(): void {
     clearTimeout(this.timer);
@@ -160,8 +162,15 @@ export class FfTooltip implements OnDestroy {
     if (this.element.nativeElement.matches(':focus-visible')) this.show();
   }
 
+  /** A moment later: time to move the pointer onto the tooltip, to read it when magnified or to select its text. */
+  protected hideSoon(): void {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.hide(), tooltipHideDelay);
+  }
+
   protected hide(): void {
     clearTimeout(this.timer);
+    this.listeners?.abort();
     this.overlayRef?.dispose();
     this.overlayRef = null;
   }
@@ -188,6 +197,14 @@ export class FfTooltip implements OnDestroy {
     panel.setInput('id', this.id);
     panel.setInput('text', this.text());
     this.overlayRef = ref;
+    this.listeners = new AbortController();
+    const { signal } = this.listeners;
+    const bubble = panel.location.nativeElement as HTMLElement;
+    bubble.addEventListener('mouseenter', () => clearTimeout(this.timer), { signal });
+    bubble.addEventListener('mouseleave', () => this.hideSoon(), { signal });
+    // Wherever the focus is: a tooltip that opened by hovering closes with Escape too.
+    const onKeyDown = (event: KeyboardEvent) => event.key === 'Escape' && this.hide();
+    bubble.ownerDocument.addEventListener('keydown', onKeyDown, { signal, capture: true });
   }
 
   ngOnDestroy(): void {

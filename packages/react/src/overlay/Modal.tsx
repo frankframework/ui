@@ -11,7 +11,7 @@ export type { ModalLayout };
 
 export interface ModalProps extends AriaNativeProps {
   open: boolean;
-  /** Called when the modal wants to close: Escape, a click on the backdrop or the close button. */
+  /** Called when the modal wants to close: Escape, the close button, or a click on the backdrop (`dismissable`). */
   onOpenChange: (open: boolean) => void;
   title: string;
   subtitle?: string;
@@ -21,6 +21,11 @@ export interface ModalProps extends AriaNativeProps {
   footer: ReactNode;
   /** `alertdialog` for questions that need an answer, like confirming a delete. */
   role?: 'dialog' | 'alertdialog';
+  /**
+   * A click on the backdrop closes it. Default: true, but not for an `alertdialog`. Turn it off for a form that would
+   * lose what was typed. Escape and the close button always work.
+   */
+  dismissable?: boolean;
   className?: string;
   children?: ReactNode;
 }
@@ -44,6 +49,7 @@ export function Modal({
   layout,
   footer,
   role,
+  dismissable = role !== 'alertdialog',
   className,
   children,
   ...props
@@ -52,7 +58,7 @@ export function Modal({
   const subtitleId = useId();
   const styles = modal({ layout });
   return (
-    <ModalOverlay isOpen={open} onOpenChange={onOpenChange} isDismissable className={styles.overlay()}>
+    <ModalOverlay isOpen={open} onOpenChange={onOpenChange} isDismissable={dismissable} className={styles.overlay()}>
       <AriaModal className="max-w-full outline-none">
         <Dialog
           {...props}

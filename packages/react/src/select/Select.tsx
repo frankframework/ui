@@ -65,6 +65,8 @@ export function Select({
       aria-describedby={field?.describedBy}
       isInvalid={field?.invalid}
       isRequired={field?.required}
+      // Only marks it as required: native validation would stop the form without saying why.
+      validationBehavior="aria"
       className={select().root({ class: className })}
       placeholder={placeholder ?? messages.selectPlaceholder}
       isDisabled={disabled}

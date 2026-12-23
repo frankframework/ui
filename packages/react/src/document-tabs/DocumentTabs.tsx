@@ -15,7 +15,7 @@ import {
 import { X } from 'lucide-react';
 import {
   announce,
-  documentTabAfterClose,
+  documentTabFallback,
   documentTabDragThreshold,
   documentTabKeyAction,
   documentTabKeyMode,
@@ -24,6 +24,7 @@ import {
   documentTabs,
   moveItem,
   reorderIndexAt,
+  domId,
 } from '@frankframework/ui-styles/internal';
 import { useMessages } from '../messages/Messages.js';
 import type { NativeProps } from '../native-props.js';
@@ -68,7 +69,8 @@ export interface DocumentTabsProps extends NativeProps<'div'> {
  *
  * The arrow keys move between tabs and open them, Home and End go to the ends, Delete closes; Tab goes to the
  * document. With `reorderable`, a tab can be dragged to another place, or moved with Ctrl or Cmd and Shift with
- * Left or Right. Closing the open tab opens its right neighbour (or the left one at the end). Our own code in both
+ * Left or Right. A close button, a middle click and Delete only ask: when the app takes the open tab out of `tabs`, its right
+ * neighbour opens (or the left one at the end). Our own code in both
  * frameworks, on the shared model in @frankframework/ui-styles (ADR 0003).
  *
  * ```tsx
@@ -94,9 +96,15 @@ export function DocumentTabs({
   const id = useId();
   const [own, setOwn] = useState(defaultSelected);
   const wanted = selectedProp ?? own;
-  // A selected tab that is no longer open falls back to the first one.
-  const current = tabs.some((tab) => tab.id === wanted) ? wanted : tabs[0]?.id;
   const ids = tabs.map((tab) => tab.id);
+  // What was open and selected at the last render: when the selected tab is gone, a neighbour takes its place.
+  const [last, setLast] = useState<{ ids: string[]; current?: string }>({ ids });
+  const current =
+    wanted !== undefined && ids.includes(wanted) ? wanted : documentTabFallback(last.ids, ids, last.current);
+  if (current !== last.current || ids.join('\n') !== last.ids.join('\n')) {
+    setLast({ ids, current });
+    if (own !== undefined && own === last.current && own !== current) setOwn(current);
+  }
   const list = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState({ before: false, after: false });
   // The order while a tab is dragged; the app only hears of it on a drop.
@@ -108,7 +116,7 @@ export function DocumentTabs({
   const shown = preview ?? tabs;
   const styles = documentTabs();
 
-  const tabId = (tab: string) => `${id}-tab-${tab}`;
+  const tabId = (tab: string) => `${id}-tab-${domId(tab)}`;
   const focusTab = (tab: string) => document.getElementById(tabId(tab))?.focus();
 
   const select = (tab: string) => {
@@ -116,14 +124,21 @@ export function DocumentTabs({
     if (tab !== current) onSelectedChange?.(tab);
   };
 
-  const close = (tab: string) => {
-    const focusInside = list.current?.contains(document.activeElement) ?? false;
-    const next = documentTabAfterClose(ids, tab, current);
-    onTabClose?.(tab);
-    if (next === undefined || next === current) return;
-    select(next);
-    if (focusInside) focusTab(next);
-  };
+  // The app decides whether the tab closes (it may ask about unsaved changes first). Only when it has left `tabs`,
+  // the selection and the focus move on.
+  const committed = useRef<string>(undefined);
+  const focused = useRef<string>(undefined);
+  useEffect(() => {
+    const before = committed.current;
+    committed.current = current;
+    if (current === undefined) return;
+    if (before !== undefined && !ids.includes(before) && (selectedProp === undefined || selectedProp === before))
+      onSelectedChange?.(current);
+    if (focused.current === undefined || ids.includes(focused.current)) return;
+    focused.current = undefined;
+    // The focus was on the tab that went away; not when the app has put it somewhere else.
+    if (document.activeElement === document.body) focusTab(current);
+  });
 
   // Keys: the tab keeps focus, which moving it in the DOM can take away.
   const moveTo = (tab: string, to: number) => {
@@ -140,7 +155,7 @@ export function DocumentTabs({
     if (!action) return;
     event.preventDefault();
     if ('close' in action) {
-      close(action.close);
+      onTabClose?.(action.close);
     } else if ('move' in action) {
       moveTo(action.move, action.to);
     } else {
@@ -224,7 +239,7 @@ export function DocumentTabs({
   // The selected tab scrolls into view, also when it was opened from elsewhere.
   useEffect(() => {
     if (!current) return;
-    document.getElementById(`${id}-tab-${current}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    document.getElementById(`${id}-tab-${domId(current)}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [id, current]);
 
   return (
@@ -244,12 +259,13 @@ export function DocumentTabs({
                 aria-keyshortcuts={reorderable ? 'Delete Control+Shift+ArrowLeft Control+Shift+ArrowRight' : 'Delete'}
                 tabIndex={isSelected ? 0 : -1}
                 className={tabStyles.tab()}
+                onFocus={() => (focused.current = tab.id)}
                 onClick={() => select(tab.id)}
                 onKeyDown={(event) => onKeyDown(event, tab.id)}
                 onPointerDown={(event) => onPointerDown(event, tab)}
                 // Middle click closes, as in browsers; no autoscroll on press.
                 onMouseDown={(event: MouseEvent) => event.button === 1 && event.preventDefault()}
-                onAuxClick={(event: MouseEvent) => event.button === 1 && close(tab.id)}
+                onAuxClick={(event: MouseEvent) => event.button === 1 && onTabClose?.(tab.id)}
               >
                 {tab.icon}
                 <span className={tabStyles.label()}>{tab.label}</span>
@@ -259,7 +275,7 @@ export function DocumentTabs({
                   className={tabStyles.close()}
                   onClick={(event) => {
                     event.stopPropagation();
-                    close(tab.id);
+                    onTabClose?.(tab.id);
                   }}
                 >
                   <X />
