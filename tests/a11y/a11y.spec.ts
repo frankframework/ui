@@ -79,8 +79,8 @@ for (const [framework, folder] of Object.entries(frameworks)) {
             await button.click({ timeout: 1000 });
             await expect(page.getByRole(role).first()).toBeVisible({ timeout: 1000 });
           }).toPass();
-          // Opening animations change the contrast for a moment.
-          await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+          // Opening animations change the contrast for a moment. Not `animation.finished`: it fails when one is cancelled.
+          await page.waitForFunction(() => document.getAnimations().every(({ playState }) => playState !== 'running'));
           await expectNoViolations(page);
         });
       }
