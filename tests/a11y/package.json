@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "playwright test",
+    "test:docker": "node ../../scripts/playwright-docker.mjs",
     "typecheck": "tsc --noEmit -p ."
   },
   "devDependencies": {
