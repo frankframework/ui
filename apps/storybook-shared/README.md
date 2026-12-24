@@ -18,75 +18,80 @@ build.
 
 ## Catalogue
 
-| Group           | Component         | Stories                      |
-| --------------- | ----------------- | ---------------------------- |
-| Actions         | Button            | Default, WithIcon, Variants  |
-| Actions         | Icon button       | Default, Variants            |
-| Actions         | Toolbar           | Default, Vertical            |
-| Form controls   | Form field        | Default, WithError           |
-| Form controls   | Text input        | Default, Disabled            |
-| Form controls   | Textarea          | Default                      |
-| Form controls   | Select            | Default, Disabled            |
-| Form controls   | Combobox          | Default, Disabled            |
-| Form controls   | Search            | Default                      |
-| Form controls   | Checkbox          | Default, Disabled            |
-| Form controls   | Radio group       | Default, Disabled            |
-| Form controls   | Toggle            | Default, Disabled            |
-| Form controls   | Segmented control | Default                      |
-| Form controls   | Number field      | Default, Percent             |
-| Form controls   | Slider            | Default, Range               |
-| Form controls   | Tag group         | Default, Removable           |
-| Form controls   | Date picker       | Default                      |
-| Form controls   | Calendar          | Default                      |
-| Form controls   | Time field        | Default                      |
-| Files           | File drop area    | Default                      |
-| Files           | File row          | Default, Statuses            |
-| Feedback        | Status badge      | Default, Statuses            |
-| Feedback        | Tag               | Default, Tones               |
-| Feedback        | File type tag     | Default                      |
-| Feedback        | Page banner       | Default, Tones               |
-| Feedback        | Grouped banner    | Default                      |
-| Feedback        | Toast             | Default, Statuses            |
-| Feedback        | Progress meter    | Default, Levels              |
-| Feedback        | Empty state       | Default                      |
-| Feedback        | Spinner           | Default, Sizes               |
-| Menus & dialogs | Dropdown menu     | Default                      |
-| Menus & dialogs | Context menu      | Default                      |
-| Menus & dialogs | Modal             | Default, Destructive         |
-| Menus & dialogs | Command palette   | Default                      |
-| Menus & dialogs | Popover           | Default                      |
-| Menus & dialogs | Tooltip           | Default                      |
-| Data display    | Card              | Default, WithAction, Flush   |
-| Data display    | Key-value list    | Default                      |
-| Data display    | Feed              | Default                      |
-| Data display    | Table             | Default, Sortable            |
-| Data display    | Data grid         | Default, Selectable          |
-| Data display    | Filter toolbar    | Default                      |
-| Data display    | Tabs              | Default                      |
-| Data display    | Document tabs     | Default, Overflow            |
-| Data display    | Disclosure        | Default                      |
-| Data display    | Accordion         | Default, Multiple            |
-| Data display    | Tree              | Default                      |
-| Data display    | Reorder list      | Default                      |
-| Data display    | Pagination        | Default                      |
-| Text & code     | Code              | Default                      |
-| Text & code     | Code block        | Default, Command, Wrapped    |
-| Text & code     | Copy button       | Default                      |
-| Text & code     | Keyboard key      | Default                      |
-| Text & code     | Link              | Default                      |
-| Environments    | Env chip          | Default, Environments        |
-| Environments    | Env stripe        | Default                      |
-| Environments    | Env switcher      | Default                      |
-| Environments    | Env summary       | Default                      |
-| App shell       | App layout        | Default                      |
-| App shell       | Page header       | Default, WithBreadcrumb      |
-| App shell       | Breadcrumb        | Default                      |
-| App shell       | App logo          | Default, Products            |
-| Layout          | Container         | Default, Sizes               |
-| Layout          | Stack             | Default                      |
-| Layout          | Split view        | Default, Vertical            |
-| Layout          | Pane layout       | Default, Hidden, InAppLayout |
-| Layout          | Grid              | Default, Columns             |
-| Layout          | Panel             | Default, Backgrounds         |
-| Layout          | Divider           | Default, Vertical            |
-| Layout          | Page section      | Default, WithBackground      |
+| Group           | Component         | Stories                       |
+| --------------- | ----------------- | ----------------------------- |
+| Actions         | Button            | Default, WithIcon, Variants   |
+| Actions         | Icon button       | Default, Variants             |
+| Actions         | Toolbar           | Default, Vertical             |
+| Form controls   | Form field        | Default, WithError            |
+| Form controls   | Text input        | Default, Disabled             |
+| Form controls   | Textarea          | Default                       |
+| Form controls   | Select            | Default, Disabled             |
+| Form controls   | Combobox          | Default, Disabled             |
+| Form controls   | Search            | Default                       |
+| Form controls   | Checkbox          | Default, Disabled             |
+| Form controls   | Radio group       | Default, Disabled             |
+| Form controls   | Toggle            | Default, Disabled             |
+| Form controls   | Segmented control | Default                       |
+| Form controls   | Number field      | Default, Percent              |
+| Form controls   | Slider            | Default, Range                |
+| Form controls   | Tag group         | Default, Removable            |
+| Form controls   | Date picker       | Default                       |
+| Form controls   | Calendar          | Default                       |
+| Form controls   | Time field        | Default                       |
+| Files           | File drop area    | Default                       |
+| Files           | File row          | Default, Statuses             |
+| Feedback        | Status badge      | Default, Statuses             |
+| Feedback        | Tag               | Default, Tones                |
+| Feedback        | File type tag     | Default                       |
+| Feedback        | Page banner       | Default, Tones                |
+| Feedback        | Grouped banner    | Default                       |
+| Feedback        | Toast             | Default, Statuses             |
+| Feedback        | Progress meter    | Default, Levels               |
+| Feedback        | Progress bar      | Default, Tones, Indeterminate |
+| Feedback        | Count badge       | Default, Tones                |
+| Feedback        | Skeleton          | Default, Shapes               |
+| Feedback        | Empty state       | Default                       |
+| Feedback        | Spinner           | Default, Sizes                |
+| Menus & dialogs | Dropdown menu     | Default                       |
+| Menus & dialogs | Context menu      | Default                       |
+| Menus & dialogs | Modal             | Default, Destructive          |
+| Menus & dialogs | Command palette   | Default                       |
+| Menus & dialogs | Popover           | Default                       |
+| Menus & dialogs | Tooltip           | Default                       |
+| Data display    | Card              | Default, WithAction, Flush    |
+| Data display    | Key-value list    | Default                       |
+| Data display    | Avatar            | Default, Sizes                |
+| Data display    | Stat              | Default, Tones                |
+| Data display    | Feed              | Default                       |
+| Data display    | Table             | Default, Sortable             |
+| Data display    | Data grid         | Default, Selectable           |
+| Data display    | Filter toolbar    | Default                       |
+| Data display    | Tabs              | Default                       |
+| Data display    | Document tabs     | Default, Overflow             |
+| Data display    | Disclosure        | Default                       |
+| Data display    | Accordion         | Default, Multiple             |
+| Data display    | Tree              | Default                       |
+| Data display    | Reorder list      | Default                       |
+| Data display    | Pagination        | Default                       |
+| Text & code     | Code              | Default                       |
+| Text & code     | Code block        | Default, Command, Wrapped     |
+| Text & code     | Copy button       | Default                       |
+| Text & code     | Keyboard key      | Default                       |
+| Text & code     | Link              | Default                       |
+| Environments    | Env chip          | Default, Environments         |
+| Environments    | Env stripe        | Default                       |
+| Environments    | Env switcher      | Default                       |
+| Environments    | Env summary       | Default                       |
+| App shell       | App layout        | Default                       |
+| App shell       | Page header       | Default, WithBreadcrumb       |
+| App shell       | Breadcrumb        | Default                       |
+| App shell       | App logo          | Default, Products             |
+| Layout          | Container         | Default, Sizes                |
+| Layout          | Stack             | Default                       |
+| Layout          | Split view        | Default, Vertical             |
+| Layout          | Pane layout       | Default, Hidden, InAppLayout  |
+| Layout          | Grid              | Default, Columns              |
+| Layout          | Panel             | Default, Backgrounds          |
+| Layout          | Divider           | Default, Vertical             |
+| Layout          | Page section      | Default, WithBackground       |

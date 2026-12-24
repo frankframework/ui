@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { apps } from './helpers';
+import { apps, drawn } from './helpers';
 
 /** What a user clicks: the native input itself is invisible. */
 const labelOf = (input: Locator) => input.locator('xpath=ancestor::label');
@@ -12,6 +12,7 @@ for (const [name, url] of Object.entries(apps)) {
   const open = async (page: Page, query = '') => {
     await page.goto(`${url}?page=composition${query}`);
     await page.getByRole('grid', { name: 'Adapters' }).waitFor();
+    await drawn(page);
   };
 
   test.describe(`${name}: controls in grid cells`, () => {
@@ -247,7 +248,7 @@ for (const [name, url] of Object.entries(apps)) {
       await page.getByRole('button', { name: 'Remove', exact: true }).click();
       await expect(question).toBeVisible();
       await page.mouse.click(5, 5);
-      await page.waitForTimeout(100);
+      await drawn(page);
       await expect(question).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(question).toHaveCount(0);
