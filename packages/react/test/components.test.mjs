@@ -20,13 +20,14 @@ test('controls submit their value with a native form', () => {
       h(ui.ComboBox, { key: 2, name: 'combobox', 'aria-label': 'Combo box', options, defaultValue: 'prod' }),
       h(ui.NumberField, { key: 3, name: 'number', 'aria-label': 'Number', defaultValue: 4 }),
       h(ui.DatePicker, { key: 4, name: 'date', 'aria-label': 'Date', defaultValue: '2026-12-21' }),
+      h(ui.MultiSelect, { key: 6, name: 'multi', 'aria-label': 'Multi', options, defaultValue: ['test', 'prod'] }),
       h(ui.Slider, { key: 5, name: 'slider', 'aria-label': 'Slider', defaultValue: [20, 80] }),
     ]),
   );
   const data = new FormData(container.querySelector('form'));
   assert.deepEqual(
-    ['select', 'combobox', 'number', 'date', 'slider'].map((name) => data.getAll(name)),
-    [['test'], ['prod'], ['4'], ['2026-12-21'], ['20', '80']],
+    ['select', 'combobox', 'number', 'date', 'slider', 'multi'].map((name) => data.getAll(name)),
+    [['test'], ['prod'], ['4'], ['2026-12-21'], ['20', '80'], ['test', 'prod']],
   );
 });
 
@@ -34,6 +35,7 @@ test('a ref on a control focuses it', () => {
   for (const [Control, props] of [
     [ui.Select, { options }],
     [ui.ComboBox, { options }],
+    [ui.MultiSelect, { options }],
     [ui.NumberField, {}],
     [ui.DatePicker, {}],
     [ui.Slider, {}],
@@ -78,6 +80,7 @@ test('native attributes reach the element', () => {
     RadioGroup: { 'aria-label': 'Radios', options },
     ReorderList: { 'aria-label': 'List', items: [{ id: 'a', label: 'A' }], onReorder: () => undefined },
     SegmentedControl: { 'aria-label': 'Segments', options },
+    MultiSelect: { 'aria-label': 'Multi', options },
     Select: { 'aria-label': 'Select', options },
     Slider: { 'aria-label': 'Slider' },
     SplitView: { label: 'Split', start: null, end: null },

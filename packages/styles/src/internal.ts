@@ -20,6 +20,7 @@ export * from './components/icon-button.js';
 export * from './components/input-group.js';
 export * from './components/key-value.js';
 export * from './components/layout.js';
+export * from './components/multi-select.js';
 export * from './components/number-field.js';
 export * from './components/slider.js';
 export * from './components/split-view.js';

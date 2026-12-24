@@ -153,6 +153,7 @@ import {
 import { CodeSection } from './sections/code-section';
 import { DisplaySection } from './sections/display-section';
 import { InputGroupSection } from './sections/input-group-section';
+import { MultiSelectSection } from './sections/multi-select-section';
 
 type Environment = 'test' | 'acceptance' | 'production';
 /** A value per environment: text, `null` when missing, `undefined` when the environment does not use it. */
@@ -168,6 +169,7 @@ interface Secret {
     CodeSection,
     DisplaySection,
     InputGroupSection,
+    MultiSelectSection,
     FfContainer,
     FfDivider,
     FfGrid,

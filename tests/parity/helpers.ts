@@ -42,6 +42,7 @@ export const sections = [
   'progress-bars',
   'display',
   'input-groups',
+  'multi-selects',
   'environments',
   'comboboxes',
   'page-headers',

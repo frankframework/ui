@@ -100,6 +100,7 @@ export const defaultMessages = {
   /** The button in a password field: pressed while the password shows. */
   showPassword: 'Show password',
   selectPlaceholder: 'Select an option',
+  multiSelectPlaceholder: 'Select options',
   showOptions: 'Show options',
   decrease: (label: string) => `Decrease ${label}`.trim(),
   increase: (label: string) => `Increase ${label}`.trim(),
