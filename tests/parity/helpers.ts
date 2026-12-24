@@ -39,6 +39,8 @@ export const sections = [
   'feeds',
   'tag-groups',
   'code',
+  'progress-bars',
+  'display',
   'environments',
   'comboboxes',
   'page-headers',
@@ -49,6 +51,17 @@ export async function open(page: Page, url: string): Promise<void> {
   await page.goto(url);
   await page.locator('#buttons').waitFor();
   await page.evaluate(() => document.fonts.ready);
+  await drawn(page);
+}
+
+/**
+ * Waits until the page is drawn. Moving the focus back into a dialog and scrolling to an option happen in the next frame,
+ * and WebKit without a graphics card can take seconds for one. A key pressed before that goes to the wrong place.
+ */
+export async function drawn(page: Page): Promise<void> {
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))),
+  );
 }
 
 /**

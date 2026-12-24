@@ -31,7 +31,13 @@ export default defineConfig({
   projects: [
     { name: 'chromium', testIgnore: 'baselines.spec.ts', use: { ...devices['Desktop Chrome'], viewport } },
     { name: 'firefox', testMatch: behaviour, use: { ...devices['Desktop Firefox'], viewport } },
-    { name: 'webkit', testMatch: behaviour, use: { ...devices['Desktop Safari'], viewport } },
+    {
+      name: 'webkit',
+      testMatch: behaviour,
+      // Without a graphics card WebKit draws almost no frames while the skeletons and spinners move, and what waits for a
+      // frame (focus, scrolling) comes too late for the tests.
+      use: { ...devices['Desktop Safari'], viewport, contextOptions: { reducedMotion: 'reduce' } },
+    },
     { name: 'baselines', testMatch: 'baselines.spec.ts', use: { ...devices['Desktop Chrome'], viewport } },
   ],
   webServer: [

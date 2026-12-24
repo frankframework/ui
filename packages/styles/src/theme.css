@@ -71,6 +71,17 @@
   --radius-logo-sm: 6px;
   --radius-logo-md: 8px;
 
+  /* ── Animations: a progress bar that does not know how far it is ── */
+  --animate-indeterminate: indeterminate 1.5s ease-in-out infinite;
+  @keyframes indeterminate {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
+
   /* ── Shadows (only overlays and hover on clickable cards) ── */
   --shadow-overlay: var(--ff-shadow-overlay);
   --shadow-hover: var(--ff-shadow-hover);
@@ -119,6 +130,8 @@
   --background-color-scrim: var(--ff-color-overlay-scrim);
   /* Tooltips: the text colour as background, so it inverts with the theme. Not in Penpot yet. */
   --background-color-inverse: var(--ff-color-text-primary);
+  /* Skeleton: one step stronger than `subtle`, which hardly shows on the canvas. */
+  --background-color-skeleton: var(--ff-color-border-default);
   /* Toggle track when off. */
   --background-color-track: var(--ff-color-border-control);
   --background-color-success: var(--ff-color-status-success-bg);

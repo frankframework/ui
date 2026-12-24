@@ -7,8 +7,10 @@ export * from './choice/radio-group';
 export * from './code/code';
 export * from './combobox/combobox';
 export * from './disclosure/disclosure';
+export * from './display/display';
 export * from './environment/environment';
 export * from './feedback/feedback';
+export * from './feedback/progress-bar';
 export * from './file-upload/file-upload';
 export * from './filter-toolbar/filter-toolbar';
 export * from './form-field/field-control';
@@ -44,10 +46,12 @@ export * from './toast/toast';
 export type {
   AppLogoProduct,
   AppLogoSize,
+  AvatarSize,
   BannerIssueSeverity,
   BannerTone,
   CheckMarkValue,
   ContainerSize,
+  CountBadgeTone,
   DividerOrientation,
   EnvChipSize,
   Environment,
@@ -61,11 +65,15 @@ export type {
   MeterLevel,
   ModalLayout,
   PanelPadding,
+  ProgressTone,
+  SkeletonShape,
   SortDirection,
   SpinnerSize,
   StackAlign,
   StackDirection,
   StackJustify,
+  StatTone,
+  StatTrend,
   Status,
   StatusBadgeSize,
   TableCellKind,
