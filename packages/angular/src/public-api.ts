@@ -26,6 +26,8 @@ export * from './document-tabs/document-tabs';
 export * from './reorder-list/reorder-list';
 export * from './command-palette/command-palette';
 export * from './calendar/calendar';
+export * from './calendar/date-range-picker';
+export * from './calendar/date-time-picker';
 export * from './feed/feed';
 export * from './overlay/drawer';
 export * from './overlay/menu';

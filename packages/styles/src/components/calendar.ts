@@ -21,7 +21,9 @@ export const calendar = tv({
       'hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
       'aria-[current=date]:font-semibold aria-[current=date]:not-aria-selected:text-link',
       'aria-selected:bg-action aria-selected:text-on-action aria-selected:hover:bg-action aria-selected:focus-visible:outline-on-action',
-      'forced-colors:aria-selected:border-2',
+      // The days between the start and end of a range.
+      'data-in-range:rounded-none data-in-range:bg-action-subtle',
+      'forced-colors:aria-selected:border-2 forced-colors:data-in-range:border-y',
       'aria-disabled:cursor-not-allowed aria-disabled:text-muted aria-disabled:hover:bg-transparent',
     ],
   },
@@ -35,6 +37,20 @@ export const datePicker = tv({
     /** What is wrong with a typed date; like the error of a form field. */
     problem: 'mt-1.5 text-body-small text-error',
     popover: 'rounded-lg border border-default bg-surface p-3 shadow-overlay outline-none',
+  },
+});
+
+/** Two fields that make one value: a date and a time, or the start and end of a range. No design yet (#35). */
+export const dateFields = tv({
+  slots: {
+    root: 'block',
+    row: 'flex items-start gap-2',
+    date: 'min-w-0 flex-1',
+    /** As wide as the browser needs, with or without seconds and AM/PM. */
+    time: 'shrink-0',
+    /** Between the start and the end. */
+    dash: 'flex h-control-md items-center text-body text-secondary',
+    problem: 'mt-1.5 text-body-small text-error',
   },
 });
 

@@ -27,7 +27,7 @@ export interface FormFieldProps extends NativeProps<'div'> {
   required?: boolean;
   /**
    * One control: TextInput, InputGroup, PasswordInput, Textarea, Search, Select, MultiSelect, ComboBox, NumberField, DatePicker, TimeField, Slider,
-   * RadioGroup or SegmentedControl. Checkbox and Toggle have a label of their own.
+   * RadioGroup or SegmentedControl. DateTimePicker and DateRangePicker too. Checkbox and Toggle have a label of their own.
    */
   children: ReactNode;
 }
@@ -103,6 +103,31 @@ function focusControl(event: MouseEvent<HTMLLabelElement>) {
     const input = control.querySelector<HTMLElement>('input:checked') ?? control.querySelector<HTMLElement>('input');
     (control.matches('[role=group], [role=radiogroup]') && input ? input : control).focus();
   }
+}
+
+/**
+ * One of the fields of a control that has two (a date and a time). It is wired up like the control of a form field, with
+ * a name of its own. Internal.
+ */
+export function FieldPart({ label, problemId, children }: { label: string; problemId?: string; children: ReactNode }) {
+  const field = use(FieldContext);
+  const id = useId();
+  const part: FieldContextValue = {
+    label,
+    controlId: `${id}-part`,
+    labelId: `${id}-part-label`,
+    describedBy: [field?.describedBy, problemId].filter(Boolean).join(' ') || undefined,
+    invalid: !!field?.invalid || !!problemId,
+    required: !!field?.required,
+  };
+  return (
+    <FieldContext value={part}>
+      <span id={part.labelId} hidden>
+        {label}
+      </span>
+      {children}
+    </FieldContext>
+  );
 }
 
 /** The form field around a control, or null. For controls that wire themselves up, like Select. */

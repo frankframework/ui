@@ -10,6 +10,7 @@ import {
   parseIsoDate,
   parseTypedDate,
   type DateProblem,
+  type DateRange,
 } from '@frankframework/ui-styles/internal';
 import { useFieldControlProps, useFormField } from '../form-field/FormField.js';
 import { useMessages } from '../messages/Messages.js';
@@ -33,6 +34,8 @@ export interface DatePickerProps extends NativeProps<
   max?: string;
   /** First day of the week in the calendar: 0 Sunday, 1 Monday. Default: 1. */
   firstDay?: number;
+  /** Colours the days between these two: set by DateRangePicker. */
+  range?: DateRange;
   /**
    * What was typed cannot be chosen: not a date, or before `min` or after `max`. The field explains it by itself,
    * unless its FormField shows an `error`.
@@ -61,6 +64,7 @@ export function DatePicker({
   min,
   max,
   firstDay,
+  range,
   onInvalidDate,
   disabled,
   name,
@@ -180,6 +184,7 @@ export function DatePicker({
                 min={min}
                 max={max}
                 firstDay={firstDay}
+                range={range}
                 onChange={(date) => {
                   choose(date);
                   setOpen(false);

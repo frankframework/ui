@@ -185,3 +185,58 @@ export function calendarLabels(locale: string | undefined, date: string, firstDa
     },
   };
 }
+
+/** A date and a time as the two fields hold them. */
+export interface DateTimeParts {
+  date: string | null;
+  /** `HH:mm`, or with seconds; empty when there is none. */
+  time: string;
+}
+
+/** The parts of `2026-12-21T14:30`; empty parts for null or anything else. */
+export function splitDateTime(value: string | null | undefined): DateTimeParts {
+  const [date, time = ''] = value?.split('T') ?? [];
+  return parseIsoDate(date) ? { date, time } : { date: null, time: '' };
+}
+
+/** Why a date and time cannot be chosen: only one of the two is filled in, or before `min` or after `max`. */
+export type DateTimeProblem = DateProblem | 'incomplete';
+
+export function dateTimeProblem(
+  { date, time }: DateTimeParts,
+  min?: string | null,
+  max?: string | null,
+): DateTimeProblem | null {
+  if (!date && !time) return null;
+  if (!date || !time) return 'incomplete';
+  // With seconds everywhere, or 09:00 would sort before 09:00:00.
+  const full = (value: string) => (/T\d\d:\d\d$/.test(value) ? `${value}:00` : value);
+  return dateProblem(full(`${date}T${time}`), min && full(min), max && full(max));
+}
+
+/** A first and last day (ISO), both included. Null while there is none: an open range has only one. */
+export interface DateRange {
+  start: string | null;
+  end: string | null;
+}
+
+/** The range with a new start. An end before it goes: the user chooses a new one, instead of an order that is wrong. */
+export function withRangeStart(range: DateRange, start: string | null): DateRange {
+  return { start, end: start && range.end && compareIsoDates(range.end, start) < 0 ? null : range.end };
+}
+
+/** Between the first and last day of a whole range, for the calendar to colour. The ends themselves are not. */
+export function isInsideRange(date: string, range: DateRange | undefined): boolean {
+  return !!range?.start && !!range.end && date > range.start && date < range.end;
+}
+
+/**
+ * Focus leaves a group of fields. Not when it goes to the calendar that opened from it: that is a dialog elsewhere in
+ * the page.
+ */
+export function leavesGroup(group: Element, to: EventTarget | null): boolean {
+  if (!(to instanceof Element)) return true;
+  if (group.contains(to)) return false;
+  const dialog = to.closest('[role=dialog]');
+  return !dialog || dialog.contains(group);
+}

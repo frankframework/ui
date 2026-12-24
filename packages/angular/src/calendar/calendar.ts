@@ -32,11 +32,13 @@ import {
   parseIsoDate,
   todayIso,
   hasModifier,
+  isInsideRange,
   isOutOfRange,
   announce,
   dateProblem,
   parseTypedDate,
   type DateProblem,
+  type DateRange,
 } from '@frankframework/ui-styles/internal';
 import { FfFormField } from '../form-field/form-field';
 import { FF_MESSAGES } from '../messages/messages';
@@ -103,6 +105,7 @@ const browserLocale = () => (typeof navigator !== 'undefined' ? navigator.langua
                   [attr.aria-selected]="date === value() || null"
                   [attr.aria-current]="date === today ? 'date' : null"
                   [attr.aria-disabled]="outOfRange(date) || null"
+                  [attr.data-in-range]="inRange(date) || null"
                   [class]="styles.day()"
                   (focus)="focused.set(date)"
                   (click)="choose(date)"
@@ -128,6 +131,8 @@ export class FfCalendar {
   readonly max = input<string>();
   /** First day of the week: 0 Sunday, 1 Monday. */
   readonly firstDay = input(1);
+  /** Colours the days between these two: set by the date range picker. */
+  readonly range = input<DateRange>();
   /** Name of the calendar on its own; in a date picker the popover has one. */
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
   /** A day was chosen (also when it was already the value). */
@@ -149,6 +154,10 @@ export class FfCalendar {
 
   protected dayOf(date: string): number {
     return Number(date.slice(8));
+  }
+
+  protected inRange(date: string): boolean {
+    return isInsideRange(date, this.range());
   }
 
   protected outOfRange(date: string): boolean {
@@ -262,6 +271,7 @@ export class FfCalendar {
           [min]="min()"
           [max]="max()"
           [firstDay]="firstDay()"
+          [range]="range()"
           (chosen)="choose($event); close()"
         />
       </div>
@@ -275,6 +285,8 @@ export class FfDatePicker extends FormControlBase<string | null> implements Vali
   readonly max = input<string>();
   /** First day of the week in the calendar: 0 Sunday, 1 Monday. */
   readonly firstDay = input(1);
+  /** Colours the days between these two: set by the date range picker. */
+  readonly range = input<DateRange>();
   /**
    * What was typed cannot be chosen: not a date, or before `min` or after `max`. The field explains it by itself,
    * unless its form field shows an `error`. An Angular form gets the error `ffDate`.

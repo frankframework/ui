@@ -35,6 +35,15 @@ export const defaultMessages = {
   dateNotADate: 'Not a date. Type it like 2026-12-21.',
   dateTooEarly: (min: string) => `Choose ${min} or later.`,
   dateTooLate: (max: string) => `Choose ${max} or earlier.`,
+  /** Names one of the two fields of a date and time or a date range: "Start, date". */
+  fieldPart: (field: string, part: string) => (field ? `${field}, ${part}` : part),
+  datePart: 'date',
+  timePart: 'time',
+  startPart: 'start',
+  endPart: 'end',
+  dateTimeIncomplete: 'Fill in both the date and the time.',
+  /** Read out when a new start empties the end that was before it. */
+  rangeEndCleared: 'The end was before the new start. Choose a new end.',
 
   // Code, copy button and link
   code: 'Code',
