@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { DataGrid, type DataGridColumn } from '@frankframework/ui-react';
+import { logMessageColumns, logMessages, type LogMessage } from '../../../playground-shared/messages';
 import { properties, propertyColumns } from '../../../storybook-shared/data';
 
 type Property = (typeof properties)[number];
@@ -32,3 +33,22 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const Selectable: Story = { args: { selectionMode: 'multiple' } };
+
+const messageColumns: DataGridColumn<LogMessage>[] = [...logMessageColumns];
+const manyMessages = logMessages(10_000);
+
+export const ResizableColumns: Story = {
+  render: () => (
+    <DataGrid
+      aria-label="Messages"
+      columns={messageColumns}
+      rows={manyMessages.slice(0, 5)}
+      hiddenColumns={['size']}
+      resizable
+    />
+  ),
+};
+
+export const ManyRows: Story = {
+  render: () => <DataGrid aria-label="Messages" columns={messageColumns} rows={manyMessages} virtual />,
+};

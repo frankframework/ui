@@ -157,6 +157,7 @@ import { MultiSelectSection } from './sections/multi-select-section';
 import { DrawerSection } from './sections/drawer-section';
 import { MenuSection } from './sections/menu-section';
 import { DateFieldsSection } from './sections/date-fields-section';
+import { LargeGridSection } from './sections/large-grid-section';
 
 type Environment = 'test' | 'acceptance' | 'production';
 /** A value per environment: text, `null` when missing, `undefined` when the environment does not use it. */
@@ -176,6 +177,7 @@ interface Secret {
     DrawerSection,
     MenuSection,
     DateFieldsSection,
+    LargeGridSection,
     FfContainer,
     FfDivider,
     FfGrid,

@@ -149,6 +149,7 @@ import { MultiSelectSection } from './sections/MultiSelectSection';
 import { DrawerSection } from './sections/DrawerSection';
 import { MenuSection } from './sections/MenuSection';
 import { DateFieldsSection } from './sections/DateFieldsSection';
+import { LargeGridSection } from './sections/LargeGridSection';
 
 // Keep this page identical to apps/playground-angular: the parity tests compare both.
 const variants: { value: ButtonVariant; label: string }[] = [
@@ -1584,6 +1585,8 @@ export function App() {
       <MenuSection />
 
       <DateFieldsSection />
+
+      <LargeGridSection />
     </main>
   );
 }

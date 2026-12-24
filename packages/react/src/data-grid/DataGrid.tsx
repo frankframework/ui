@@ -1,20 +1,40 @@
 'use client';
 
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  type UIEvent,
+} from 'react';
+import { flushSync } from 'react-dom';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import {
+  announce,
   dataGrid,
   gridKeyAction,
+  gridLayout,
+  gridSegments,
+  initialGridView,
   isComposing,
   isOnGridCell,
+  measureGridColumns,
+  measureGridView,
+  resizeGridColumn,
   sortGridRows,
   toggleAllRows,
+  type GridColumnWidths,
   type GridSortDirection,
   type TableCellKind,
 } from '@frankframework/ui-styles/internal';
 import { Checkbox } from '../choice/Checkbox.js';
 import { useMessages } from '../messages/Messages.js';
 import type { NativeProps } from '../native-props.js';
+
+export type { GridColumnWidths };
 
 export interface DataGridColumn<T> {
   key: keyof T & string;
@@ -25,6 +45,10 @@ export interface DataGridColumn<T> {
   editable?: boolean;
   /** Text style of the cells, as in the table. */
   kind?: TableCellKind;
+  /** Width in px. Columns without one share the room that is left. Default: as wide as what is in it. */
+  width?: number;
+  /** Narrowest the user can make it, in px. Default: 64. */
+  minWidth?: number;
   /** Custom content, also controls: Tab goes to them, and their keys are theirs. Editing still edits the value. */
   render?: (row: T) => ReactNode;
 }
@@ -50,6 +74,18 @@ export interface DataGridProps<T> extends NativeProps<'div'> {
   selected?: string[];
   defaultSelected?: string[];
   onSelectedChange?: (selected: string[]) => void;
+  /** Keys of the columns that do not show. For a menu to choose them: MenuGroup with `selectionMode="multiple"`. */
+  hiddenColumns?: readonly string[];
+  /** The user can change the width of the columns: by dragging, or Shift with Left and Right on a header cell. */
+  resizable?: boolean;
+  /** Widths in px by column key (controlled), to keep them for the next visit. */
+  columnWidths?: GridColumnWidths;
+  onColumnWidthsChange?: (widths: GridColumnWidths) => void;
+  /**
+   * Render only the rows that show, for thousands of rows. The grid gets a height of its own (`className="max-h-…"`)
+   * and scrolls below its header. All rows are one line high, and the browser's own search only finds rows that show.
+   */
+  virtual?: boolean;
   /** An edited cell was committed. The app updates `rows`. */
   onCellChange?: (rowId: string, column: string, value: string) => void;
 }
@@ -75,14 +111,15 @@ const PAGE_SIZE = 10;
  * cancels. The WAI-ARIA data grid, our own code in both frameworks on the shared model in @frankframework/ui-styles
  * (ADR 0003). For tables that only show data, use the Table building blocks.
  *
- * Every row is rendered: give it up to about 500 rows and page the rest (`Pagination`). Not for logs.
+ * Every row is rendered, which is fine up to about 500 rows. For more, page them (`Pagination`) or turn on `virtual`, good
+ * for up to about 100,000. Not for logs.
  *
  * ```tsx
  * <DataGrid aria-label="Properties" columns={columns} rows={properties} onCellChange={save} />
  * ```
  */
 export function DataGrid<T extends object>({
-  columns,
+  columns: allColumns,
   rows,
   rowKey = 'id' as keyof T & string,
   sort: sortProp,
@@ -93,7 +130,13 @@ export function DataGrid<T extends object>({
   selected: selectedProp,
   defaultSelected = [],
   onSelectedChange,
+  hiddenColumns,
+  resizable = false,
+  columnWidths,
+  onColumnWidthsChange,
+  virtual = false,
   onCellChange,
+  onScroll,
   className,
   'aria-label': ariaLabel,
   ...props
@@ -108,6 +151,15 @@ export function DataGrid<T extends object>({
   const [editing, setEditing] = useState<Editing | null>(null);
   const table = useRef<HTMLTableElement>(null);
 
+  const columns = useMemo(
+    () => (hiddenColumns?.length ? allColumns.filter(({ key }) => !hiddenColumns.includes(key)) : allColumns),
+    [allColumns, hiddenColumns],
+  );
+  const [ownWidths, setOwnWidths] = useState<GridColumnWidths>({});
+  const widths = columnWidths ?? ownWidths;
+  const drag = useRef<{ x: number; width: number; widths: GridColumnWidths } | null>(null);
+  const [view, setView] = useState(initialGridView);
+
   const selectable = selectionMode !== 'none';
   const offset = selectable ? 1 : 0;
   const cols = columns.length + offset;
@@ -118,11 +170,13 @@ export function DataGrid<T extends object>({
   );
   const column = (col: number) => columns[col - offset];
   const editable = (col: number) => col >= offset && !!column(col)?.editable;
-  const styles = dataGrid();
+  const layout = gridLayout(columns, widths, selectable);
+  const fixed = virtual || layout.widths.some((width) => width !== undefined);
+  const styles = dataGrid({ fixed, virtual, resizable });
   // Once per grid and per column, not per cell.
   const rowClass = { plain: styles.row(), selected: dataGrid({ selected: true }).row() };
-  const cellClasses = columns.map((c) => dataGrid({ kind: c.kind, editable: c.editable }).cell());
-  const selectCellClass = styles.cell({ class: styles.selectCell() });
+  const cellClasses = columns.map((c) => dataGrid({ kind: c.kind, editable: c.editable, fixed }).cell());
+  const selectCellClass = dataGrid().cell({ class: styles.selectCell() });
   const anyEditable = columns.some((c) => c.editable);
 
   /** The row index (0 = header) of the focused cell; the header when its row is gone. */
@@ -132,9 +186,45 @@ export function DataGrid<T extends object>({
 
   const moveFocus = (row: number, col: number) => {
     const target = { row: row === 0 ? null : id(shown[row - 1]), col };
-    setFocus(target);
-    table.current?.querySelector<HTMLElement>(`[data-row="${row}"][data-col="${col}"]`)?.focus();
+    const cell = () => table.current?.querySelector<HTMLElement>(`[data-row="${row}"][data-col="${col}"]`);
+    // A virtual row that does not show is not there yet: render it first.
+    if (cell()) setFocus(target);
+    else flushSync(() => setFocus(target));
+    cell()?.focus();
   };
+
+  const setWidths = (next: GridColumnWidths) => {
+    setOwnWidths(next);
+    onColumnWidthsChange?.(next);
+  };
+
+  const startResize = (event: PointerEvent<HTMLElement>, key: string) => {
+    if (event.button !== 0 || !table.current) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const measured = measureGridColumns(table.current, widths);
+    drag.current = { x: event.clientX, width: measured[key], widths: measured };
+  };
+
+  const resizeBy = (col: number, by: number) => {
+    if (!table.current) return;
+    const measured = measureGridColumns(table.current, widths);
+    const { key, label } = column(col);
+    const next = resizeGridColumn(measured, column(col), measured[key] + by);
+    setWidths(next);
+    announce(messages.columnWidth(label, next[key]));
+  };
+
+  // The height of a row and of the grid, now and when they change (a theme, the window).
+  useLayoutEffect(() => {
+    const scroller = table.current?.parentElement;
+    if (!virtual || !scroller) return;
+    const measure = () => setView((current) => measureGridView(scroller, current));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(scroller);
+    if (table.current) observer.observe(table.current);
+    return () => observer.disconnect();
+  }, [virtual]);
 
   const setSelected = (next: string[]) => {
     setOwnSelected(next);
@@ -194,6 +284,7 @@ export function DataGrid<T extends object>({
         editable: (_row, col) => editable(col),
         sortable: (col) => col >= offset && !!column(col)?.sortable,
         selectionMode,
+        resizable: (col) => resizable && col >= offset,
       },
     );
     if (!action) return;
@@ -214,6 +305,9 @@ export function DataGrid<T extends object>({
       case 'sort':
         sortBy(focusedCol);
         break;
+      case 'resize':
+        resizeBy(focusedCol, action.by);
+        break;
     }
   };
 
@@ -233,7 +327,8 @@ export function DataGrid<T extends object>({
         key={c.key}
         scope="col"
         aria-sort={c.sortable ? (sorted ?? 'none') : undefined}
-        className={dataGrid({ sortable: c.sortable }).headerCell()}
+        data-column={c.key}
+        className={dataGrid({ sortable: c.sortable, fixed, virtual, resizable }).headerCell()}
         onClick={() => sortBy(col)}
         {...cellProps(0, col)}
       >
@@ -241,12 +336,40 @@ export function DataGrid<T extends object>({
           {c.label}
           {c.sortable && <Icon aria-hidden="true" className={styles.sortIcon({ sorted: !!sorted })} />}
         </span>
+        {resizable && (
+          // For the pointer only; the keys work on the header cell.
+          <span
+            aria-hidden="true"
+            data-resize-handle
+            className={styles.resizeHandle()}
+            // Not a click on the header, which sorts.
+            onClick={(event) => event.stopPropagation()}
+            onPointerDown={(event) => startResize(event, c.key)}
+            onPointerMove={(event) => {
+              const from = drag.current;
+              if (from) setWidths(resizeGridColumn(from.widths, c, from.width + event.clientX - from.x));
+            }}
+            onLostPointerCapture={() => (drag.current = null)}
+          />
+        )}
       </th>
     );
   };
 
+  const segments = virtual
+    ? gridSegments(shown.length, view, focusedRow - 1)
+    : shown.map((_, index): { row: number } => ({ row: index }));
+
   return (
-    <div className={styles.container({ class: className })} {...props}>
+    <div
+      className={styles.container({ class: className })}
+      {...props}
+      onScroll={(event: UIEvent<HTMLDivElement>) => {
+        onScroll?.(event);
+        const scroller = event.currentTarget;
+        if (virtual && event.target === scroller) setView((current) => measureGridView(scroller, current));
+      }}
+    >
       <table
         ref={table}
         role="grid"
@@ -256,8 +379,17 @@ export function DataGrid<T extends object>({
         aria-multiselectable={selectionMode === 'multiple' || undefined}
         aria-readonly={anyEditable ? undefined : true}
         className={styles.root()}
+        style={fixed ? { width: layout.width ?? undefined, minWidth: layout.minWidth ?? undefined } : undefined}
         onKeyDown={onKeyDown}
       >
+        {fixed && (
+          <colgroup>
+            {selectable && <col className="w-10" />}
+            {columns.map((c, index) => (
+              <col key={c.key} style={{ width: layout.widths[index] }} />
+            ))}
+          </colgroup>
+        )}
         <thead>
           <tr className={styles.headerRow()} aria-rowindex={1}>
             {selectable && (
@@ -285,13 +417,21 @@ export function DataGrid<T extends object>({
           </tr>
         </thead>
         <tbody>
-          {shown.map((data, index) => {
-            const row = index + 1;
+          {segments.map((segment) => {
+            if ('gap' in segment)
+              return (
+                <tr key={`gap-${segment.gap}`} aria-hidden="true">
+                  <td colSpan={cols} className={styles.gap()} style={{ height: segment.height }} />
+                </tr>
+              );
+            const data = shown[segment.row];
+            const row = segment.row + 1;
             const rowId = id(data);
             const isSelected = selectedIds.has(rowId);
             return (
               <tr
-                key={rowId}
+                key={`row-${rowId}`}
+                data-grid-row
                 aria-rowindex={row + 1}
                 aria-selected={selectable ? isSelected : undefined}
                 className={isSelected ? rowClass.selected : rowClass.plain}

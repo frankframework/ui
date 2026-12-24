@@ -46,6 +46,8 @@ export const sections = [
   'drawers',
   'menus',
   'date-fields',
+  'grid-columns',
+  'virtual-grid',
   'environments',
   'comboboxes',
   'page-headers',
