@@ -33,6 +33,19 @@ for (const [name, url] of Object.entries(apps)) {
       await expect(trigger).not.toContainText('Last 7 days');
     });
 
+    test('the arrow keys never stop on a disabled option', async ({ page }) => {
+      await open(page, url);
+      await selectTrigger(page, 'select-placeholder').click();
+      const disabled = page.getByRole('option', { name: 'Last 7 days' });
+      const quiet = await disabled.evaluate((element) => getComputedStyle(element).backgroundColor);
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press('ArrowDown');
+        await expect(disabled).toHaveCSS('background-color', quiet);
+        await expect(disabled).not.toBeFocused();
+        await expect(disabled).not.toHaveAttribute('data-active', 'true');
+      }
+    });
+
     test('disabled select cannot be opened', async ({ page }) => {
       await open(page, url);
       await selectTrigger(page, 'select-disabled').click({ force: true });
