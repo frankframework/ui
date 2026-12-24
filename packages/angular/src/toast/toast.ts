@@ -8,9 +8,22 @@ import {
   signal,
   type OnDestroy,
   booleanAttribute,
+  afterNextRender,
+  DestroyRef,
+  ElementRef,
 } from '@angular/core';
+import { Dialog } from '@angular/cdk/dialog';
 import { LucideCircleCheck, LucideCircleX, LucideInfo, LucideTriangleExclamationPoint, LucideX } from '@lucide/angular';
-import { iconButton, toast, toastDuration, toaster, type ToastStatus } from '@frankframework/ui-styles/internal';
+import {
+  connectToaster,
+  iconButton,
+  toast,
+  toaster,
+  ToastQueue,
+  type ToastItem,
+  type ToastOptions,
+  type ToastStatus,
+} from '@frankframework/ui-styles/internal';
 import { FF_MESSAGES } from '../messages/messages';
 
 /**
@@ -69,20 +82,11 @@ export class FfToast {
   protected readonly styles = computed(() => toast({ status: this.status() }));
 }
 
-export interface ToastOptions {
-  status?: ToastStatus;
-  title: string;
-  message?: string;
-  /** Milliseconds before it closes by itself; 0 keeps it open. Default: 5 s, warnings 8 s, errors stay. */
-  duration?: number;
-}
-
-interface ToastItem extends ToastOptions {
-  id: number;
-}
+export type { ToastOptions };
 
 /**
- * Shows and closes toasts. Put `<ff-toaster />` once in the app's root template.
+ * Shows and closes toasts. Put `<ff-toaster />` once in the app's root template. A toast stays while the pointer or
+ * the focus is on it; the newest five show, older ones wait for their turn.
  *
  * ```ts
  * private readonly toasts = inject(FfToasts);
@@ -91,35 +95,38 @@ interface ToastItem extends ToastOptions {
  */
 @Injectable({ providedIn: 'root' })
 export class FfToasts implements OnDestroy {
-  private nextId = 0;
-  private readonly timers = new Map<number, ReturnType<typeof setTimeout>>();
-  readonly toasts = signal<ToastItem[]>([]);
+  private readonly queue = new ToastQueue();
+  private readonly shown = signal<readonly ToastItem[]>([]);
+  /** The toasts on the screen, oldest first. */
+  readonly toasts = this.shown.asReadonly();
+
+  constructor() {
+    this.queue.subscribe(() => this.shown.set(this.queue.get()));
+  }
 
   /** Shows a toast; returns its id. */
   show(options: ToastOptions): number {
-    const id = this.nextId++;
-    this.toasts.update((current) => [...current, { ...options, id }]);
-    const duration = options.duration ?? toastDuration[options.status ?? 'info'];
-    if (duration > 0)
-      this.timers.set(
-        id,
-        setTimeout(() => this.dismiss(id), duration),
-      );
-    return id;
+    return this.queue.show(options);
   }
 
   dismiss(id: number): void {
-    clearTimeout(this.timers.get(id));
-    this.timers.delete(id);
-    this.toasts.update((current) => current.filter((item) => item.id !== id));
+    this.queue.dismiss(id);
+  }
+
+  /** For the toaster: the element that shows the toasts. Internal. */
+  connect(element: HTMLElement): () => void {
+    return connectToaster(element, this.queue);
   }
 
   ngOnDestroy(): void {
-    this.timers.forEach(clearTimeout);
+    this.queue.pause('gone');
   }
 }
 
-/** The corner where toasts stack. Place it once, in the app's root template. */
+/**
+ * The corner where toasts stack. Place it once, in the app's root template; it moves itself to the end of <body> and
+ * shows above modals.
+ */
 @Component({
   selector: 'ff-toaster',
   imports: [FfToast],
@@ -128,6 +135,8 @@ export class FfToasts implements OnDestroy {
     '[attr.aria-label]': 'messages().notifications',
     'aria-live': 'polite',
     role: 'region',
+    // In the browser's top layer, where the CDK puts its overlays too. A modal leaves it readable.
+    popover: 'manual',
   },
   template: `
     @for (item of toasts.toasts(); track item.id) {
@@ -144,4 +153,27 @@ export class FfToaster {
   protected readonly messages = inject(FF_MESSAGES);
   protected readonly toasts = inject(FfToasts);
   protected readonly classes = toaster();
+
+  constructor() {
+    const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const dialog = inject(Dialog);
+    const destroyRef = inject(DestroyRef);
+    // In the browser only: the server renders no overlays.
+    afterNextRender(() => {
+      // Out of the app's root element, which a modal hides from screen readers.
+      element.ownerDocument.body.append(element);
+      element.showPopover();
+      // The last one shown is on top: above each modal that opens.
+      const opened = dialog.afterOpened.subscribe(() => {
+        element.hidePopover();
+        element.showPopover();
+      });
+      const disconnect = this.toasts.connect(element);
+      destroyRef.onDestroy(() => {
+        opened.unsubscribe();
+        disconnect();
+        element.remove();
+      });
+    });
+  }
 }

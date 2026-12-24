@@ -1,0 +1,8 @@
+/*
+ * Like tailwind.css, but Tailwind's own names (`bg-blue-500`, `text-sm`, `rounded-xl`) keep working next to ours. For
+ * moving an existing app step by step; see docs/migrating.md.
+ *
+ * Names that both have get our value: `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-full`, `font-sans` and
+ * `font-mono`.
+ */
+@import './theme.css';

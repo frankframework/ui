@@ -111,15 +111,24 @@ export function gridKeyAction(event: GridKey, at: GridPosition, shape: GridShape
 
 export type GridSortDirection = 'ascending' | 'descending';
 
-/** A sorted copy of `rows` by the value under `key`: numbers as numbers, text in the language's order. */
+/**
+ * A sorted copy of `rows` by the value under `key`: numbers and dates (`Date`) by value, text in the language's order.
+ * Rows without a value come last.
+ */
 export function sortGridRows<T>(rows: readonly T[], key: keyof T, direction: GridSortDirection, locale?: string): T[] {
   const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' });
   const sign = direction === 'ascending' ? 1 : -1;
   return [...rows].sort((a, b) => {
-    const x = a[key];
-    const y = b[key];
+    const x = sortValue(a[key]);
+    const y = sortValue(b[key]);
     if (x == null || y == null) return x == null ? (y == null ? 0 : 1) : -1;
     if (typeof x === 'number' && typeof y === 'number') return (x - y) * sign;
     return collator.compare(String(x), String(y)) * sign;
   });
+}
+
+function sortValue<T>(value: T): T | number | null {
+  if (!(value instanceof Date)) return value;
+  const time = value.getTime();
+  return isNaN(time) ? null : time;
 }

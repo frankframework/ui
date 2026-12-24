@@ -84,3 +84,14 @@ test('select all keeps the selected rows that are filtered out', () => {
   assert.deepEqual(toggleAllRows(['r5', 'r1'], ['r1', 'r2']), ['r5', 'r1', 'r2']);
   assert.deepEqual(toggleAllRows(['r5', 'r1', 'r2'], ['r1', 'r2']), ['r5']);
 });
+
+test('dates sort by time; an invalid one comes last', () => {
+  const rows = [
+    { id: 'jan', on: new Date('2026-01-05') },
+    { id: 'none', on: new Date('?') },
+    { id: 'dec', on: new Date('2025-12-01') },
+  ];
+  const ids = (direction) => sortGridRows(rows, 'on', direction).map((row) => row.id);
+  assert.deepEqual(ids('ascending'), ['dec', 'jan', 'none']);
+  assert.deepEqual(ids('descending'), ['jan', 'dec', 'none']);
+});

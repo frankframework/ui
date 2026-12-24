@@ -10,7 +10,7 @@ import { tv } from '../tv.js';
  *   :disabled         → grey
  */
 const box = [
-  'w-full rounded-md border border-strong bg-surface text-body text-primary outline-none',
+  'w-full rounded-md border border-control bg-surface text-body text-primary outline-none',
   'placeholder:text-muted',
   'focus:border-action aria-invalid:not-focus:border-error-solid',
   'disabled:cursor-not-allowed disabled:border-default disabled:bg-subtle disabled:text-muted',

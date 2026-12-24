@@ -9,7 +9,7 @@ import {
   Tooltip as AriaTooltip,
   TooltipTrigger,
 } from 'react-aria-components';
-import { popover, tooltip } from '@frankframework/ui-styles/internal';
+import { popover, tooltip, tooltipHideDelay } from '@frankframework/ui-styles/internal';
 import type { AriaNativeProps } from '../native-props.js';
 import { asDomElement } from './as-dom-element.js';
 
@@ -53,7 +53,8 @@ export interface TooltipProps {
 }
 
 /**
- * A short hint on hover (after half a second) or keyboard focus. It describes the element
+ * A short hint on hover (after half a second) or keyboard focus. It stays while the pointer is on it, and Escape
+ * closes it. It describes the element
  * (aria-describedby); it never replaces its name. No design yet: styles are extrapolated.
  * Opens the same way as the Angular `ff-tooltip`; React Aria positions it.
  *
@@ -73,7 +74,21 @@ export function Tooltip({ content, placement = 'top', children }: TooltipProps) 
     setOpen(false);
   }
 
+  // A moment later: time to move the pointer onto the tooltip, to read it when magnified or to select its text.
+  function hideSoon() {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOpen(false), tooltipHideDelay);
+  }
+
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  // Wherever the focus is: a tooltip that opened by hovering closes with Escape too.
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => event.key === 'Escape' && hide();
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [open]);
 
   // The focusable element inside is described by the tooltip while it shows.
   useEffect(() => {
@@ -93,8 +108,6 @@ export function Tooltip({ content, placement = 'top', children }: TooltipProps) 
   // React Aria Link.
   return (
     <>
-      {/* Only listens to events of the element inside, which is the interactive one. */}
-      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
       <span
         ref={wrapper}
         className="inline-flex"
@@ -102,20 +115,25 @@ export function Tooltip({ content, placement = 'top', children }: TooltipProps) 
           clearTimeout(timer.current);
           timer.current = setTimeout(() => setOpen(true), 500);
         }}
-        onPointerLeave={hide}
+        onPointerLeave={hideSoon}
         // Only for keyboard focus: a click does not show it.
         onFocus={(event) => {
           if (event.target.matches(':focus-visible')) setOpen(true);
         }}
         onBlur={hide}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') hide();
-        }}
       >
         {children}
       </span>
       <TooltipTrigger isOpen={open}>
-        <AriaTooltip triggerRef={wrapper} isOpen={open} offset={6} placement={placement} className={tooltip()}>
+        <AriaTooltip
+          triggerRef={wrapper}
+          isOpen={open}
+          offset={6}
+          placement={placement}
+          className={tooltip()}
+          onPointerEnter={() => clearTimeout(timer.current)}
+          onPointerLeave={hideSoon}
+        >
           <span id={id}>{content}</span>
         </AriaTooltip>
       </TooltipTrigger>

@@ -29,6 +29,7 @@ import {
   type Command,
   hasModifier,
   isComposing,
+  domId,
 } from '@frankframework/ui-styles/internal';
 import { FF_MESSAGES } from '../messages/messages';
 
@@ -154,7 +155,7 @@ export class FfCommandPalette {
   }
 
   protected optionId(command: Command): string {
-    return `${this.id}-option-${command.id}`;
+    return `${this.id}-option-${domId(command.id)}`;
   }
 
   private show(): void {

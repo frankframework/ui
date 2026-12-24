@@ -22,6 +22,7 @@
       "default": "./dist/internal.js"
     },
     "./tailwind.css": "./src/tailwind.css",
+    "./tailwind-additive.css": "./src/tailwind-additive.css",
     "./tokens.css": "./src/tokens.css",
     "./fonts.css": "./src/fonts.css",
     "./ui.css": "./dist/ui.css"

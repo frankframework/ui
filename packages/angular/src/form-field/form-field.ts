@@ -1,6 +1,7 @@
-import { booleanAttribute, Component, computed, input } from '@angular/core';
+import { booleanAttribute, Component, computed, input, effect, inject, untracked } from '@angular/core';
 import { LucideCircleExclamationPoint } from '@lucide/angular';
-import { formField } from '@frankframework/ui-styles/internal';
+import { announce, formField } from '@frankframework/ui-styles/internal';
+import { FF_MESSAGES } from '../messages/messages';
 
 let nextId = 0;
 
@@ -44,6 +45,17 @@ export class FfFormField {
   /** The control's `aria-describedby`: only when there is a message to point at. */
   readonly describedBy = computed(() => (this.message() ? this.messageId : null));
   protected readonly styles = computed(() => formField({ invalid: this.invalid() }));
+
+  constructor() {
+    // An error that comes later is read out: focus is often elsewhere by then. Not the ones the page starts with.
+    const messages = inject(FF_MESSAGES);
+    let first = true;
+    effect(() => {
+      const error = this.error();
+      if (error && !first) announce(untracked(messages).fieldError(untracked(this.label), error));
+      first = false;
+    });
+  }
 
   /**
    * A label only focuses inputs and textareas by itself. Other controls are focused here: a select's trigger,

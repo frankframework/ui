@@ -1,7 +1,13 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { themeStore, type Density, type ThemePreference, type ThemeState } from '@frankframework/ui-styles/internal';
+import {
+  themeStore,
+  type Density,
+  type ThemePreference,
+  type ThemeState,
+  serverThemeState,
+} from '@frankframework/ui-styles/internal';
 
 export interface UseTheme extends ThemeState {
   setPreference(preference: ThemePreference): void;
@@ -22,6 +28,7 @@ export interface UseTheme extends ThemeState {
  */
 export function useTheme(): UseTheme {
   const store = themeStore();
-  const state = useSyncExternalStore(store.subscribe, store.get, store.get);
+  // The server's state also for the first render in the browser, so that hydration matches.
+  const state = useSyncExternalStore(store.subscribe, store.get, () => serverThemeState);
   return { ...state, setPreference: store.setPreference, setDensity: store.setDensity };
 }

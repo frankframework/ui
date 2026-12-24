@@ -15,6 +15,7 @@ import {
 } from '@frankframework/ui-styles/internal';
 import { useMessages } from '../messages/Messages.js';
 import type { NativeProps } from '../native-props.js';
+import { useLocale } from 'react-aria-components';
 
 export interface CalendarProps extends NativeProps<'div', 'onChange' | 'defaultValue' | 'autoFocus'> {
   /** The chosen date, as ISO (`2026-12-21`), or null. */
@@ -32,8 +33,6 @@ export interface CalendarProps extends NativeProps<'div', 'onChange' | 'defaultV
   /** Focus the focused day on mount: in a popover. */
   autoFocus?: boolean;
 }
-
-const browserLocale = () => (typeof navigator !== 'undefined' ? navigator.language : 'en-US');
 
 /**
  * A month to choose a day from: the WAI-ARIA date picker grid. One Tab stop in the grid; arrows move by a day and
@@ -54,6 +53,7 @@ export function Calendar({
 }: CalendarProps) {
   const id = useId();
   const messages = useMessages();
+  const { locale } = useLocale();
   const [own, setOwn] = useState(defaultValue);
   const value = valueProp === undefined ? own : valueProp;
   const [focused, setFocused] = useState(() => clampIsoDate(value ?? todayIso(), min, max));
@@ -65,7 +65,7 @@ export function Calendar({
   }
   const grid = useRef<HTMLTableElement>(null);
   const moved = useRef(!!autoFocus);
-  const labels = calendarLabels(browserLocale(), focused, firstDay);
+  const labels = calendarLabels(locale, focused, firstDay);
   const today = todayIso();
   const styles = calendar();
 

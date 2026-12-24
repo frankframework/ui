@@ -203,11 +203,14 @@ export class FfPane implements OnInit {
     return key === undefined ? undefined : paneStorageKey(key, this.side());
   });
   private drag?: Drag;
+  /** The user has resized, opened or closed it. */
+  private readonly changed = signal(false);
 
   constructor() {
     effect(() => {
       const key = this.storageKey();
-      if (key) writePaneMemory(browserStorage(), key, { size: this.size(), open: this.open() });
+      // Only what the user changed: the app's own defaults stay free to change.
+      if (key && this.changed()) writePaneMemory(browserStorage(), key, { size: this.size(), open: this.open() });
     });
     // Register with the layout for ff-pane-toggle, by side.
     effect((onCleanup) => {
@@ -232,6 +235,7 @@ export class FfPane implements OnInit {
   setOpen(next: boolean): void {
     if (next === this.open()) return;
     const focusInside = this.host.nativeElement.contains(document.activeElement);
+    this.changed.set(true);
     this.open.set(next);
     if (!focusInside) return;
     afterNextRender(
@@ -298,6 +302,7 @@ export class FfPane implements OnInit {
   }
 
   private apply(change: PaneChange): void {
+    this.changed.set(true);
     if (change.open) this.size.set(change.size);
     this.setOpen(change.open);
   }

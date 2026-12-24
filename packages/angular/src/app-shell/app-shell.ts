@@ -76,7 +76,11 @@ export class FfCurrentPage {
 @Component({
   selector: 'ff-app-layout',
   imports: [FfEnvStripe],
-  host: { '[class]': 'styles.root()', '(keydown.escape)': 'closeOverlay()', '(click)': 'onClick($event)' },
+  host: {
+    '[class]': 'styles.root()',
+    '(keydown.escape)': '$event.defaultPrevented || closeOverlay()',
+    '(click)': 'onClick($event)',
+  },
   template: `
     <a [href]="'#' + mainId" [class]="styles.skipLink()" (click)="skipToMain($event, main)">{{
       skipLinkLabel() ?? messages().skipToContent

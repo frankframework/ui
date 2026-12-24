@@ -1,6 +1,6 @@
 import { booleanAttribute, Component, computed, input, output, signal, inject } from '@angular/core';
 import { LucideCheck, LucideCloudUpload } from '@lucide/angular';
-import { fileDropArea, fileExtension, fileRow } from '@frankframework/ui-styles/internal';
+import { acceptsFile, fileDropArea, fileExtension, fileRow } from '@frankframework/ui-styles/internal';
 import { FfButton } from '../button/button';
 import { FfFileTypeTag, FfTag } from '../status/status-badge';
 import { FF_MESSAGES } from '../messages/messages';
@@ -27,9 +27,9 @@ import { FF_MESSAGES } from '../messages/messages';
     <div [class]="styles().content()">
       <span [class]="styles().chip()" aria-hidden="true"><svg lucideCloudUpload></svg></span>
       <p [class]="styles().line()" aria-live="polite">
-        <span>{{ error() ?? messages().dropFile }}</span>
+        <span>{{ shownError() ?? messages().dropFile }}</span>
         <button type="button" [class]="styles().browse()" [disabled]="disabled()" (click)="input.click()">
-          {{ error() ? messages().chooseAnotherFile : messages().browseFiles }}
+          {{ shownError() ? messages().chooseAnotherFile : messages().browseFiles }}
         </button>
       </p>
     </div>
@@ -42,7 +42,10 @@ import { FF_MESSAGES } from '../messages/messages';
 export class FfFileDropArea {
   /** Default: `large`. `compact` is one row. */
   readonly size = input<'large' | 'compact'>('large');
-  /** File types the picker offers, like ".jar" or ".pem,.crt". Check dropped files yourself: drops ignore it. */
+  /**
+   * File types to take, like ".jar" or ".pem,.crt"; others are refused with a message. It looks at the name and the
+   * type the browser reports, so a server must still check what is in the file.
+   */
   readonly accept = input<string>();
   readonly multiple = input(false, { transform: booleanAttribute });
   /** Supported types and size, like ".jar · max 50 MB". */
@@ -52,13 +55,19 @@ export class FfFileDropArea {
   readonly disabled = input(false, { transform: booleanAttribute });
   /** The dropped or chosen files. */
   readonly files = output<File[]>();
+  /** Dropped files that `accept` does not allow. */
+  readonly rejected = output<File[]>();
 
   protected readonly messages = inject(FF_MESSAGES);
   // dragenter/dragleave also fire for every child, so count them.
   private depth = 0;
   private readonly over = signal(false);
+  private readonly refused = signal(false);
+  protected readonly shownError = computed(
+    () => this.error() ?? (this.refused() ? this.messages().fileNotAccepted : undefined),
+  );
   protected readonly styles = computed(() =>
-    fileDropArea({ size: this.size(), dragOver: this.over(), invalid: !!this.error() }),
+    fileDropArea({ size: this.size(), dragOver: this.over(), invalid: !!this.shownError() }),
   );
 
   // Also when disabled: a drop that nobody cancels makes the browser open the file, and the app is gone.
@@ -92,7 +101,12 @@ export class FfFileDropArea {
   }
 
   private emit(list: FileList | null): void {
-    const files = Array.from(list ?? []);
+    const all = Array.from(list ?? []);
+    if (!all.length) return;
+    const files = all.filter((file) => acceptsFile(file, this.accept()));
+    const others = all.filter((file) => !files.includes(file));
+    this.refused.set(others.length > 0);
+    if (others.length) this.rejected.emit(others);
     if (files.length) this.files.emit(this.multiple() ? files : files.slice(0, 1));
   }
 }

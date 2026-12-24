@@ -1,4 +1,4 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, signal, inject } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import {
   announce,
@@ -26,6 +26,13 @@ import {
   FfStatusBadge,
   FfToggle,
   type DataGridColumn,
+  FfAppLayout,
+  FfAppRail,
+  FfDocumentTabs,
+  FfSidebar,
+  FfSidebarToggle,
+  FfToaster,
+  FfToasts,
 } from '@frankframework/ui-angular';
 
 interface Adapter {
@@ -68,6 +75,12 @@ const adapters: Adapter[] = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'].map((
     FfStatusBadge,
     FfToggle,
     ReactiveFormsModule,
+    FfAppLayout,
+    FfAppRail,
+    FfDocumentTabs,
+    FfSidebar,
+    FfSidebarToggle,
+    FfToaster,
   ],
   templateUrl: './composition.html',
 })
@@ -96,4 +109,31 @@ export class Composition {
   protected readonly command = signal('');
   protected readonly date = new FormControl<string | null>('2026-12-21');
   protected readonly announce = announce;
+  protected readonly toasts = inject(FfToasts);
+  protected readonly asking = signal(false);
+  protected readonly submitted = signal('');
+  protected readonly nameError = signal<string | null>(null);
+  private readonly files = signal(['My adapter.xml', 'Other adapter.xml', 'Locked file.xml', 'Notes.txt']);
+  protected readonly openFiles = computed(() => this.files().map((name) => ({ id: name, label: name })));
+  protected readonly file = signal('Other adapter.xml');
+  protected readonly closing = signal('');
+
+  protected names(files: File[]): string {
+    return files.map((file) => file.name).join(',');
+  }
+
+  protected closeFile(name: string): void {
+    this.closing.set(name);
+    if (name !== 'Locked file.xml' && name !== 'Notes.txt') this.removeFile(name);
+  }
+
+  protected removeFile(name: string): void {
+    this.files.update((files) => files.filter((item) => item !== name));
+  }
+
+  protected submit(event: Event): void {
+    event.preventDefault();
+    this.submitted.set('submitted');
+    this.nameError.set('Fill in a name');
+  }
 }

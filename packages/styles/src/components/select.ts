@@ -19,7 +19,7 @@ export const select = tv({
     root: 'block',
     trigger: [
       'flex h-control-md w-full cursor-pointer items-center gap-2 px-inset-sm text-left',
-      'rounded-md border border-strong bg-surface text-body text-primary',
+      'rounded-md border border-control bg-surface text-body text-primary',
       'focus-visible:outline-2 focus-visible:outline-focus',
     ],
     value: 'min-w-0 flex-1 truncate',

@@ -18,8 +18,26 @@ export function toIsoDate({ year, month, day }: CalendarDate): string {
   return `${pad(year, 4)}-${pad(month)}-${pad(day)}`;
 }
 
+/** Midnight UTC on a day. Not `Date.UTC`, which reads the years 0 to 99 as 1900 to 1999. */
+function utcDate(year: number, month: number, day: number): Date {
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return date;
+}
+
+/** The first and last date that an ISO string of this form can hold; the keys and buttons stop there. */
+const firstDate = '0001-01-01';
+const lastDate = '9999-12-31';
+
+function fromUtc(date: Date): string {
+  const year = date.getUTCFullYear();
+  if (year < 1) return firstDate;
+  if (year > 9999) return lastDate;
+  return toIsoDate({ year, month: date.getUTCMonth() + 1, day: date.getUTCDate() });
+}
+
 export function daysInMonth(year: number, month: number): number {
-  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return utcDate(year, month + 1, 0).getUTCDate();
 }
 
 /** The date of an ISO string (`YYYY-MM-DD`), or `null` when it is not a real date. */
@@ -27,7 +45,7 @@ export function parseIsoDate(text: string | null | undefined): CalendarDate | nu
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text?.trim() ?? '');
   if (!match) return null;
   const [year, month, day] = match.slice(1).map(Number);
-  if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) return null;
+  if (year < 1 || month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) return null;
   return { year, month, day };
 }
 
@@ -39,13 +57,12 @@ export function compareIsoDates(a: string, b: string): number {
 /** Day of the week, 0 = Sunday … 6 = Saturday. */
 export function weekday(date: string): number {
   const { year, month, day } = parseIsoDate(date)!;
-  return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return utcDate(year, month, day).getUTCDay();
 }
 
 export function addDays(date: string, days: number): string {
   const { year, month, day } = parseIsoDate(date)!;
-  const result = new Date(Date.UTC(year, month - 1, day + days));
-  return toIsoDate({ year: result.getUTCFullYear(), month: result.getUTCMonth() + 1, day: result.getUTCDate() });
+  return fromUtc(utcDate(year, month, day + days));
 }
 
 /** Months later (or earlier), on the same day or the last day of a shorter month. */
@@ -53,7 +70,9 @@ export function addMonths(date: string, months: number): string {
   const { year, month, day } = parseIsoDate(date)!;
   const index = year * 12 + (month - 1) + months;
   const nextYear = Math.floor(index / 12);
-  const nextMonth = (index % 12) + 1;
+  const nextMonth = (((index % 12) + 12) % 12) + 1;
+  if (nextYear < 1) return firstDate;
+  if (nextYear > 9999) return lastDate;
   return toIsoDate({ year: nextYear, month: nextMonth, day: Math.min(day, daysInMonth(nextYear, nextMonth)) });
 }
 
@@ -113,20 +132,46 @@ export function todayIso(now = new Date()): string {
   return toIsoDate({ year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() });
 }
 
-/** Whether typed text is a date (`YYYY-MM-DD`) within `min` and `max`. */
-export function isValidDate(text: string, min?: string | null, max?: string | null): boolean {
-  return parseIsoDate(text) !== null && !isOutOfRange(text, min, max);
+/**
+ * The date someone typed, as ISO: `2026-12-21`, or in the order of their language with a year of four digits
+ * (`21-12-2026`, `12/21/2026`). `null` when it is not a real date.
+ */
+export function parseTypedDate(text: string, locale?: string): string | null {
+  const typed = text.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(typed)) return parseIsoDate(typed) && typed;
+  const numbers = /^(\d{1,4})\D{1,3}(\d{1,2})\D{1,3}(\d{1,4})\D?$/.exec(typed)?.slice(1);
+  if (!numbers) return null;
+  const order = new Intl.DateTimeFormat(locale, { calendar: 'gregory', dateStyle: 'short', timeZone: 'UTC' })
+    .formatToParts(utcDate(2026, 12, 21))
+    .map((part) => part.type)
+    .filter((type) => type === 'year' || type === 'month' || type === 'day');
+  // The year first is the same in every language.
+  const parts = numbers[0].length === 4 ? ['year', 'month', 'day'] : order;
+  const part = (type: string) => numbers[parts.indexOf(type)] ?? '';
+  if (part('year').length !== 4 || part('month').length > 2 || part('day').length > 2) return null;
+  const date = toIsoDate({ year: Number(part('year')), month: Number(part('month')), day: Number(part('day')) });
+  return parseIsoDate(date) && date;
+}
+
+/** Why typed text cannot be chosen: not a date, before the earliest or after the latest. */
+export type DateProblem = 'notADate' | 'tooEarly' | 'tooLate';
+
+/** What is wrong with a typed date, or `null` when it can be chosen. */
+export function dateProblem(date: string | null, min?: string | null, max?: string | null): DateProblem | null {
+  if (date === null) return 'notADate';
+  if (min && compareIsoDates(date, min) < 0) return 'tooEarly';
+  if (max && compareIsoDates(date, max) > 0) return 'tooLate';
+  return null;
 }
 
 /** Names for the calendar in a language: the month heading and the weekday column headers. */
 export function calendarLabels(locale: string | undefined, date: string, firstDay = 1) {
   const { year, month } = parseIsoDate(date)!;
-  const utc = (y: number, m: number, d: number) => new Date(Date.UTC(y, m - 1, d));
   const heading = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-    utc(year, month, 1),
+    utcDate(year, month, 1),
   );
   // 2023-01-01 was a Sunday.
-  const days = Array.from({ length: 7 }, (_, index) => utc(2023, 1, 1 + ((firstDay + index) % 7)));
+  const days = Array.from({ length: 7 }, (_, index) => utcDate(2023, 1, 1 + ((firstDay + index) % 7)));
   const short = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
   const long = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' });
   const full = new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'UTC' });
@@ -136,7 +181,7 @@ export function calendarLabels(locale: string | undefined, date: string, firstDa
     /** The full name of a date, for its cell: "Monday, 21 December 2026". */
     dayLabel: (iso: string) => {
       const d = parseIsoDate(iso)!;
-      return full.format(utc(d.year, d.month, d.day));
+      return full.format(utcDate(d.year, d.month, d.day));
     },
   };
 }

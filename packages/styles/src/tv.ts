@@ -5,7 +5,7 @@ import { createTV } from 'tailwind-variants/config';
  *
  * Why: the merger removes conflicting classes (`px-2 px-4` -> `px-4`). It only knows Tailwind's
  * default names, so it reads `text-body-strong` as a text *colour* and silently drops it next to
- * `text-on-action`. Every name below must match a variable in tailwind.css; `pnpm test` checks that.
+ * `text-on-action`. Every name below must match a variable in theme.css; `pnpm test` checks that.
  */
 export const themeNames = {
   /** `text-<name>`: typography (--text-*), not colours. */

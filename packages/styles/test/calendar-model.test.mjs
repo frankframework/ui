@@ -1,12 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  addDays,
   addMonths,
   calendarKeyAction,
   calendarLabels,
   clampIsoDate,
+  dateProblem,
   monthGrid,
   parseIsoDate,
+  parseTypedDate,
   weekday,
 } from '../dist/internal.js';
 
@@ -59,4 +62,35 @@ test('clampIsoDate and labels', () => {
   assert.equal(labels.heading, 'December 2026');
   assert.equal(labels.weekdays[0].long, 'Monday');
   assert.equal(labels.dayLabel('2026-12-21'), 'Monday, 21 December 2026');
+});
+
+test('dates stop at the years 1 and 9999, and early years are not read as 19xx', () => {
+  assert.equal(addDays('9999-12-31', 1), '9999-12-31');
+  assert.equal(addMonths('9999-12-31', 1), '9999-12-31');
+  assert.equal(addMonths('9999-01-31', 12), '9999-12-31');
+  assert.equal(addDays('0001-01-01', -7), '0001-01-01');
+  assert.equal(addMonths('0001-01-15', -1), '0001-01-01');
+  assert.equal(addDays('0050-12-31', 1), '0051-01-01');
+  assert.equal(parseIsoDate('0000-01-01'), null);
+  for (const key of ['ArrowRight', 'ArrowDown', 'End', 'PageDown'])
+    assert.equal(calendarKeyAction(key, true, '9999-12-31'), '9999-12-31');
+  assert.equal(monthGrid('9999-12-31').flat().filter(Boolean).length, 31);
+});
+
+test('a date can be typed as ISO or in the order of the language', () => {
+  assert.equal(parseTypedDate(' 2026-12-21 ', 'nl-NL'), '2026-12-21');
+  assert.equal(parseTypedDate('21-12-2026', 'nl-NL'), '2026-12-21');
+  assert.equal(parseTypedDate('1.2.2026', 'de-DE'), '2026-02-01');
+  assert.equal(parseTypedDate('12/21/2026', 'en-US'), '2026-12-21');
+  assert.equal(parseTypedDate('2026/12/1', 'en-US'), '2026-12-01');
+  // Never a guess: not a real date, a short year, or not a date at all.
+  for (const text of ['21/12/2026', '1/2/26', '2026-02-30', 'tomorrow', ''])
+    assert.equal(parseTypedDate(text, 'en-US'), null, text);
+});
+
+test('says why a date cannot be chosen', () => {
+  assert.equal(dateProblem(null), 'notADate');
+  assert.equal(dateProblem('2026-01-01', '2026-02-01'), 'tooEarly');
+  assert.equal(dateProblem('2026-03-01', null, '2026-02-01'), 'tooLate');
+  assert.equal(dateProblem('2026-02-01', '2026-02-01', '2026-02-01'), null);
 });

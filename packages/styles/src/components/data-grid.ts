@@ -10,8 +10,8 @@ import { table } from './table.js';
 export const dataGrid = tv({
   extend: table,
   slots: {
-    root: 'select-none',
-    headerCell: 'outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+    headerCell:
+      'outline-none select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
     headerContent: 'inline-flex items-center gap-1.5 [&_svg]:size-icon-sm',
     cell: 'outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
     selectCell: 'w-10 pr-0',

@@ -69,6 +69,8 @@ export function NumberField({
       aria-describedby={field?.describedBy}
       isInvalid={field?.invalid}
       isRequired={field?.required}
+      // Only marks it as required: native validation would stop the form without saying why.
+      validationBehavior="aria"
       value={value}
       defaultValue={defaultValue}
       onChange={onChange}

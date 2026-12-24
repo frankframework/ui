@@ -35,6 +35,12 @@ const darkQuery = '(prefers-color-scheme: dark)';
  */
 export const themeScript = `(function(){try{var d=document.documentElement,t=localStorage.getItem('${keys.theme}'),n=localStorage.getItem('${keys.density}');d.dataset.theme=t==='light'||t==='dark'?t:matchMedia('${darkQuery}').matches?'dark':'light';if(n==='compact'||n==='comfortable')d.dataset.density=n}catch(e){}})()`;
 
+/**
+ * The hash of `themeScript`, for a Content Security Policy that does not allow inline scripts:
+ * `script-src 'self' ${themeScriptHash}`. A test keeps it right.
+ */
+export const themeScriptHash = "'sha256-LVnuxdGj2rgJD4ri3hgByc1vt9l6a1y8UwH6qrrGZXo='";
+
 /** Reads and writes localStorage, which can throw (privacy settings, a full quota). */
 function storage(window: Window) {
   return {
@@ -112,9 +118,9 @@ export function createThemeStore(window: Window): ThemeStore {
 }
 
 /** Before the browser (server rendering, tests): the defaults, and setting does nothing. */
-const serverState: ThemeState = { preference: 'system', theme: 'light', density: 'compact' };
+export const serverThemeState: ThemeState = { preference: 'system', theme: 'light', density: 'compact' };
 const serverStore: ThemeStore = {
-  get: () => serverState,
+  get: () => serverThemeState,
   subscribe: () => () => undefined,
   setPreference: () => undefined,
   setDensity: () => undefined,

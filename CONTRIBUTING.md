@@ -28,7 +28,7 @@ pnpm test           # unit and component tests of the packages
 pnpm test:parity    # Angular and React must look and behave the same
 pnpm test:baselines # nothing looks different from the approved screenshots (needs Docker)
 pnpm test:packages  # the packed packages install and build in a small Angular and React app
-pnpm build:storybook && pnpm test:a11y   # every story passes axe (WCAG 2.1 AA), light and dark
+pnpm build:storybook && pnpm test:a11y   # every story and open overlay passes axe (WCAG 2.1 AA), light and dark
 ```
 
 `build:storybook` gives Node 8 GB of memory: with less it can run out.
@@ -62,9 +62,14 @@ During the pilot the repository is in pre-release mode: versions look like `0.1.
 `next` tag (`npm install @frankframework/ui-react@next`). To leave it, for the first stable version: run
 `pnpm changeset pre exit` in a pull request; the next "Version packages" pull request then makes `0.1.0`.
 
-`node scripts/publish.mjs --dry-run` shows what would be published, without publishing.
+The workflow does this in separate jobs, so that no job that runs our dependencies can publish: one makes the pull request,
+one builds and packs, one only publishes the packed files, and one makes the tags and releases. After `pnpm build`,
+`node scripts/publish.mjs pack release` shows what would be published (in `release/`), without publishing.
 
-npm trusts this repository's `release.yml` (trusted publishing), so there is no npm token.
+npm trusts this repository's `release.yml` (trusted publishing), so there is no npm token. Do not rename that file.
+
+New versions of dependencies wait 5 days (`minimumReleaseAge` in `pnpm-workspace.yaml`). For an urgent fix, list the package
+in `minimumReleaseAgeExclude` there.
 
 The bot user opens the "Version packages" pull request with the secret `FRANKFRAMEWORK_BOT_PAT` (read and write on
 contents and pull requests), so CI runs on it. Has the token expired? Then the release step fails: make a new one and
@@ -87,7 +92,7 @@ Angular copies some of React Aria's behaviour (number field, slider, tag group, 
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `design-system/`                    | The design, exported from Penpot. Start at `design-system/README.md`                                                                                       |
 | `packages/styles/src/components/`   | One style recipe per component, shared by both frameworks                                                                                                  |
-| `packages/styles/src/tailwind.css`  | Tailwind theme: maps names like `bg-surface` to the tokens                                                                                                 |
+| `packages/styles/src/theme.css`     | Tailwind theme: maps names like `bg-surface` to the tokens. Apps import it through `tailwind.css` or `tailwind-additive.css`                               |
 | `packages/styles/src/density.css`   | Everything that differs between compact and comfortable                                                                                                    |
 | `packages/styles/src/tokens.css`    | Generated from `design-system/tokens.css` (`pnpm --filter @frankframework/ui-styles tokens`), never edit by hand                                           |
 | `packages/angular/src/<component>/` | Angular component                                                                                                                                          |
@@ -111,7 +116,7 @@ Work through these in order. Use Button and Select as examples.
    - All classes live here. Interaction state (open, active, selected, …) is passed in as a variant, because
      Angular Aria and React Aria name their states differently.
    - Use theme names only (`bg-surface`, `h-control-md`, `px-inset-md`, `text-body`), no raw colours or pixel
-     values. A new theme name goes in `tailwind.css` _and_ in `themeNames` in `tv.ts`; `pnpm test` checks this.
+     values. A new theme name goes in `theme.css` _and_ in `themeNames` in `tv.ts`; `pnpm test` checks this.
    - Sizes that should grow in comfortable density come from `density.css`.
 3. **Angular** in `packages/angular/src/<name>/`, exported from `public-api.ts`.
    - Class `Ff<Name>`, selector `ff-<name>`. Wraps a native element? Use an attribute selector

@@ -32,6 +32,9 @@ export const defaultMessages = {
   chooseDate: 'Choose date',
   /** The format to type; the order (year, month, day) and the dashes are fixed. */
   datePlaceholder: 'YYYY-MM-DD',
+  dateNotADate: 'Not a date. Type it like 2026-12-21.',
+  dateTooEarly: (min: string) => `Choose ${min} or later.`,
+  dateTooLate: (max: string) => `Choose ${max} or earlier.`,
 
   // Command palette
   commandPalette: 'Command palette',
@@ -71,6 +74,7 @@ export const defaultMessages = {
   fileInvalid: 'Invalid format',
   replaceFile: 'Replace',
   removeFile: 'Remove',
+  fileNotAccepted: 'File type not supported.',
 
   // Filters and pagination
   filters: 'Filters',
@@ -80,6 +84,9 @@ export const defaultMessages = {
   pageOf: (page: number, pages: number) => `Page ${page} of ${pages}`,
   rowsOf: (from: number, to: number, total: number) => `${from}–${to} of ${total}`,
 
+  /** What a screen reader says when a field gets an error. */
+  fieldError: (label: string, error: string) => (label ? `${label}: ${error}` : error),
+
   // Form controls. `label` is the name of the field, or empty when it has none.
   search: 'Search',
   clearSearch: 'Clear search',
@@ -87,6 +94,8 @@ export const defaultMessages = {
   showOptions: 'Show options',
   decrease: (label: string) => `Decrease ${label}`.trim(),
   increase: (label: string) => `Increase ${label}`.trim(),
+  /** Said when a number field is emptied. */
+  emptyNumber: 'Empty',
   minimum: 'Minimum',
   maximum: 'Maximum',
 

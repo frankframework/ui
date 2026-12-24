@@ -5,6 +5,7 @@
 export {
   createThemeStore,
   themeScript,
+  themeScriptHash,
   themeStore,
   type Density,
   type Theme,

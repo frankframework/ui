@@ -70,5 +70,8 @@ export const popover = tv({
 export const tooltip = tv({
   // Its own layer (will-change): Chrome then draws the text the same inside the CDK's fixed overlay
   // container (Angular) and in React Aria's absolutely positioned one.
-  base: 'pointer-events-none max-w-60 rounded-md bg-inverse px-2 py-1 text-body-small text-inverse shadow-overlay will-change-transform',
+  base: 'max-w-60 rounded-md bg-inverse px-2 py-1 text-body-small text-inverse shadow-overlay will-change-transform',
 });
+
+/** Milliseconds a tooltip stays after the pointer leaves its element, to move onto the tooltip. */
+export const tooltipHideDelay = 300;

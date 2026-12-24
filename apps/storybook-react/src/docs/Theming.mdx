@@ -46,6 +46,15 @@ also exported as `themeScript`, for apps that render the page themselves):
 <script>(function(){try{var d=document.documentElement,t=localStorage.getItem('ff-theme'),n=localStorage.getItem('ff-density');d.dataset.theme=t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(n==='compact'||n==='comfortable')d.dataset.density=n}catch(e){}})()</script>
 ```
 
+**With a Content Security Policy** that does not allow inline scripts, allow this one by its hash. It is exported as
+`themeScriptHash`, and changes when the script does:
+
+```http
+Content-Security-Policy: script-src 'self' 'sha256-LVnuxdGj2rgJD4ri3hgByc1vt9l6a1y8UwH6qrrGZXo='
+```
+
+An app that renders its pages on the server can also give the script a `nonce`.
+
 ## Density: compact or comfortable
 
 `data-density="compact"` (default) for apps people use all day: small text and controls, more on the screen.

@@ -35,6 +35,7 @@ test('the public entry point holds the API and nothing else', () => {
     'mergeMessages',
     'statuses',
     'themeScript',
+    'themeScriptHash',
     'themeStore',
   ]);
 });

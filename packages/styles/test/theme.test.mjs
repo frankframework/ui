@@ -85,7 +85,15 @@ test('outside the browser it changes nothing', () => {
 
 test('the Theming docs page shows the current script', async () => {
   const { readFileSync } = await import('node:fs');
-  const { themeScript } = await import('../dist/internal.js');
+  const { themeScript, themeScriptHash } = await import('../dist/internal.js');
   const page = readFileSync(new URL('../../../apps/storybook-react/src/docs/Theming.mdx', import.meta.url), 'utf8');
   assert.ok(page.includes(`<script>${themeScript}</script>`), 'Copy themeScript into Theming.mdx');
+  assert.ok(page.includes(themeScriptHash), 'Copy themeScriptHash into Theming.mdx');
+});
+
+test('the published hash is that of the script', async () => {
+  const { createHash } = await import('node:crypto');
+  const { themeScript, themeScriptHash } = await import('../dist/index.js');
+  const hash = createHash('sha256').update(themeScript).digest('base64');
+  assert.equal(themeScriptHash, `'sha256-${hash}'`);
 });

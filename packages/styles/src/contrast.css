@@ -9,6 +9,11 @@
 /* Not :root alone: it is as specific as tokens.css's [data-theme='dark'] and comes later, so it would win there. */
 :root:not([data-theme='dark']),
 [data-theme='light'] {
+  /* The focus ring: brand yellow gives 1.6 on white, and WCAG asks 3 for it. The action colour gives 6.3. */
+  --ff-color-focus-ring: var(--ff-color-action-primary);
+  /* The edge of inputs, checkboxes and toggles: neutral-500 gives 3.1 on white but just under 3 on the canvas. A bit of
+     600 in it gives 3.3 there; 600 itself is much darker than the design. */
+  --ff-color-border-control: color-mix(in srgb, var(--ff-color-neutral-500) 85%, var(--ff-color-neutral-600));
   /* Warning text on the warning background: 700 gives 3.8, 800 gives 6.2. */
   --ff-color-status-warning-fg: var(--ff-color-warning-800);
   /* Muted text (hints, timestamps): neutral-500 gives 3.1 on white, 600 gives 5.4. Same as secondary text. */

@@ -2,7 +2,7 @@
 
 import { useRef, useState, type DragEvent } from 'react';
 import { Check, CloudUpload } from 'lucide-react';
-import { fileDropArea, fileExtension, fileRow } from '@frankframework/ui-styles/internal';
+import { acceptsFile, fileDropArea, fileExtension, fileRow } from '@frankframework/ui-styles/internal';
 import { useMessages } from '../messages/Messages.js';
 import type { NativeProps } from '../native-props.js';
 import { Button } from '../button/Button.js';
@@ -11,7 +11,10 @@ import { FileTypeTag, Tag } from '../status/StatusBadge.js';
 export interface FileDropAreaProps extends NativeProps<'div'> {
   /** Default: `large`. `compact` is one row. */
   size?: 'large' | 'compact';
-  /** File types the picker offers, like ".jar" or ".pem,.crt". Check dropped files yourself: drops ignore it. */
+  /**
+   * File types to take, like ".jar" or ".pem,.crt"; others are refused with a message. It looks at the name and the
+   * type the browser reports, so a server must still check what is in the file.
+   */
   accept?: string;
   multiple?: boolean;
   /** Supported types and size, like ".jar · max 50 MB". */
@@ -21,6 +24,8 @@ export interface FileDropAreaProps extends NativeProps<'div'> {
   disabled?: boolean;
   /** Called with the dropped or chosen files. */
   onFiles: (files: File[]) => void;
+  /** Called with dropped files that `accept` does not allow. */
+  onReject?: (files: File[]) => void;
 }
 
 /**
@@ -36,9 +41,10 @@ export function FileDropArea({
   accept,
   multiple = false,
   hint,
-  error,
+  error: errorProp,
   disabled = false,
   onFiles,
+  onReject,
   className,
   ...props
 }: FileDropAreaProps) {
@@ -47,10 +53,17 @@ export function FileDropArea({
   // dragenter/dragleave also fire for every child, so count them.
   const depth = useRef(0);
   const [dragOver, setDragOver] = useState(false);
+  const [refused, setRefused] = useState(false);
+  const error = errorProp ?? (refused ? messages.fileNotAccepted : undefined);
   const styles = fileDropArea({ size, dragOver, invalid: !!error });
 
   function emit(list: FileList | null) {
-    const files = Array.from(list ?? []);
+    const all = Array.from(list ?? []);
+    if (!all.length) return;
+    const files = all.filter((file) => acceptsFile(file, accept));
+    const others = all.filter((file) => !files.includes(file));
+    setRefused(others.length > 0);
+    if (others.length) onReject?.(others);
     if (files.length) onFiles(multiple ? files : files.slice(0, 1));
   }
 

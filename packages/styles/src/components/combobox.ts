@@ -12,7 +12,7 @@ export const combobox = tv({
   slots: {
     field: [
       'flex h-control-md w-full items-center gap-1 pr-1 pl-inset-sm',
-      'rounded-md border border-strong bg-surface text-body text-primary',
+      'rounded-md border border-control bg-surface text-body text-primary',
       'focus-within:border-action',
     ],
     input: 'h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted disabled:cursor-not-allowed',

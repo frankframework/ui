@@ -12,9 +12,9 @@ export const slider = tv({
     label: 'text-body-strong text-primary',
     output: 'text-body text-secondary tabular-nums',
     track: 'relative h-4 w-full cursor-pointer touch-none',
-    rail: 'absolute top-1/2 h-1 w-full -translate-y-1/2 rounded-full bg-track',
+    rail: 'absolute top-1/2 h-1 w-full -translate-y-1/2 rounded-full bg-track forced-colors:border',
     fill: [
-      'absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-action',
+      'absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-action forced-colors:border-2',
       'start-(--ff-slider-start) end-[calc(100%-var(--ff-slider-end))]',
     ],
     thumb: [

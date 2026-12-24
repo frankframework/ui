@@ -37,7 +37,7 @@ test('every class in a recipe generates CSS', () => {
   // Markers for other classes to look at (`group-hover:`, `peer-checked:`); they have no CSS of their own.
   const marker = /^(group|peer)(\/|$)/;
   const missing = [...classes].filter(([className]) => !marker.test(className) && !generated.has(className));
-  assert.deepEqual(missing, [], 'Not in the Tailwind theme (src/tailwind.css), or misspelled');
+  assert.deepEqual(missing, [], 'Not in the Tailwind theme (src/theme.css), or misspelled');
 });
 
 test('recipes use the theme, not raw sizes and colours', () => {

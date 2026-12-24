@@ -24,6 +24,12 @@ import {
   Toggle,
   announce,
   type DataGridColumn,
+  AppLayout,
+  AppRail,
+  DocumentTabs,
+  Sidebar,
+  SidebarToggle,
+  useToast,
 } from '@frankframework/ui-react';
 
 interface Adapter {
@@ -52,6 +58,13 @@ export function Composition() {
   const [modal, setModal] = useState(false);
   const [date, setDate] = useState<string | null>('2026-12-21');
   const [command, setCommand] = useState('');
+  const [asking, setAsking] = useState(false);
+  const [submitted, setSubmitted] = useState('');
+  const [files, setFiles] = useState(['My adapter.xml', 'Other adapter.xml', 'Locked file.xml', 'Notes.txt']);
+  const [file, setFile] = useState('Other adapter.xml');
+  const [closing, setClosing] = useState('');
+  const [nameError, setNameError] = useState<string | null>(null);
+  const toasts = useToast();
 
   const columns: DataGridColumn<Adapter>[] = [
     { key: 'name', label: 'Name' },
@@ -136,6 +149,86 @@ export function Composition() {
         <StatusBadge status="healthy" />
       </div>
 
+      <div id="drops">
+        <FileDropArea
+          accept=".jar"
+          multiple
+          onFiles={(files) => setOpened(files.map((item) => item.name).join(','))}
+          onReject={(files) => setClosing(files.map((item) => item.name).join(','))}
+        />
+      </div>
+
+      <div id="editor" className="h-40">
+        {/* The app decides about a close: it refuses for a locked file, and asks first for the notes. */}
+        <DocumentTabs
+          label="Open files"
+          tabs={files.map((name) => ({ id: name, label: name }))}
+          selected={file}
+          onSelectedChange={setFile}
+          onTabClose={(name) => {
+            setClosing(name);
+            if (name !== 'Locked file.xml' && name !== 'Notes.txt') setFiles(files.filter((item) => item !== name));
+          }}
+        >
+          <p className="p-3 text-body">{file}</p>
+        </DocumentTabs>
+        <output id="closing">{closing}</output>
+        <Button size="sm" onClick={() => setFiles(files.filter((item) => item !== 'Notes.txt'))}>
+          Close the notes
+        </Button>
+      </div>
+
+      <form
+        id="form"
+        className="flex flex-col gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setSubmitted('submitted');
+          setNameError('Fill in a name');
+        }}
+      >
+        <FormField label="Stage" required error={nameError}>
+          <Select options={environments} name="stage" />
+        </FormField>
+        <FormField label="Instance" required>
+          <ComboBox options={environments} name="instance" />
+        </FormField>
+        <FormField label="Amount" required>
+          <NumberField name="amount" />
+        </FormField>
+        <Button type="submit">Send</Button>
+        <output id="submitted">{submitted}</output>
+      </form>
+
+      <div id="shell" className="h-60">
+        <AppLayout
+          rail={
+            <AppRail>
+              <SidebarToggle />
+            </AppRail>
+          }
+          sidebar={
+            <Sidebar>
+              <Search aria-label="Search adapters" />
+            </Sidebar>
+          }
+        >
+          <p className="p-3 text-body">Page</p>
+        </AppLayout>
+      </div>
+
+      <Button onClick={() => setAsking(true)}>Remove</Button>
+      <Modal
+        open={asking}
+        onOpenChange={setAsking}
+        role="alertdialog"
+        title="Remove the adapter?"
+        layout="confirm"
+        footer={<Button onClick={() => setAsking(false)}>Keep</Button>}
+      >
+        It cannot be undone.
+      </Modal>
+
       <Button onClick={() => setModal(true)}>Plan</Button>
       <output id="date">{date ?? 'none'}</output>
       <Modal open={modal} onOpenChange={setModal} title="Plan a restart" footer={null}>
@@ -154,6 +247,9 @@ export function Composition() {
           </Popover>
           <Button variant="secondary" onClick={() => announce('Saved')}>
             Announce
+          </Button>
+          <Button variant="secondary" onClick={() => toasts.show({ status: 'error', title: 'Not planned' })}>
+            Save
           </Button>
         </div>
       </Modal>

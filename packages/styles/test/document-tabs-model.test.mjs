@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  documentTabAfterClose,
+  documentTabFallback,
   documentTabKeyAction,
   documentTabKeyMode,
   documentTabOverflow,
@@ -21,11 +21,13 @@ test('left and right move and wrap; Home and End go to the ends; Delete closes',
   assert.equal(documentTabKeyAction('ArrowRight', ids, 'x'), undefined);
 });
 
-test('closing the selected tab selects its right neighbour, or the left one at the end', () => {
-  assert.equal(documentTabAfterClose(ids, 'b', 'b'), 'c');
-  assert.equal(documentTabAfterClose(ids, 'c', 'c'), 'b');
-  assert.equal(documentTabAfterClose(ids, 'a', 'c'), 'c');
-  assert.equal(documentTabAfterClose(['a'], 'a', 'a'), undefined);
+test('when the open tab goes, its right neighbour shows, or the left one at the end', () => {
+  assert.equal(documentTabFallback(ids, ['a', 'c'], 'b'), 'c');
+  assert.equal(documentTabFallback(ids, ['a', 'b'], 'c'), 'b');
+  assert.equal(documentTabFallback(ids, ['b', 'c'], 'c'), 'c');
+  assert.equal(documentTabFallback(ids, ['a'], 'c'), 'a');
+  assert.equal(documentTabFallback(ids, ['x'], 'c'), 'x');
+  assert.equal(documentTabFallback(['a'], [], 'a'), undefined);
 });
 
 test('the fades show where the strip can still scroll', () => {

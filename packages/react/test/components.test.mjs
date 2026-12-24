@@ -3,6 +3,7 @@ import './dom.mjs';
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { createElement as h, createRef, Fragment, useState } from 'react';
+import { renderToString } from 'react-dom/server';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import * as ui from '../dist/index.js';
 
@@ -140,4 +141,41 @@ test('the details of a table row span every cell, also those in a fragment', () 
   const row = h(ui.TableRow, { details: 'More', defaultExpanded: true }, cells, h(ui.TableCell, null, 'c'));
   const { container } = render(h(ui.Table, null, h('tbody', null, row)));
   assert.equal(container.querySelector('td[colspan]').colSpan, 4);
+});
+
+test('the calendar goes on working at the last date there is', () => {
+  render(h(ui.Calendar, { 'aria-label': 'Date', defaultValue: '9999-12-31' }));
+  const day = document.querySelector('[data-date="9999-12-31"]');
+  fireEvent.keyDown(day, { key: 'ArrowRight' });
+  fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+  assert.ok(document.querySelector('[data-date="9999-12-31"][tabindex="0"]'));
+});
+
+test('a grid with manualSort leaves the order of the rows to the app', () => {
+  const props = {
+    'aria-label': 'Grid',
+    columns: [{ key: 'id', label: 'Id', sortable: true }],
+    rows: [{ id: 'b' }, { id: 'a' }],
+    sort: { column: 'id', direction: 'ascending' },
+  };
+  const order = () => [...document.querySelectorAll('tbody td')].map((cell) => cell.textContent);
+  const { rerender } = render(h(ui.DataGrid, props));
+  assert.deepEqual(order(), ['a', 'b']);
+  rerender(h(ui.DataGrid, { ...props, manualSort: true }));
+  assert.deepEqual(order(), ['b', 'a']);
+  assert.ok(document.querySelector('[aria-sort=ascending]'));
+});
+
+test('useTheme starts with what the server rendered, so a dark page hydrates without a mismatch', (t) => {
+  window.matchMedia ??= () => ({ matches: false, addEventListener: () => undefined });
+  localStorage.setItem('ff-theme', 'dark');
+  const App = () => h('p', null, ui.useTheme().theme);
+  const container = document.createElement('div');
+  container.innerHTML = renderToString(h(App));
+  assert.equal(container.textContent, 'light');
+  document.body.append(container);
+  const errors = t.mock.method(console, 'error', () => undefined);
+  render(h(App), { container, hydrate: true });
+  assert.equal(container.textContent, 'dark');
+  assert.equal(errors.mock.callCount(), 0);
 });

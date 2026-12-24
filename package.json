@@ -20,8 +20,7 @@
     "test:packages": "node scripts/test-packages.mjs",
     "test:a11y": "pnpm --filter a11y-tests test",
     "typecheck": "pnpm -r --if-present typecheck",
-    "changeset": "changeset",
-    "release": "pnpm build && node scripts/publish.mjs"
+    "changeset": "changeset"
   },
   "devDependencies": {
     "@changesets/changelog-github": "^2.0.1",
