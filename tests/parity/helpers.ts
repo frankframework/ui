@@ -38,6 +38,7 @@ export const sections = [
   'date-pickers',
   'feeds',
   'tag-groups',
+  'code',
   'environments',
   'comboboxes',
   'page-headers',
@@ -69,14 +70,18 @@ export function selectTrigger(page: Page, id: string) {
   return page.locator(`#${id}[aria-haspopup], #${id} [aria-haspopup]`);
 }
 
+/** The feed loads more when its end shows. Load it first, or the page grows while a screenshot is taken below it. */
+export async function loadFeeds(page: Page): Promise<void> {
+  await page.locator('#feeds').scrollIntoViewIfNeeded();
+  await expect(page.locator('#feeds [role=status]')).toHaveText('All 8 loaded');
+}
+
 /**
  * Makes the window as tall as the page, so nothing scrolls. On a scrollable page the CDK overlay (fixed) and
  * React Aria's popover (absolute) are composited differently, which changes the anti-aliasing of a few pixels.
  */
 export async function fitWindowToPage(page: Page): Promise<void> {
-  // The feed loads more when its end shows, which a page-tall window does: load it first, or the page grows after.
-  await page.locator('#feeds').scrollIntoViewIfNeeded();
-  await expect(page.locator('#feeds [role=status]')).toHaveText('All 8 loaded');
+  await loadFeeds(page);
   await page.evaluate(() => window.scrollTo(0, 0));
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   // Some room to spare: alignToWholePixel may push the page down by up to a pixel.

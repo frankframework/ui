@@ -4,6 +4,7 @@ export * from './button/button';
 export * from './card/card';
 export * from './choice/checkbox';
 export * from './choice/radio-group';
+export * from './code/code';
 export * from './combobox/combobox';
 export * from './disclosure/disclosure';
 export * from './environment/environment';

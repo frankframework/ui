@@ -69,6 +69,11 @@ build.
 | Data display    | Tree              | Default                      |
 | Data display    | Reorder list      | Default                      |
 | Data display    | Pagination        | Default                      |
+| Text & code     | Code              | Default                      |
+| Text & code     | Code block        | Default, Command, Wrapped    |
+| Text & code     | Copy button       | Default                      |
+| Text & code     | Keyboard key      | Default                      |
+| Text & code     | Link              | Default                      |
 | Environments    | Env chip          | Default, Environments        |
 | Environments    | Env stripe        | Default                      |
 | Environments    | Env switcher      | Default                      |

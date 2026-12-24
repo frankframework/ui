@@ -216,6 +216,15 @@ This ADR lists those choices, so nobody undoes one by accident.
   an app replaces them once (`provideFfMessages`, `MessagesProvider`). A text passed to a component wins. Dates and
   numbers follow the browser's locale.
 
+### Text and code
+
+- **Copy button:** the icon is a check mark for 2 seconds and "Copied" is announced; the button's name does not change.
+  Browsers have no clipboard API on plain http, which our apps are also used on; there it uses the older copy command,
+  without moving focus or selecting anything. When neither works, that is announced and no check mark shows.
+- **Code block:** the code is a named region in the Tab order, so the keyboard can scroll it. It has no colours of its own;
+  an app passes highlighted code, and the button still copies the plain text.
+- **Links are underlined,** also without hovering. An external link has an icon and says "(opens in a new tab)".
+
 ### Feedback
 
 - **Status is never colour only.** A status badge always has its glyph and label. The statuses

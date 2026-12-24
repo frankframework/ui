@@ -142,6 +142,7 @@ import {
   type IconButtonVariant,
   type SelectOption,
 } from '@frankframework/ui-react';
+import { CodeSection } from './sections/CodeSection';
 
 // Keep this page identical to apps/playground-angular: the parity tests compare both.
 const variants: { value: ButtonVariant; label: string }[] = [
@@ -1563,6 +1564,8 @@ export function App() {
           This removes the version and its history. It cannot be undone.
         </Modal>
       </section>
+
+      <CodeSection />
     </main>
   );
 }
