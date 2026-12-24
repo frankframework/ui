@@ -159,6 +159,7 @@ import { MenuSection } from './sections/menu-section';
 import { DateFieldsSection } from './sections/date-fields-section';
 import { LargeGridSection } from './sections/large-grid-section';
 import { StepsSection } from './sections/steps-section';
+import { ChartColorsSection } from './sections/chart-colors-section';
 
 type Environment = 'test' | 'acceptance' | 'production';
 /** A value per environment: text, `null` when missing, `undefined` when the environment does not use it. */
@@ -180,6 +181,7 @@ interface Secret {
     DateFieldsSection,
     LargeGridSection,
     StepsSection,
+    ChartColorsSection,
     FfContainer,
     FfDivider,
     FfGrid,

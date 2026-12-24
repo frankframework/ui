@@ -57,6 +57,11 @@ export * from './toolbar/Toolbar.js';
 export * from './tree/Tree.js';
 export {
   announce,
+  chartColors,
+  chartOther,
+  chartScale,
+  readChartColors,
+  type ChartColors,
   clearAnnouncements,
   type Politeness,
   themeScript,

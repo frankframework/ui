@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import { Palette, SemanticColours, Shapes, Sizes, Typography } from './blocks/Tokens';
+import { ChartColours, Palette, SemanticColours, Shapes, Sizes, Typography } from './blocks/Tokens';
 
 <Meta title="Docs/Tokens" />
 
@@ -22,6 +22,19 @@ Each colour is a role, with a value per theme. A role is used as `bg-<role>`, `t
 The roles point to these. Apps use the roles, not the palette.
 
 <Palette />
+
+## Charts
+
+There is no chart component: use the chart library you like, with these colours. `chartColors` are for telling series
+apart. Give them out from the first on, because the order is what keeps them apart for colour-blind readers. More than six
+series? Put the smallest together as "Other" (`chartOther`). `chartScale` goes from little to much. Status colours stay for
+statuses.
+
+They are CSS variables that follow the theme, also as classes (`fill-chart-1`, `stroke-chart-1`, `bg-chart-scale-2`). A
+library that draws on a canvas needs plain values: `readChartColors()`, again when the theme changes. Always name the
+series in words too, and show the numbers in a table.
+
+<ChartColours />
 
 ## Text styles
 

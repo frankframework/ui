@@ -92,6 +92,11 @@ export type {
 export * from './messages/messages';
 export {
   announce,
+  chartColors,
+  chartOther,
+  chartScale,
+  readChartColors,
+  type ChartColors,
   clearAnnouncements,
   defaultMessages,
   themeScript,
