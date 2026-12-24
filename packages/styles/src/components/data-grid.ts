@@ -15,6 +15,13 @@ export const dataGrid = tv({
     headerContent: 'inline-flex items-center gap-1.5 [&_svg]:size-icon-sm',
     cell: 'outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
     selectCell: 'w-10 pr-0',
+    /** At the end of a header cell, over the edge with the next column. */
+    resizeHandle: [
+      'absolute inset-y-0 right-0 w-2 cursor-col-resize touch-none',
+      'after:absolute after:inset-y-2 after:right-0 after:w-px after:bg-track hover:after:bg-action active:after:bg-action',
+    ],
+    /** Room in place of rows that do not show. */
+    gap: 'p-0',
     editor: [
       '-mx-2 h-8 w-[calc(100%+1rem)] rounded-sm border border-action bg-surface px-2 text-body text-primary outline-none',
     ],
@@ -22,6 +29,17 @@ export const dataGrid = tv({
   variants: {
     selected: { true: { row: 'bg-action-subtle hover:bg-action-subtle' } },
     sortable: { true: { headerCell: 'cursor-pointer hover:text-primary' } },
+    resizable: { true: { headerCell: 'relative' } },
+    /** The widths come from the columns, not from what is in them: text that does not fit is cut off. */
+    fixed: { true: { root: 'table-fixed', headerCell: 'truncate', cell: 'truncate' } },
+    /** Only the rows that show are rendered. The grid itself scrolls, below its header. */
+    virtual: {
+      true: {
+        // Room for the header, or a cell that gets focus could scroll to below it.
+        container: 'max-h-120 scroll-pt-10 overflow-y-auto',
+        headerCell: 'sticky top-0 z-10 bg-table-header',
+      },
+    },
     editable: { true: { cell: 'cursor-text' } },
   },
 });

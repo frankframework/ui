@@ -14,13 +14,24 @@ import {
   TemplateRef,
   viewChild,
   booleanAttribute,
+  DestroyRef,
+  afterRenderEffect,
+  untracked,
 } from '@angular/core';
 import { LucideArrowDown, LucideArrowUp, LucideArrowUpDown, LucideCheck, LucideMinus } from '@lucide/angular';
 import {
   checkbox,
   dataGrid,
   gridKeyAction,
+  gridLayout,
+  gridSegments,
+  initialGridView,
+  measureGridColumns,
+  measureGridView,
+  resizeGridColumn,
   sortGridRows,
+  announce,
+  type GridColumnWidths,
   type GridSortDirection,
   type TableCellKind,
   isComposing,
@@ -28,6 +39,8 @@ import {
   toggleAllRows,
 } from '@frankframework/ui-styles/internal';
 import { FF_MESSAGES } from '../messages/messages';
+
+export type { GridColumnWidths };
 
 export interface DataGridColumn<T> {
   key: keyof T & string;
@@ -38,6 +51,10 @@ export interface DataGridColumn<T> {
   editable?: boolean;
   /** Text style of the cells, as in the table. */
   kind?: TableCellKind;
+  /** Width in px. Columns without one share the room that is left. Default: as wide as what is in it. */
+  width?: number;
+  /** Narrowest the user can make it, in px. Default: 64. */
+  minWidth?: number;
 }
 
 export interface DataGridSort {
@@ -86,7 +103,8 @@ const PAGE_SIZE = 10;
  * cancels. The WAI-ARIA data grid, our own code in both frameworks on the shared model in @frankframework/ui-styles
  * (ADR 0003). For tables that only show data, use the table building blocks.
  *
- * Every row is rendered: give it up to about 500 rows and page the rest (`ff-pagination`). Not for logs.
+ * Every row is rendered, which is fine up to about 500 rows. For more, page them (`ff-pagination`) or turn on `virtual`,
+ * good for up to about 100,000. Not for logs.
  *
  * ```html
  * <ff-data-grid aria-label="Properties" [columns]="columns" [rows]="properties()" (cellChange)="save($event)" />
@@ -95,7 +113,12 @@ const PAGE_SIZE = 10;
 @Component({
   selector: 'ff-data-grid',
   imports: [NgTemplateOutlet, LucideArrowDown, LucideArrowUp, LucideArrowUpDown, LucideCheck, LucideMinus],
-  host: { class: 'block', '[class]': 'styles.container()', '[attr.aria-label]': 'null' },
+  host: {
+    class: 'block',
+    '[class]': 'styles().container({ class: hostClass() })',
+    '[attr.aria-label]': 'null',
+    '(scroll)': 'measureView()',
+  },
   template: `
     <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- keys bubble up from the focused cell -->
     <table
@@ -106,15 +129,27 @@ const PAGE_SIZE = 10;
       [attr.aria-colcount]="cols()"
       [attr.aria-multiselectable]="selectionMode() === 'multiple' || null"
       [attr.aria-readonly]="anyEditable() ? null : true"
-      [class]="styles.root()"
+      [class]="styles().root()"
+      [style.width]="fixed() ? layout().width : null"
+      [style.min-width]="fixed() ? layout().minWidth : null"
       (keydown)="onKeydown($event)"
     >
+      @if (fixed()) {
+        <colgroup>
+          @if (selectable()) {
+            <col class="w-10" />
+          }
+          @for (column of columns(); track column.key; let i = $index) {
+            <col [style.width.px]="layout().widths[i]" />
+          }
+        </colgroup>
+      }
       <thead>
-        <tr [class]="styles.headerRow()" aria-rowindex="1">
+        <tr [class]="styles().headerRow()" aria-rowindex="1">
           @if (selectable()) {
             <th
               scope="col"
-              [class]="styles.headerCell({ class: styles.selectCell() })"
+              [class]="styles().headerCell({ class: styles().selectCell() })"
               data-select-cell
               data-row="0"
               data-col="0"
@@ -144,95 +179,116 @@ const PAGE_SIZE = 10;
             <th
               scope="col"
               [attr.aria-sort]="column.sortable ? sortOf(column) : null"
-              [class]="column.sortable ? styles.headerCell({ sortable: true }) : styles.headerCell()"
+              [attr.data-column]="column.key"
+              [class]="column.sortable ? styles().headerCell({ sortable: true }) : styles().headerCell()"
               [attr.data-row]="0"
               [attr.data-col]="i + offset()"
               [tabIndex]="tabIndex(0, i + offset())"
               (focusin)="onCellFocus(0, i + offset())"
               (click)="sortBy(i + offset())"
             >
-              <span [class]="styles.headerContent()">
+              <span [class]="styles().headerContent()">
                 {{ column.label }}
                 @if (column.sortable) {
                   @switch (sortOf(column)) {
                     @case ('ascending') {
-                      <svg lucideArrowUp aria-hidden="true" [class]="styles.sortIcon({ sorted: true })"></svg>
+                      <svg lucideArrowUp aria-hidden="true" [class]="styles().sortIcon({ sorted: true })"></svg>
                     }
                     @case ('descending') {
-                      <svg lucideArrowDown aria-hidden="true" [class]="styles.sortIcon({ sorted: true })"></svg>
+                      <svg lucideArrowDown aria-hidden="true" [class]="styles().sortIcon({ sorted: true })"></svg>
                     }
                     @default {
-                      <svg lucideArrowUpDown aria-hidden="true" [class]="styles.sortIcon({ sorted: false })"></svg>
+                      <svg lucideArrowUpDown aria-hidden="true" [class]="styles().sortIcon({ sorted: false })"></svg>
                     }
                   }
                 }
               </span>
+              @if (resizable()) {
+                <!-- For the pointer only; the keys work on the header cell. A click is not one on the header, which sorts. -->
+                <span
+                  aria-hidden="true"
+                  data-resize-handle
+                  [class]="styles().resizeHandle()"
+                  (click)="$event.stopPropagation()"
+                  (pointerdown)="startResize($event, column.key)"
+                  (pointermove)="onResize($event, column)"
+                  (lostpointercapture)="drag = null"
+                ></span>
+              }
             </th>
           }
         </tr>
       </thead>
       <tbody>
-        @for (data of shown(); track rowId(data); let r = $index) {
-          <tr
-            [attr.aria-rowindex]="r + 2"
-            [attr.aria-selected]="selectable() ? isSelected(rowId(data)) : null"
-            [class]="isSelected(rowId(data)) ? rowClass.selected : rowClass.plain"
-          >
-            @if (selectable()) {
-              <td
-                [class]="selectCellClass"
-                data-select-cell
-                [attr.data-row-id]="rowId(data)"
-                [attr.data-row]="r + 1"
-                data-col="0"
-                [tabIndex]="tabIndex(r + 1, 0)"
-                (focusin)="onCellFocus(r + 1, 0)"
-              >
-                <label [class]="check.root()">
-                  <input
-                    type="checkbox"
-                    tabindex="-1"
-                    [attr.aria-label]="messages().selectRow(firstValue(data))"
-                    [class]="check.input()"
-                    [checked]="isSelected(rowId(data))"
-                    (change)="toggleRow(rowId(data)); moveFocus(r + 1, 0)"
-                  />
-                  <span [class]="check.box()" aria-hidden="true">
-                    <svg lucideCheck [class]="check.check()"></svg>
-                    <svg lucideMinus [class]="check.dash()"></svg>
-                  </span>
-                </label>
-              </td>
-            }
-            @for (column of columns(); track column.key; let i = $index) {
-              <td
-                [attr.data-row-id]="rowId(data)"
-                [attr.data-row]="r + 1"
-                [attr.data-col]="i + offset()"
-                [attr.aria-readonly]="anyEditable() && !column.editable ? true : null"
-                [class]="cellClasses()[i]"
-                [tabIndex]="tabIndex(r + 1, i + offset())"
-                (focusin)="onCellFocus(r + 1, i + offset())"
-                (dblclick)="startEdit(r + 1, i + offset())"
-              >
-                @if (isEditing(rowId(data), i + offset())) {
-                  <input
-                    #editor
-                    [attr.aria-label]="column.label"
-                    [class]="styles.editor()"
-                    [value]="editing()!.draft"
-                    (input)="onDraft($event)"
-                    (keydown)="onEditorKeydown($event)"
-                    (blur)="finishEdit(true, false)"
-                  />
-                } @else if (templateFor(column.key); as template) {
-                  <ng-container *ngTemplateOutlet="template; context: { $implicit: data }" />
-                } @else {
-                  {{ text(data, column.key) }}
-                }
-              </td>
-            }
-          </tr>
+        @for (segment of segments(); track segment.key) {
+          @if (segment.data; as data) {
+            @let r = segment.row;
+            <tr
+              data-grid-row
+              [attr.aria-rowindex]="r + 2"
+              [attr.aria-selected]="selectable() ? isSelected(rowId(data)) : null"
+              [class]="isSelected(rowId(data)) ? rowClass.selected : rowClass.plain"
+            >
+              @if (selectable()) {
+                <td
+                  [class]="selectCellClass"
+                  data-select-cell
+                  [attr.data-row-id]="rowId(data)"
+                  [attr.data-row]="r + 1"
+                  data-col="0"
+                  [tabIndex]="tabIndex(r + 1, 0)"
+                  (focusin)="onCellFocus(r + 1, 0)"
+                >
+                  <label [class]="check.root()">
+                    <input
+                      type="checkbox"
+                      tabindex="-1"
+                      [attr.aria-label]="messages().selectRow(firstValue(data))"
+                      [class]="check.input()"
+                      [checked]="isSelected(rowId(data))"
+                      (change)="toggleRow(rowId(data)); moveFocus(r + 1, 0)"
+                    />
+                    <span [class]="check.box()" aria-hidden="true">
+                      <svg lucideCheck [class]="check.check()"></svg>
+                      <svg lucideMinus [class]="check.dash()"></svg>
+                    </span>
+                  </label>
+                </td>
+              }
+              @for (column of columns(); track column.key; let i = $index) {
+                <td
+                  [attr.data-row-id]="rowId(data)"
+                  [attr.data-row]="r + 1"
+                  [attr.data-col]="i + offset()"
+                  [attr.aria-readonly]="anyEditable() && !column.editable ? true : null"
+                  [class]="cellClasses()[i]"
+                  [tabIndex]="tabIndex(r + 1, i + offset())"
+                  (focusin)="onCellFocus(r + 1, i + offset())"
+                  (dblclick)="startEdit(r + 1, i + offset())"
+                >
+                  @if (isEditing(rowId(data), i + offset())) {
+                    <input
+                      #editor
+                      [attr.aria-label]="column.label"
+                      [class]="styles().editor()"
+                      [value]="editing()!.draft"
+                      (input)="onDraft($event)"
+                      (keydown)="onEditorKeydown($event)"
+                      (blur)="finishEdit(true, false)"
+                    />
+                  } @else if (templateFor(column.key); as template) {
+                    <ng-container *ngTemplateOutlet="template; context: { $implicit: data }" />
+                  } @else {
+                    {{ text(data, column.key) }}
+                  }
+                </td>
+              }
+            </tr>
+          } @else {
+            <tr aria-hidden="true">
+              <td [attr.colspan]="cols()" [class]="styles().gap()" [style.height.px]="segment.height"></td>
+            </tr>
+          }
         }
       </tbody>
     </table>
@@ -240,7 +296,11 @@ const PAGE_SIZE = 10;
 })
 export class FfDataGrid<T extends object> {
   readonly ariaLabel = input.required<string>({ alias: 'aria-label' });
-  readonly columns = input.required<DataGridColumn<T>[]>();
+  /** Classes on the element. An input, so that a height of the app replaces the grid's own. */
+  // eslint-disable-next-line @angular-eslint/no-input-rename
+  readonly hostClass = input('', { alias: 'class' });
+  // eslint-disable-next-line @angular-eslint/no-input-rename -- `columns` below are the ones that show
+  readonly allColumns = input.required<DataGridColumn<T>[]>({ alias: 'columns' });
   readonly rows = input.required<readonly T[]>();
   /** The field that identifies a row. Default: `id`. */
   readonly rowKey = input<keyof T & string>();
@@ -252,6 +312,17 @@ export class FfDataGrid<T extends object> {
   readonly selectionMode = input<'none' | 'single' | 'multiple'>('none');
   /** Ids of the selected rows. Two-way bindable: `[(selected)]`. */
   readonly selected = model<string[]>([]);
+  /** Keys of the columns that do not show. For a menu to choose them: `ff-menu-group` with `selectionMode="multiple"`. */
+  readonly hiddenColumns = input<readonly string[]>([]);
+  /** The user can change the width of the columns: by dragging, or Shift with Left and Right on a header cell. */
+  readonly resizable = input(false, { transform: booleanAttribute });
+  /** Widths in px by column key, to keep them for the next visit. Two-way bindable: `[(columnWidths)]`. */
+  readonly columnWidths = model<GridColumnWidths>({});
+  /**
+   * Render only the rows that show, for thousands of rows. The grid gets a height of its own (`class="max-h-…"`) and
+   * scrolls below its header. All rows are one line high, and the browser's own search only finds rows that show.
+   */
+  readonly virtual = input(false, { transform: booleanAttribute });
   /** An edited cell was committed. The app updates `rows`. */
   readonly cellChange = output<DataGridCellChange>();
 
@@ -259,14 +330,27 @@ export class FfDataGrid<T extends object> {
   private readonly table = viewChild.required<ElementRef<HTMLTableElement>>('table');
   private readonly editor = viewChild<ElementRef<HTMLInputElement>>('editor');
   private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly messages = inject(FF_MESSAGES);
-  protected readonly styles = dataGrid();
+  protected readonly columns = computed(() => {
+    const hidden = this.hiddenColumns();
+    return hidden.length ? this.allColumns().filter(({ key }) => !hidden.includes(key)) : this.allColumns();
+  });
+  protected readonly layout = computed(() => gridLayout(this.columns(), this.columnWidths(), this.selectable()));
+  protected readonly fixed = computed(
+    () => this.virtual() || this.layout().widths.some((width) => width !== undefined),
+  );
+  protected readonly styles = computed(() =>
+    dataGrid({ fixed: this.fixed(), virtual: this.virtual(), resizable: this.resizable() }),
+  );
   // Once per grid and per column, not per cell.
-  protected readonly rowClass = { plain: this.styles.row(), selected: dataGrid({ selected: true }).row() };
-  protected readonly selectCellClass = this.styles.cell({ class: this.styles.selectCell() });
+  protected readonly rowClass = { plain: dataGrid().row(), selected: dataGrid({ selected: true }).row() };
+  protected readonly selectCellClass = dataGrid().cell({ class: dataGrid().selectCell() });
   protected readonly cellClasses = computed(() =>
-    this.columns().map((column) => dataGrid({ kind: column.kind, editable: column.editable }).cell()),
+    this.columns().map((column) =>
+      dataGrid({ kind: column.kind, editable: column.editable, fixed: this.fixed() }).cell(),
+    ),
   );
   protected readonly check = checkbox();
   protected readonly selectable = computed(() => this.selectionMode() !== 'none');
@@ -293,6 +377,59 @@ export class FfDataGrid<T extends object> {
     return row === null ? 0 : this.shown().findIndex((data) => this.rowId(data) === row) + 1;
   });
   private readonly focusedCol = computed(() => Math.min(this.focus().col, this.cols() - 1));
+
+  private readonly view = signal(initialGridView);
+  /** The rows to render, and room in place of the ones that do not show. */
+  protected readonly segments = computed(() => {
+    const shown = this.shown();
+    const segments = this.virtual()
+      ? gridSegments(shown.length, this.view(), this.focusedRow() - 1)
+      : shown.map((_, row) => ({ row }));
+    return segments.map((segment) =>
+      'gap' in segment
+        ? { key: `gap-${segment.gap}`, data: null, row: 0, height: segment.height }
+        : { key: `row-${this.rowId(shown[segment.row])}`, data: shown[segment.row], row: segment.row, height: 0 },
+    );
+  });
+  protected drag: { x: number; width: number; widths: GridColumnWidths } | null = null;
+
+  constructor() {
+    let observer: ResizeObserver | undefined;
+    inject(DestroyRef).onDestroy(() => observer?.disconnect());
+    // The height of a row and of the grid, now and when they change (a theme, the window).
+    afterRenderEffect(() => {
+      observer?.disconnect();
+      if (!this.virtual()) return;
+      observer = new ResizeObserver(() => this.measureView());
+      observer.observe(this.element);
+      observer.observe(this.table().nativeElement);
+      untracked(() => this.measureView());
+    });
+  }
+
+  protected measureView(): void {
+    if (this.virtual()) this.view.update((view) => measureGridView(this.element, view));
+  }
+
+  protected startResize(event: PointerEvent, key: string): void {
+    if (event.button !== 0) return;
+    (event.currentTarget as Element).setPointerCapture(event.pointerId);
+    const widths = measureGridColumns(this.table().nativeElement, this.columnWidths());
+    this.drag = { x: event.clientX, width: widths[key], widths };
+  }
+
+  protected onResize(event: PointerEvent, column: DataGridColumn<T>): void {
+    const from = this.drag;
+    if (from) this.columnWidths.set(resizeGridColumn(from.widths, column, from.width + event.clientX - from.x));
+  }
+
+  private resizeBy(col: number, by: number): void {
+    const column = this.column(col)!;
+    const widths = measureGridColumns(this.table().nativeElement, this.columnWidths());
+    const next = resizeGridColumn(widths, column, widths[column.key] + by);
+    this.columnWidths.set(next);
+    announce(this.messages().columnWidth(column.label, next[column.key]));
+  }
 
   protected rowId(row: T): string {
     return String(row[this.rowKey() ?? ('id' as keyof T)]);
@@ -342,7 +479,10 @@ export class FfDataGrid<T extends object> {
 
   protected moveFocus(row: number, col: number): void {
     this.onCellFocus(row, col);
-    this.table().nativeElement.querySelector<HTMLElement>(`[data-row="${row}"][data-col="${col}"]`)?.focus();
+    const cell = () => this.table().nativeElement.querySelector<HTMLElement>(`[data-row="${row}"][data-col="${col}"]`);
+    // A virtual row that does not show is not there yet: render it first.
+    if (!cell()) this.changeDetector.detectChanges();
+    cell()?.focus();
   }
 
   protected toggleRow(id: string): void {
@@ -428,6 +568,7 @@ export class FfDataGrid<T extends object> {
         editable: (_row, c) => this.editable(c),
         sortable: (c) => c >= this.offset() && !!this.column(c)?.sortable,
         selectionMode: this.selectionMode(),
+        resizable: (c) => this.resizable() && c >= this.offset(),
       },
     );
     if (!action) return;
@@ -447,6 +588,9 @@ export class FfDataGrid<T extends object> {
         break;
       case 'sort':
         this.sortBy(col);
+        break;
+      case 'resize':
+        this.resizeBy(col, action.by);
         break;
     }
     // Render now, so the next key already sees the new state.

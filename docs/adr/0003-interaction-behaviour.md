@@ -168,6 +168,12 @@ This ADR lists those choices, so nobody undoes one by accident.
   Alt, or that an input method is using, are left alone. "Select all" is about the rows that show: selected rows that
   are filtered out stay selected. Our own
   code in both, on one model (`grid-model.ts`).
+- **Column widths in a data grid:** drag the edge of a header cell, or Shift with Left and Right on it (16 px, read out).
+  From the first change every column keeps the width it had, so only the one that is dragged changes. The edge is not in
+  the Tab order. The app keeps the widths. Which columns show is a menu of the app's, on `hiddenColumns`.
+- **Virtual rows** (`virtual`) are for thousands of rows and off by default: the browser's search and printing only see the
+  rows that show. Rows are equally high. The focused row is always rendered, so focus and an edit survive scrolling;
+  `aria-rowcount` and `aria-rowindex` tell screen readers about the rest.
 - **Reorder list:** drag by the handle, or with the keyboard: Space or Enter picks up an item, the arrows (Home,
   End) move it, Space or Enter drops it, Escape or Tab puts it back. Every step is announced. Our own code in
   both (`reorder-model.ts`); dragging from one place to another (a palette onto a canvas) is not part of it.

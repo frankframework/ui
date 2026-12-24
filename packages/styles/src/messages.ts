@@ -60,6 +60,8 @@ export const defaultMessages = {
   noCommands: 'No commands found',
 
   // Data grid and table
+  /** Read out when the keys change the width of a column. */
+  columnWidth: (column: string, width: number) => `${column}: ${width} pixels wide`,
   selectAll: 'Select all',
   selectRow: (row: string) => `Select ${row}`,
   details: 'Details',

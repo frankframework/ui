@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { gridKeyAction, sortGridRows, toggleAllRows } from '../dist/internal.js';
+import {
+  gridKeyAction,
+  gridLayout,
+  gridSegments,
+  resizeGridColumn,
+  sortGridRows,
+  toggleAllRows,
+} from '../dist/internal.js';
 
 // Header plus 10 rows, 3 columns; column 2 editable, columns 0 and 2 sortable.
 const shape = {
@@ -94,4 +101,42 @@ test('dates sort by time; an invalid one comes last', () => {
   const ids = (direction) => sortGridRows(rows, 'on', direction).map((row) => row.id);
   assert.deepEqual(ids('ascending'), ['dec', 'jan', 'none']);
   assert.deepEqual(ids('descending'), ['jan', 'dec', 'none']);
+});
+
+test('columns share the room, or make the table as wide as they are together', () => {
+  const columns = [{ key: 'a', width: 200 }, { key: 'b' }, { key: 'c', width: 100, minWidth: 80 }];
+  assert.deepEqual(gridLayout(columns, {}, true), { widths: [200, undefined, 100], width: null, minWidth: '468px' });
+  assert.deepEqual(gridLayout(columns, { b: 90, a: 50 }, false), {
+    widths: [50, 90, 100],
+    width: '240px',
+    minWidth: null,
+  });
+  assert.deepEqual(resizeGridColumn({ a: 1 }, columns[2], 12.4), { a: 1, c: 80 });
+  assert.deepEqual(resizeGridColumn({}, columns[0], 100.6), { a: 101 });
+});
+
+test('Shift with Left and Right on a header resizes, elsewhere it moves', () => {
+  const resizable = { ...shape, resizable: (col) => col > 0 };
+  const press = (name, at) => gridKeyAction(key(name, { shiftKey: true }), at, resizable);
+  assert.deepEqual(press('ArrowRight', { row: 0, col: 1 }), { type: 'resize', by: 16 });
+  assert.deepEqual(press('ArrowLeft', { row: 0, col: 1 }), { type: 'resize', by: -16 });
+  assert.equal(press('ArrowRight', { row: 0, col: 0 }).type, 'focus');
+  assert.equal(press('ArrowRight', { row: 1, col: 1 }).type, 'focus');
+});
+
+test('virtual rows: what shows, the focused row, and gaps that add up to all rows', () => {
+  const view = { first: 100, fits: 10, rowHeight: 50 };
+  const height = (segments) => segments.reduce((sum, s) => sum + ('gap' in s ? s.height : 50), 0);
+  const rows = (segments) => segments.filter((s) => 'row' in s).map((s) => s.row);
+  for (const keep of [-1, 0, 5, 104, 118, 999]) {
+    const segments = gridSegments(1000, view, keep);
+    assert.equal(height(segments), 50_000, `keep ${keep}`);
+    const shown = rows(segments);
+    assert.deepEqual([shown.includes(92), shown.includes(117)], [true, true]);
+    assert.equal(keep === -1 || shown.includes(keep), true);
+    assert.equal(shown.length, keep >= 92 && keep < 118 ? 26 : keep === -1 ? 26 : 27);
+  }
+  assert.deepEqual(gridSegments(0, view, -1), []);
+  // Fewer rows than before (a filter): never nothing at all.
+  assert.ok(rows(gridSegments(3, view, -1)).length > 0);
 });
