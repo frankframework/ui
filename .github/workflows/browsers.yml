@@ -28,7 +28,7 @@ jobs:
         run: pnpm build && pnpm build:apps
 
       - name: Behaviour tests
-        run: node scripts/playwright-docker.mjs --project=${{ matrix.browser }}
+        run: pnpm --filter parity-tests exec node ../../scripts/playwright-docker.mjs --project=${{ matrix.browser }}
 
       - name: Upload report
         if: failure()

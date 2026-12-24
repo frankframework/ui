@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "playwright test --project=chromium",
+    "test:docker": "node ../../scripts/playwright-docker.mjs --project=chromium",
     "test:baselines": "node ../../scripts/playwright-docker.mjs --project=baselines",
     "test:browsers": "node ../../scripts/playwright-docker.mjs --project=firefox --project=webkit",
     "typecheck": "tsc --noEmit -p ."

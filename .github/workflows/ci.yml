@@ -99,11 +99,9 @@ jobs:
           name: playgrounds
           path: apps
 
-      - name: Install Playwright browser
-        run: pnpm --filter parity-tests exec playwright install --with-deps chromium
-
+      # In Playwright's Docker image: installing the browser's system packages with apt can take longer than the job may.
       - name: Parity tests (Angular vs React)
-        run: pnpm --filter parity-tests test --shard=${{ matrix.shard }}/4
+        run: pnpm --filter parity-tests test:docker --shard=${{ matrix.shard }}/4
 
       - name: Upload report
         if: failure()
@@ -164,11 +162,8 @@ jobs:
           name: showcase
           path: apps/storybook-react/dist
 
-      - name: Install Playwright browser
-        run: pnpm --filter a11y-tests exec playwright install --with-deps chromium
-
       - name: Accessibility tests (every story, WCAG 2.1 AA)
-        run: pnpm --filter a11y-tests test --shard=${{ matrix.shard }}/2
+        run: pnpm --filter a11y-tests test:docker --shard=${{ matrix.shard }}/2
 
   # One check to require in the branch rules, whatever the jobs above are called.
   check:
