@@ -31,6 +31,7 @@ export * from './calendar/Calendar.js';
 export * from './calendar/DatePicker.js';
 export * from './calendar/TimeField.js';
 export * from './feed/Feed.js';
+export * from './overlay/Drawer.js';
 export * from './overlay/Menu.js';
 export * from './overlay/Modal.js';
 export * from './overlay/Popover.js';

@@ -61,6 +61,37 @@ export const modal = tv({
 
 export type ModalLayout = NonNullable<VariantProps<typeof modal>['layout']>;
 
+/**
+ * Drawer: a modal along the side of the window, for details or a longer form next to what they belong to. No design yet:
+ * the modal's frame at full height (#35).
+ */
+export const drawer = tv({
+  extend: modal,
+  slots: {
+    overlay: 'items-stretch p-0',
+    // Its own layer (will-change), like the tooltip: the text then looks the same in both frameworks.
+    dialog: 'h-full max-h-none rounded-none border-y-0 will-change-transform',
+    body: 'flex-1',
+    // Without buttons there is no footer.
+    footer: 'empty:hidden',
+  },
+  variants: {
+    side: {
+      start: { overlay: 'justify-start', dialog: 'border-l-0' },
+      end: { overlay: 'justify-end', dialog: 'border-r-0' },
+    },
+    size: {
+      sm: { dialog: 'w-90' },
+      md: { dialog: 'w-120' },
+      lg: { dialog: 'w-180' },
+    },
+  },
+  defaultVariants: { side: 'end', size: 'md' },
+});
+
+export type DrawerSide = NonNullable<VariantProps<typeof drawer>['side']>;
+export type DrawerSize = NonNullable<VariantProps<typeof drawer>['size']>;
+
 /** A floating panel next to its trigger, for extra details or a small form. Extrapolated: no design yet. */
 export const popover = tv({
   base: 'max-w-80 rounded-lg border border-default bg-surface p-4 text-body text-primary shadow-overlay outline-none',

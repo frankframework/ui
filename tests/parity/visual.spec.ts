@@ -295,6 +295,29 @@ for (const theme of themes) {
         }
       });
 
+      test('open drawers look identical', async ({ browser }, testInfo) => {
+        const shots: Record<string, Buffer> = {};
+        for (const [name, url] of Object.entries(apps)) {
+          const page = await browser.newPage();
+          await open(page, `${url}${query}`);
+          for (const button of ['Message details', 'Adapter settings']) {
+            await page.getByRole('button', { name: button }).click();
+            shots[`${name}-${button}`] = await page.getByRole('dialog').screenshot({ animations: 'disabled' });
+            await page.keyboard.press('Escape');
+            await expect(page.getByRole('dialog')).toHaveCount(0);
+          }
+          await page.close();
+        }
+        for (const button of ['Message details', 'Adapter settings']) {
+          await expectIdentical(
+            testInfo,
+            `drawer-${button}-${label}`,
+            shots[`react-${button}`],
+            shots[`angular-${button}`],
+          );
+        }
+      });
+
       test('open select looks identical', async ({ browser }, testInfo) => {
         const shots: Record<string, Buffer> = {};
         for (const [name, url] of Object.entries(apps)) {

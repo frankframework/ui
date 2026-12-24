@@ -59,6 +59,7 @@ build.
 | Menus & dialogs | Dropdown menu     | Default                       |
 | Menus & dialogs | Context menu      | Default                       |
 | Menus & dialogs | Modal             | Default, Destructive          |
+| Menus & dialogs | Drawer            | Default, Start                |
 | Menus & dialogs | Command palette   | Default                       |
 | Menus & dialogs | Popover           | Default                       |
 | Menus & dialogs | Tooltip           | Default                       |
