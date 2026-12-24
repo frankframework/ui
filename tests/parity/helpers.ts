@@ -48,6 +48,8 @@ export const sections = [
   'date-fields',
   'grid-columns',
   'virtual-grid',
+  'steppers',
+  'timelines',
   'environments',
   'comboboxes',
   'page-headers',

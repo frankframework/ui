@@ -32,6 +32,7 @@ export * from './components/feed.js';
 export * from './components/overlay.js';
 export * from './components/pagination.js';
 export * from './components/progress-bar.js';
+export * from './components/progress-list.js';
 export * from './components/progress-meter.js';
 export * from './components/search.js';
 export * from './components/segmented-control.js';
