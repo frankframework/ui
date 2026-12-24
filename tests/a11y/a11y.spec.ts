@@ -40,6 +40,8 @@ const overlays: [title: RegExp, role: 'dialog' | 'alertdialog' | 'menu' | 'listb
   [/\/Modal: Destructive$/, 'alertdialog'],
   [/\/Popover: Default$/, 'dialog'],
   [/\/Dropdown menu: Default$/, 'menu'],
+  [/\/Dropdown menu: With Submenu$/, 'menu'],
+  [/\/Dropdown menu: Checkable$/, 'menu'],
   [/\/Select: Default$/, 'listbox'],
   [/\/Combobox: Default$/, 'listbox'],
   [/\/Multi-select: Default$/, 'listbox'],

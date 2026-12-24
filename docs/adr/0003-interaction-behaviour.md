@@ -83,6 +83,12 @@ This ADR lists those choices, so nobody undoes one by accident.
 - **Arrow keys skip disabled items**, in menus and selects. The CDK menu stops on them by default and has no
   option for it; `FfMenu` sets its key manager (a protected member). If a CDK update breaks this, the keyboard
   parity test fails.
+- **A submenu** opens with the pointer, Enter or the right arrow key and closes with the left one. Choosing in it closes
+  every menu.
+- **Items that are on or off:** the menu stays open for a click and Space while any number can be on; Enter switches the
+  item and closes the menu. Choosing one of a group where exactly one is on closes it. The CDK closes on every click;
+  `FfMenuItem` wraps its `trigger` for this.
+- **A shortcut in a menu only shows the keys**; the app handles them, as in the command palette.
 - **Choosing an item returns focus to the trigger.** Escape does the same.
 - **A drawer is a modal at the side of the window**, with the same focus, Escape and backdrop. It appears at once, like
   the modal. Details that stay next to the page while working belong in a split view.

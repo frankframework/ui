@@ -295,6 +295,31 @@ for (const theme of themes) {
         }
       });
 
+      test('open menus with groups and submenus look identical', async ({ browser }, testInfo) => {
+        const shots: Record<string, Buffer> = {};
+        for (const [name, url] of Object.entries(apps)) {
+          const page = await browser.newPage();
+          await open(page, `${url}${query}`);
+          await fitWindowToPage(page);
+          await alignToWholePixel(page, '#menus');
+          const button = (label: string) => page.locator('#menus').getByRole('button', { name: label });
+          await button('View').click();
+          shots[`${name}-view`] = await page.getByRole('menu').screenshot({ animations: 'disabled' });
+          await page.keyboard.press('Escape');
+          await expect(page.getByRole('menu')).toHaveCount(0);
+          await button('File').click();
+          await page.keyboard.press('ArrowDown');
+          await page.keyboard.press('ArrowRight');
+          await expect(page.getByRole('menuitem', { name: 'CSV' })).toBeFocused();
+          shots[`${name}-file`] = await page.getByRole('menu').first().screenshot({ animations: 'disabled' });
+          shots[`${name}-submenu`] = await page.getByRole('menu').last().screenshot({ animations: 'disabled' });
+          await page.close();
+        }
+        for (const key of ['file', 'submenu', 'view']) {
+          await expectIdentical(testInfo, `menu-${key}-${label}`, shots[`react-${key}`], shots[`angular-${key}`]);
+        }
+      });
+
       test('open drawers look identical', async ({ browser }, testInfo) => {
         const shots: Record<string, Buffer> = {};
         for (const [name, url] of Object.entries(apps)) {
