@@ -70,6 +70,8 @@ build.
 | Data display    | Avatar            | Default, Sizes                                  |
 | Data display    | Stat              | Default, Tones                                  |
 | Data display    | Feed              | Default                                         |
+| Data display    | Stepper           | Default, Vertical                               |
+| Data display    | Timeline          | Default                                         |
 | Data display    | Table             | Default, Sortable                               |
 | Data display    | Data grid         | Default, Selectable, ResizableColumns, ManyRows |
 | Data display    | Filter toolbar    | Default                                         |

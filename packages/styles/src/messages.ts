@@ -26,6 +26,10 @@ export const defaultMessages = {
   warningPrefix: 'Warning: ',
   notifications: 'Notifications',
 
+  /** Read after the label of a step in a stepper. */
+  stepComplete: 'done',
+  stepError: 'needs correction',
+
   // Calendar and date picker
   previousMonth: 'Previous month',
   nextMonth: 'Next month',

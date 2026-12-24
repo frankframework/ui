@@ -174,6 +174,8 @@ This ADR lists those choices, so nobody undoes one by accident.
 - **Virtual rows** (`virtual`) are for thousands of rows and off by default: the browser's search and printing only see the
   rows that show. Rows are equally high. The focused row is always rendered, so focus and an edit survive scrolling;
   `aria-rowcount` and `aria-rowindex` tell screen readers about the rest.
+- **Stepper:** a list that shows where someone is (`aria-current="step"`); done and wrong steps say so in words. It does
+  not hold the content of the steps. Going back with a click is optional; steps that still come are never buttons.
 - **Reorder list:** drag by the handle, or with the keyboard: Space or Enter picks up an item, the arrows (Home,
   End) move it, Space or Enter drops it, Escape or Tab puts it back. Every step is announced. Our own code in
   both (`reorder-model.ts`); dragging from one place to another (a palette onto a canvas) is not part of it.
