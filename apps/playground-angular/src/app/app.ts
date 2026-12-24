@@ -150,6 +150,7 @@ import {
   FfFeedItem,
   type FeedEntry,
 } from '@frankframework/ui-angular';
+import { CodeSection } from './sections/code-section';
 
 type Environment = 'test' | 'acceptance' | 'production';
 /** A value per environment: text, `null` when missing, `undefined` when the environment does not use it. */
@@ -162,6 +163,7 @@ interface Secret {
 @Component({
   selector: 'app-root',
   imports: [
+    CodeSection,
     FfContainer,
     FfDivider,
     FfGrid,

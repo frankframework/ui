@@ -36,6 +36,13 @@ export const defaultMessages = {
   dateTooEarly: (min: string) => `Choose ${min} or later.`,
   dateTooLate: (max: string) => `Choose ${max} or earlier.`,
 
+  // Code, copy button and link
+  code: 'Code',
+  copy: 'Copy',
+  copied: 'Copied',
+  copyFailed: 'Could not copy. Select the text and copy it yourself.',
+  opensInNewTab: '(opens in a new tab)',
+
   // Command palette
   commandPalette: 'Command palette',
   command: 'Command',

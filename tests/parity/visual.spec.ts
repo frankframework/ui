@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { apps, sections, open, selectTrigger, fitWindowToPage, alignToWholePixel, expectIdentical } from './helpers';
+import {
+  apps,
+  sections,
+  open,
+  loadFeeds,
+  selectTrigger,
+  fitWindowToPage,
+  alignToWholePixel,
+  expectIdentical,
+} from './helpers';
 
 const themes = ['light', 'dark'];
 const densities = ['compact', 'comfortable'];
@@ -60,6 +69,7 @@ for (const theme of themes) {
           for (const [name, url] of Object.entries(apps)) {
             const page = await browser.newPage();
             await open(page, `${url}${query}`);
+            await loadFeeds(page);
             shots[name] = await page.locator(`#${section}`).screenshot({ animations: 'disabled' });
             await page.close();
           }
