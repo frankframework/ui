@@ -19,8 +19,16 @@ export const menu = tv({
       // keyboard focus is marked with data-focus-visible (React Aria; FfMenuItem in Angular), not :focus-visible.
       'hover:bg-hover hover:[&_svg]:text-primary',
       'data-focus-visible:bg-hover data-focus-visible:[&_svg]:text-primary',
+      // An item whose submenu is open stays marked while the pointer or focus is in the submenu.
+      'aria-expanded:bg-hover',
       'aria-disabled:cursor-not-allowed aria-disabled:bg-transparent aria-disabled:text-muted aria-disabled:[&_svg]:text-muted',
     ],
+    /** Room for the check mark of an item that can be on or off, also while it is off. */
+    check: 'flex size-icon-md shrink-0',
+    /** At the end of the item. The label is bare text before it. */
+    shortcut: 'ml-auto pl-6 font-sans text-body-small text-secondary',
+    chevron: 'ml-auto',
+    groupLabel: 'px-inset-sm py-1 text-body-small text-secondary',
     separator: 'my-1 border-t border-default',
   },
   variants: {
@@ -31,6 +39,9 @@ export const menu = tv({
     },
   },
 });
+
+/** Where a submenu opens: beside its item, first item level with it (the menu's own border and padding). */
+export const submenuOffset = -5;
 
 export const modal = tv({
   slots: {

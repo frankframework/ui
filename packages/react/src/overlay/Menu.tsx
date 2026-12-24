@@ -1,6 +1,15 @@
 'use client';
 
-import { useRef, useState, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode } from 'react';
+import {
+  createContext,
+  use,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import {
   Menu as AriaMenu,
   MenuItem as AriaMenuItem,
@@ -8,11 +17,18 @@ import {
   Popover as AriaPopover,
   Pressable,
   Separator,
+  Header,
+  MenuSection as AriaMenuSection,
+  SubmenuTrigger as AriaSubmenuTrigger,
   type Key,
 } from 'react-aria-components';
 import { createPortal } from 'react-dom';
-import { menu } from '@frankframework/ui-styles/internal';
+import { Check, ChevronRight } from 'lucide-react';
+import { menu, submenuOffset } from '@frankframework/ui-styles/internal';
 import { asDomElement } from './as-dom-element.js';
+
+/** The menu's onAction, for the items in its submenus: React Aria only calls it for the menu's own items. */
+const ActionContext = createContext<((id: string) => void) | undefined>(undefined);
 
 export interface DropdownMenuProps {
   /** The element that opens the menu, usually a Button or IconButton. */
@@ -21,7 +37,7 @@ export interface DropdownMenuProps {
   onAction?: (id: string) => void;
   /** Accessible name of the menu. Default: the trigger's text. */
   'aria-label'?: string;
-  /** MenuItem and MenuSeparator elements. */
+  /** MenuItem, MenuGroup, Submenu and MenuSeparator elements. */
   children: ReactNode;
 }
 
@@ -44,14 +60,16 @@ export function DropdownMenu({ trigger, onAction, children, ...aria }: DropdownM
       <Pressable>{asDomElement(trigger)}</Pressable>
       <AriaPopover offset={4} placement="bottom start">
         {/* First item focused also after a click, like the Angular CDK menu: arrow keys then start there. */}
-        <AriaMenu
-          {...aria}
-          autoFocus="first"
-          className={styles.root()}
-          onAction={(key: Key) => onAction?.(String(key))}
-        >
-          {children}
-        </AriaMenu>
+        <ActionContext value={onAction}>
+          <AriaMenu
+            {...aria}
+            autoFocus="first"
+            className={styles.root()}
+            onAction={(key: Key) => onAction?.(String(key))}
+          >
+            {children}
+          </AriaMenu>
+        </ActionContext>
       </AriaPopover>
     </AriaMenuTrigger>
   );
@@ -65,23 +83,111 @@ export interface MenuItemProps {
   /** Red: for actions that delete or cannot be undone. */
   destructive?: boolean;
   disabled?: boolean;
+  /** The keys that do the same, like "Ctrl+S". Only shows them: the app handles the keys. */
+  shortcut?: string;
   onAction?: () => void;
   children: ReactNode;
 }
 
 /** One action in a DropdownMenu. Spec: design-system/components/menu-item.md */
-export function MenuItem({ id, icon, destructive, disabled, onAction, children }: MenuItemProps) {
+export function MenuItem({ id, icon, destructive, disabled, shortcut, onAction, children }: MenuItemProps) {
+  const styles = menu({ destructive });
   return (
     <AriaMenuItem
       id={id}
       isDisabled={disabled}
       onAction={onAction}
       textValue={typeof children === 'string' ? children : undefined}
-      className={menu({ destructive }).item()}
+      className={styles.item()}
     >
-      {icon}
-      {children}
+      {({ selectionMode, isSelected, hasSubmenu }) => (
+        <>
+          {selectionMode !== 'none' && (
+            <span aria-hidden="true" className={styles.check()}>
+              {isSelected && <Check />}
+            </span>
+          )}
+          {icon}
+          {children}
+          {shortcut && <kbd className={styles.shortcut()}>{shortcut}</kbd>}
+          {hasSubmenu && <ChevronRight aria-hidden="true" className={styles.chevron()} />}
+        </>
+      )}
     </AriaMenuItem>
+  );
+}
+
+export interface SubmenuProps extends Pick<MenuItemProps, 'id' | 'icon' | 'disabled'> {
+  /** The text of the item that opens the submenu. */
+  label: string;
+  /** MenuItem, MenuGroup, Submenu and MenuSeparator elements. Choosing one calls the outer menu's onAction. */
+  children: ReactNode;
+}
+
+/**
+ * An item that opens another menu beside it: with the pointer, Enter or the right arrow key; the left arrow key closes
+ * it. One level is enough for most menus.
+ *
+ * ```tsx
+ * <Submenu id="export" label="Export as">
+ *   <MenuItem id="csv">CSV</MenuItem>
+ * </Submenu>
+ * ```
+ */
+export function Submenu({ label, children, ...item }: SubmenuProps) {
+  const onAction = use(ActionContext);
+  return (
+    <AriaSubmenuTrigger>
+      <MenuItem {...item}>{label}</MenuItem>
+      <AriaPopover offset={0} crossOffset={submenuOffset}>
+        <AriaMenu className={menu().root()} onAction={(key: Key) => onAction?.(String(key))}>
+          {children}
+        </AriaMenu>
+      </AriaPopover>
+    </AriaSubmenuTrigger>
+  );
+}
+
+interface MenuGroupBase {
+  /** A heading above the items. */
+  label: string;
+  /** MenuItem elements. */
+  children: ReactNode;
+}
+
+export type MenuGroupProps = MenuGroupBase &
+  (
+    | { selectionMode?: undefined; selected?: undefined; onSelectedChange?: undefined }
+    | {
+        /** The items are on or off: any number of them (`multiple`), or exactly one (`single`). */
+        selectionMode: 'single' | 'multiple';
+        /** The ids of the items that are on. */
+        selected: readonly string[];
+        onSelectedChange: (selected: string[]) => void;
+      }
+  );
+
+/**
+ * Items under a heading. With a `selectionMode` the items show a check mark while they are on. The menu stays open
+ * while switching several items (Enter closes it), and closes after choosing one of `single`.
+ *
+ * ```tsx
+ * <MenuGroup label="Columns" selectionMode="multiple" selected={columns} onSelectedChange={setColumns}>
+ *   <MenuItem id="name">Name</MenuItem>
+ * </MenuGroup>
+ * ```
+ */
+export function MenuGroup({ label, selectionMode, selected, onSelectedChange, children }: MenuGroupProps) {
+  return (
+    <AriaMenuSection
+      selectionMode={selectionMode ?? 'none'}
+      selectedKeys={selected}
+      disallowEmptySelection={selectionMode === 'single'}
+      onSelectionChange={(keys) => keys !== 'all' && onSelectedChange?.([...keys].map(String))}
+    >
+      <Header className={menu().groupLabel()}>{label}</Header>
+      {children}
+    </AriaMenuSection>
   );
 }
 
@@ -91,7 +197,7 @@ export function MenuSeparator() {
 }
 
 export interface ContextMenuProps {
-  /** MenuItem and MenuSeparator elements. */
+  /** MenuItem, MenuGroup, Submenu and MenuSeparator elements. */
   menu: ReactNode;
   /** Called with the id of the chosen item. Items can also have their own onAction. */
   onAction?: (id: string) => void;
@@ -136,15 +242,17 @@ export function ContextMenu({ menu: items, onAction, children, ...aria }: Contex
         offset={0}
         placement="bottom start"
       >
-        <AriaMenu
-          {...aria}
-          autoFocus="first"
-          className={styles.root()}
-          onAction={(key: Key) => onAction?.(String(key))}
-          onClose={() => setPoint(undefined)}
-        >
-          {items}
-        </AriaMenu>
+        <ActionContext value={onAction}>
+          <AriaMenu
+            {...aria}
+            autoFocus="first"
+            className={styles.root()}
+            onAction={(key: Key) => onAction?.(String(key))}
+            onClose={() => setPoint(undefined)}
+          >
+            {items}
+          </AriaMenu>
+        </ActionContext>
       </AriaPopover>
     </>
   );

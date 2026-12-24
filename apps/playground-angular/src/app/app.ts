@@ -155,6 +155,7 @@ import { DisplaySection } from './sections/display-section';
 import { InputGroupSection } from './sections/input-group-section';
 import { MultiSelectSection } from './sections/multi-select-section';
 import { DrawerSection } from './sections/drawer-section';
+import { MenuSection } from './sections/menu-section';
 
 type Environment = 'test' | 'acceptance' | 'production';
 /** A value per environment: text, `null` when missing, `undefined` when the environment does not use it. */
@@ -172,6 +173,7 @@ interface Secret {
     InputGroupSection,
     MultiSelectSection,
     DrawerSection,
+    MenuSection,
     FfContainer,
     FfDivider,
     FfGrid,
