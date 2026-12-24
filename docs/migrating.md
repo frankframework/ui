@@ -23,7 +23,7 @@ night the behaviour is also tested in Firefox and WebKit (Safari's engine).
 
 ## Steps
 
-1. **Install** the package and import the styles ([README](../README.md#-get-started)). What changes at once depends on
+1. **Install** the package and import the styles ([README](../README.md#getting-started)). What changes at once depends on
    the app:
    - **It uses Tailwind 4:** import `tailwind-additive.css` instead of `tailwind.css`. The library's names come next to
      Tailwind's own, so `bg-blue-500` and `text-sm` keep working. Only names that both have get the library's value:
