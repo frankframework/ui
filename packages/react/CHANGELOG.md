@@ -1,5 +1,61 @@
 # @frankframework/ui-react
 
+## 0.1.0-next.2
+
+### Minor Changes
+
+- [#77](https://github.com/frankframework/ui/pull/77) [`8a552e4`](https://github.com/frankframework/ui/commit/8a552e4380a17f431db50bad4b64888980da9ae7) Thanks [@philipsens](https://github.com/philipsens)! - New: colours for charts (`chartColors`, `chartOther`, `chartScale`, `readChartColors`), checked for colour blindness.
+
+- [#67](https://github.com/frankframework/ui/pull/67) [`83a5161`](https://github.com/frankframework/ui/commit/83a51617d8914ae4900e0d9b2d0ea969a6a0ddd6) Thanks [@philipsens](https://github.com/philipsens)! - New: code block, inline code, copy button (also on plain http), keyboard key and link.
+
+- [#75](https://github.com/frankframework/ui/pull/75) [`fcad5ca`](https://github.com/frankframework/ui/commit/fcad5cad27a89f639108ba809cc9e5103b828ee0) Thanks [@philipsens](https://github.com/philipsens)! - Data grid: column widths (`width`, `resizable`), hidden columns (`hiddenColumns`) and thousands of rows (`virtual`).
+
+- [#74](https://github.com/frankframework/ui/pull/74) [`0bcb10a`](https://github.com/frankframework/ui/commit/0bcb10a9eec4b6f1d70e2f58b97947b7832d7209) Thanks [@philipsens](https://github.com/philipsens)! - New: date-time picker (a date and a time as one value) and date range picker.
+
+- [#72](https://github.com/frankframework/ui/pull/72) [`08b5565`](https://github.com/frankframework/ui/commit/08b556577f2650403d258d685b3c82adf876ad9a) Thanks [@philipsens](https://github.com/philipsens)! - New: drawer, a modal along the side of the window.
+
+- [#70](https://github.com/frankframework/ui/pull/70) [`c717d58`](https://github.com/frankframework/ui/commit/c717d583233d17e59671701eea88049be77ca13f) Thanks [@philipsens](https://github.com/philipsens)! - New: input group (an icon, unit or button inside a text input's box) and password input with a button that shows it.
+
+- [#64](https://github.com/frankframework/ui/pull/64) [`a7d3924`](https://github.com/frankframework/ui/commit/a7d3924e462b1738872dc82a891e941a4437d9ca) Thanks [@philipsens](https://github.com/philipsens)! - New:
+
+  - `tailwind-additive.css`: the theme without removing Tailwind's own colours and sizes, for moving an existing app step by step.
+  - Modal: `dismissable`. A click next to an `alertdialog` no longer closes it; Escape and the close button do.
+  - Data grid: `manualSort` for rows that a server sorts. Columns with `Date`s sort by time.
+  - Date picker: says what is wrong with a typed date, and tells the app (`onInvalidDate` in React, `(invalidDate)` in Angular; `ffDate` has the `problem`). Dates can be typed in the order of the user's language too (`21-12-2026`).
+  - File drop area: refuses dropped files that `accept` does not allow, with a message and `onReject` (React) or `(rejected)` (Angular).
+  - `themeScriptHash`, for a Content Security Policy.
+
+  Changed:
+
+  - Document tabs: the selection moves on only when the app has taken the closed tab out of `tabs`, so an app can ask or refuse. An app that did not update `tabs` in its close handler must do so now.
+  - Toasts show above modals and can be closed there. They stay while the pointer or the focus is on them, and at most five show at once.
+  - Tooltips stay while the pointer is on them, and Escape closes them without focus.
+  - In light mode the focus ring is indigo instead of yellow, and the edges of inputs, checkboxes and toggles are darker: both now have the 3:1 contrast that WCAG asks.
+  - A later error of a form field is read out by screen readers.
+
+  Fixed:
+
+  - The calendar stopped working at 31 December 9999 and read the years 1 to 99 as 1901 to 1999.
+  - React: a required select, combo box or number field stopped a native form without saying why.
+  - The toggle was invisible in Windows high contrast mode.
+  - The error icon of a form field covered the + button of a number field.
+  - Text in data grid cells can be selected. Ids with spaces work in document tabs, the command palette and the combo box.
+  - React: `useTheme` caused a hydration mismatch on a dark page; Escape in a search in the sidebar also closed the sidebar; the calendar ignored React Aria's locale; the date picker could lose the focus in Safari; `Button` works in React Server Components apps.
+  - Angular: a click on a document tab did not focus it; panes stored their default size before the user changed it; the number field said "Empty" in English in every language.
+
+- [#73](https://github.com/frankframework/ui/pull/73) [`e5da11a`](https://github.com/frankframework/ui/commit/e5da11ad546ad68382a0785c9918653080cdb054) Thanks [@philipsens](https://github.com/philipsens)! - Menus: submenus, groups with a heading, items that are on or off, and the keys that do the same.
+
+- [#68](https://github.com/frankframework/ui/pull/68) [`285eca3`](https://github.com/frankframework/ui/commit/285eca30b92b3dcbebc844b87fdde2eb8376a1d6) Thanks [@philipsens](https://github.com/philipsens)! - New: multi-select, for any number of options from a list.
+
+- [#68](https://github.com/frankframework/ui/pull/68) [`285eca3`](https://github.com/frankframework/ui/commit/285eca30b92b3dcbebc844b87fdde2eb8376a1d6) Thanks [@philipsens](https://github.com/philipsens)! - New: progress bar (how far a task is), skeleton, avatar, count badge and stat.
+
+- [#76](https://github.com/frankframework/ui/pull/76) [`8cda826`](https://github.com/frankframework/ui/commit/8cda826a482d40eb93adaa473c51620d775c1424) Thanks [@philipsens](https://github.com/philipsens)! - New: stepper (where someone is in a task) and timeline (what happened).
+
+### Patch Changes
+
+- Updated dependencies [[`8a552e4`](https://github.com/frankframework/ui/commit/8a552e4380a17f431db50bad4b64888980da9ae7), [`83a5161`](https://github.com/frankframework/ui/commit/83a51617d8914ae4900e0d9b2d0ea969a6a0ddd6), [`fcad5ca`](https://github.com/frankframework/ui/commit/fcad5cad27a89f639108ba809cc9e5103b828ee0), [`0bcb10a`](https://github.com/frankframework/ui/commit/0bcb10a9eec4b6f1d70e2f58b97947b7832d7209), [`08b5565`](https://github.com/frankframework/ui/commit/08b556577f2650403d258d685b3c82adf876ad9a), [`c717d58`](https://github.com/frankframework/ui/commit/c717d583233d17e59671701eea88049be77ca13f), [`a7d3924`](https://github.com/frankframework/ui/commit/a7d3924e462b1738872dc82a891e941a4437d9ca), [`e5da11a`](https://github.com/frankframework/ui/commit/e5da11ad546ad68382a0785c9918653080cdb054), [`285eca3`](https://github.com/frankframework/ui/commit/285eca30b92b3dcbebc844b87fdde2eb8376a1d6), [`285eca3`](https://github.com/frankframework/ui/commit/285eca30b92b3dcbebc844b87fdde2eb8376a1d6), [`8cda826`](https://github.com/frankframework/ui/commit/8cda826a482d40eb93adaa473c51620d775c1424)]:
+  - @frankframework/ui-styles@0.1.0-next.2
+
 ## 0.1.0-next.1
 
 ### Minor Changes
