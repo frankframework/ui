@@ -38,6 +38,7 @@ export * from './table/table';
 export * from './data-grid/data-grid';
 export * from './tabs/tabs';
 export * from './tag-group/tag-group';
+export * from './text-field/input-group';
 export * from './text-field/text-field';
 export * from './theme/theme';
 export * from './toolbar/toolbar';

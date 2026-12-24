@@ -25,6 +25,8 @@ build.
 | Actions         | Toolbar           | Default, Vertical             |
 | Form controls   | Form field        | Default, WithError            |
 | Form controls   | Text input        | Default, Disabled             |
+| Form controls   | Input group       | Default, WithIcon, WithButton |
+| Form controls   | Password input    | Default, Disabled             |
 | Form controls   | Textarea          | Default                       |
 | Form controls   | Select            | Default, Disabled             |
 | Form controls   | Combobox          | Default, Disabled             |

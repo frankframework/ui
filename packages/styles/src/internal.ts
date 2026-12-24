@@ -17,6 +17,7 @@ export * from './components/file-upload.js';
 export * from './components/filter-toolbar.js';
 export * from './components/form-field.js';
 export * from './components/icon-button.js';
+export * from './components/input-group.js';
 export * from './components/key-value.js';
 export * from './components/layout.js';
 export * from './components/number-field.js';
