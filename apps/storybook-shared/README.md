@@ -29,6 +29,7 @@ build.
 | Form controls   | Password input    | Default, Disabled             |
 | Form controls   | Textarea          | Default                       |
 | Form controls   | Select            | Default, Disabled             |
+| Form controls   | Multi-select      | Default, Disabled             |
 | Form controls   | Combobox          | Default, Disabled             |
 | Form controls   | Search            | Default                       |
 | Form controls   | Checkbox          | Default, Disabled             |

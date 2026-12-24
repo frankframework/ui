@@ -36,6 +36,7 @@ export * from './overlay/Modal.js';
 export * from './overlay/Popover.js';
 export * from './pagination/Pagination.js';
 export * from './search/Search.js';
+export * from './select/MultiSelect.js';
 export * from './select/Select.js';
 export * from './status/StatusBadge.js';
 export * from './table/Table.js';

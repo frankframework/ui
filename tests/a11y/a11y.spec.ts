@@ -41,6 +41,7 @@ const overlays: [title: RegExp, role: 'dialog' | 'alertdialog' | 'menu' | 'listb
   [/\/Dropdown menu: Default$/, 'menu'],
   [/\/Select: Default$/, 'listbox'],
   [/\/Combobox: Default$/, 'listbox'],
+  [/\/Multi-select: Default$/, 'listbox'],
   [/\/Date picker: Default$/, 'dialog'],
 ];
 

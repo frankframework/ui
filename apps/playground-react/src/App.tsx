@@ -145,6 +145,7 @@ import {
 import { CodeSection } from './sections/CodeSection';
 import { DisplaySection } from './sections/DisplaySection';
 import { InputGroupSection } from './sections/InputGroupSection';
+import { MultiSelectSection } from './sections/MultiSelectSection';
 
 // Keep this page identical to apps/playground-angular: the parity tests compare both.
 const variants: { value: ButtonVariant; label: string }[] = [
@@ -1572,6 +1573,8 @@ export function App() {
       <DisplaySection />
 
       <InputGroupSection />
+
+      <MultiSelectSection />
     </main>
   );
 }

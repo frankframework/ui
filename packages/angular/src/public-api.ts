@@ -32,6 +32,7 @@ export * from './overlay/modal';
 export * from './overlay/popover';
 export * from './pagination/pagination';
 export * from './search/search';
+export * from './select/multi-select';
 export * from './select/select';
 export * from './status/status-badge';
 export * from './table/table';
