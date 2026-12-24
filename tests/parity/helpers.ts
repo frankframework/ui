@@ -45,6 +45,7 @@ export const sections = [
   'multi-selects',
   'drawers',
   'menus',
+  'date-fields',
   'environments',
   'comboboxes',
   'page-headers',

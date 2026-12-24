@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  dateTimeProblem,
+  isInsideRange,
+  splitDateTime,
+  withRangeStart,
   addDays,
   addMonths,
   calendarKeyAction,
@@ -93,4 +97,27 @@ test('says why a date cannot be chosen', () => {
   assert.equal(dateProblem('2026-01-01', '2026-02-01'), 'tooEarly');
   assert.equal(dateProblem('2026-03-01', null, '2026-02-01'), 'tooLate');
   assert.equal(dateProblem('2026-02-01', '2026-02-01', '2026-02-01'), null);
+});
+
+test('a date and time are one value, or say why not', () => {
+  assert.deepEqual(splitDateTime('2026-12-21T14:30'), { date: '2026-12-21', time: '14:30' });
+  for (const none of [null, undefined, '', 'soon', '2026-02-30T10:00'])
+    assert.deepEqual(splitDateTime(none), { date: null, time: '' });
+  assert.equal(dateTimeProblem({ date: null, time: '' }), null);
+  assert.equal(dateTimeProblem({ date: '2026-12-21', time: '' }), 'incomplete');
+  assert.equal(dateTimeProblem({ date: null, time: '10:00' }), 'incomplete');
+  const nine = { date: '2026-12-21', time: '09:00' };
+  assert.equal(dateTimeProblem(nine, '2026-12-21T09:00:00', '2026-12-21T09:00:00'), null);
+  assert.equal(dateTimeProblem(nine, '2026-12-21T09:00:01'), 'tooEarly');
+  assert.equal(dateTimeProblem(nine, null, '2026-12-21T08:59'), 'tooLate');
+});
+
+test('a range never ends before it starts', () => {
+  const range = { start: '2026-12-07', end: '2026-12-18' };
+  assert.deepEqual(withRangeStart(range, '2026-12-18'), { start: '2026-12-18', end: '2026-12-18' });
+  assert.deepEqual(withRangeStart(range, '2026-12-19'), { start: '2026-12-19', end: null });
+  assert.deepEqual(withRangeStart(range, null), { start: null, end: '2026-12-18' });
+  assert.equal(isInsideRange('2026-12-08', range), true);
+  assert.equal(isInsideRange('2026-12-07', range), false);
+  assert.equal(isInsideRange('2026-12-08', { ...range, end: null }), false);
 });

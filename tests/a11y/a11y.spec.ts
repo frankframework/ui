@@ -46,6 +46,7 @@ const overlays: [title: RegExp, role: 'dialog' | 'alertdialog' | 'menu' | 'listb
   [/\/Combobox: Default$/, 'listbox'],
   [/\/Multi-select: Default$/, 'listbox'],
   [/\/Date picker: Default$/, 'dialog'],
+  [/\/Date range picker: Default$/, 'dialog'],
 ];
 
 async function openStory(page: Page, folder: string, id: string, theme: string): Promise<void> {

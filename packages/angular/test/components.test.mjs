@@ -51,6 +51,11 @@ test('every control shows the value of its form control, and follows disable()',
       (root) => root.querySelector('[aria-haspopup]').textContent.trim(),
     ],
     [
+      '<ff-date-time-picker aria-label="d" [formControl]="control" />',
+      '2026-12-21T14:30',
+      (root) => [...root.querySelectorAll('input')].map((input) => input.value).join('T'),
+    ],
+    [
       '<ff-password-input aria-label="p" [formControl]="control" />',
       'secret',
       (root) => root.querySelector('input').value,
@@ -201,4 +206,33 @@ test('a pane remembers only what the user changed', async () => {
   element.querySelector('[role=separator]').dispatchEvent(event);
   await fixture.whenStable();
   assert.equal(JSON.parse(localStorage.getItem('ff-pane:test:start')).open, true);
+});
+
+test('half a date and time, or a wrong date in a range, makes the form control invalid; a reset clears it', async () => {
+  const at = new FormControl('2026-12-21T14:30');
+  const { element, fixture } = await render('<ff-date-time-picker aria-label="At" [formControl]="control" />', {
+    control: at,
+  });
+  const [date, time] = element.querySelectorAll('input');
+  type(date, '');
+  assert.equal(at.value, null);
+  assert.deepEqual(at.errors, { ffDate: { text: '14:30', problem: 'incomplete' } });
+  at.reset();
+  await fixture.whenStable();
+  assert.equal(time.value, '');
+  assert.ok(at.valid);
+  TestBed.resetTestingModule();
+
+  const period = new FormControl({ start: '2026-12-07', end: '2026-12-18' });
+  const range = await render('<ff-date-range-picker aria-label="Period" [formControl]="control" />', {
+    control: period,
+  });
+  const [start, end] = range.element.querySelectorAll('input');
+  type(end, '2026-12-01');
+  assert.deepEqual(period.value, { start: '2026-12-07', end: null });
+  assert.deepEqual(period.errors, { ffDate: { text: '2026-12-01', problem: 'tooEarly' } });
+  period.reset();
+  await range.fixture.whenStable();
+  assert.deepEqual([start.value, end.value], ['', '']);
+  assert.ok(period.valid);
 });

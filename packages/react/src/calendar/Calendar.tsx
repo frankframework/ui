@@ -9,9 +9,11 @@ import {
   calendarLabels,
   clampIsoDate,
   hasModifier,
+  isInsideRange,
   isOutOfRange,
   monthGrid,
   todayIso,
+  type DateRange,
 } from '@frankframework/ui-styles/internal';
 import { useMessages } from '../messages/Messages.js';
 import type { NativeProps } from '../native-props.js';
@@ -28,6 +30,8 @@ export interface CalendarProps extends NativeProps<'div', 'onChange' | 'defaultV
   max?: string;
   /** First day of the week: 0 Sunday, 1 Monday. Default: 1. */
   firstDay?: number;
+  /** Colours the days between these two: set by DateRangePicker. */
+  range?: DateRange;
   /** Name of the calendar on its own; in a DatePicker the popover has one. */
   'aria-label'?: string;
   /** Focus the focused day on mount: in a popover. */
@@ -47,6 +51,7 @@ export function Calendar({
   min,
   max,
   firstDay = 1,
+  range,
   autoFocus,
   className,
   ...props
@@ -138,6 +143,7 @@ export function Calendar({
                     aria-selected={date === value || undefined}
                     aria-current={date === today ? 'date' : undefined}
                     aria-disabled={isOutOfRange(date, min, max) || undefined}
+                    data-in-range={isInsideRange(date, range) || undefined}
                     className={styles.day()}
                     onFocus={() => setFocused(date)}
                     onClick={() => choose(date)}

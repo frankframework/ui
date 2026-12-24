@@ -40,6 +40,8 @@ build.
 | Form controls   | Slider            | Default, Range                  |
 | Form controls   | Tag group         | Default, Removable              |
 | Form controls   | Date picker       | Default                         |
+| Form controls   | Date-time picker  | Default                         |
+| Form controls   | Date range picker | Default                         |
 | Form controls   | Calendar          | Default                         |
 | Form controls   | Time field        | Default                         |
 | Files           | File drop area    | Default                         |

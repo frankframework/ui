@@ -74,6 +74,11 @@ This ADR lists those choices, so nobody undoes one by accident.
   `aria-disabled` and skipped by the keys (they stop at the limit). Weeks start on Monday (`firstDay`). The calendar ends at the years 1 and 9999, what `YYYY-MM-DD` can hold. Opened
   from the date picker, the chosen (or today's) day gets focus; choosing closes it and focus returns to the button.
 - **Time field:** the browser's own time input, in both frameworks the same element.
+- **Date and time** (`2026-12-21T14:30`, no time zone) is a date picker and a time field in a group. The value is null
+  until both are filled in and within the limits; the fields say what is wrong when focus leaves both of them.
+- **Date range** (`{ start, end }`, both days included) is two date pickers, not one calendar for both ends: typing and
+  the keys then work as in a single date. The end cannot be before the start. A new start after the end empties the end
+  and says so to screen readers. A range may be open at one side; the app checks when it needs both.
 
 ### Menus and overlays
 
