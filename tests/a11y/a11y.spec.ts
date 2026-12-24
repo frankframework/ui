@@ -36,6 +36,7 @@ async function analyze(page: Page, attempt = 1): ReturnType<AxeBuilder['analyze'
 /** Stories that show an overlay after a click on their first button, and what then shows. */
 const overlays: [title: RegExp, role: 'dialog' | 'alertdialog' | 'menu' | 'listbox' | 'alert'][] = [
   [/\/Modal: Default$/, 'dialog'],
+  [/\/Drawer: Default$/, 'dialog'],
   [/\/Modal: Destructive$/, 'alertdialog'],
   [/\/Popover: Default$/, 'dialog'],
   [/\/Dropdown menu: Default$/, 'menu'],

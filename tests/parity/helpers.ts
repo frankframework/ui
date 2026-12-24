@@ -43,6 +43,7 @@ export const sections = [
   'display',
   'input-groups',
   'multi-selects',
+  'drawers',
   'environments',
   'comboboxes',
   'page-headers',

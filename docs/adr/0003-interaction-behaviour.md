@@ -84,6 +84,8 @@ This ADR lists those choices, so nobody undoes one by accident.
   option for it; `FfMenu` sets its key manager (a protected member). If a CDK update breaks this, the keyboard
   parity test fails.
 - **Choosing an item returns focus to the trigger.** Escape does the same.
+- **A drawer is a modal at the side of the window**, with the same focus, Escape and backdrop. It appears at once, like
+  the modal. Details that stay next to the page while working belong in a split view.
 - **Modals and popovers focus the dialog itself** when they open; Tab then goes to the first control. Focus
   stays inside a modal; Escape and the backdrop close both; focus returns to where it was.
 - **A click on the backdrop does not close an `alertdialog`**, nor a modal with `dismissable` off: a stray click is no

@@ -27,6 +27,7 @@ export * from './reorder-list/reorder-list';
 export * from './command-palette/command-palette';
 export * from './calendar/calendar';
 export * from './feed/feed';
+export * from './overlay/drawer';
 export * from './overlay/menu';
 export * from './overlay/modal';
 export * from './overlay/popover';
@@ -65,6 +66,8 @@ export type {
   LayoutBackground,
   LayoutGap,
   MeterLevel,
+  DrawerSide,
+  DrawerSize,
   ModalLayout,
   PanelPadding,
   ProgressTone,
