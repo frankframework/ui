@@ -1,0 +1,33 @@
+/*
+ * Colours for charts. There is no design for charts yet: to confirm at WUIDS (#35).
+ *
+ * chart-1 … chart-6 tell series apart (identity). The ORDER is what makes them work with colour blindness: neighbours
+ * always differ enough, so give them out from 1 on and do not skip or reorder. The first three also work when any two can
+ * touch (scatter plots, maps). They are not the status colours: a red or green series would read as an error or success.
+ * chart-scale-1 … 4 is one colour from little to much. test/chart-colors.test.mjs checks both.
+ */
+:root,
+[data-theme='light'] {
+  --ff-color-chart-1: var(--ff-color-indigo-600);
+  --ff-color-chart-2: #db2777;
+  --ff-color-chart-3: var(--ff-color-info-600);
+  --ff-color-chart-4: #4d7c0f;
+  --ff-color-chart-5: var(--ff-color-violet-600);
+  --ff-color-chart-6: var(--ff-color-teal-600);
+  /* "Other", and what is only there for context. */
+  --ff-color-chart-other: var(--ff-color-neutral-500);
+  --ff-color-chart-scale-1: var(--ff-color-indigo-400);
+  --ff-color-chart-scale-2: var(--ff-color-indigo-500);
+  --ff-color-chart-scale-3: var(--ff-color-indigo-600);
+  --ff-color-chart-scale-4: var(--ff-color-indigo-800);
+}
+
+[data-theme='dark'] {
+  --ff-color-chart-1: var(--ff-color-indigo-500);
+  --ff-color-chart-3: var(--ff-color-info-500);
+  /* Little is still closest to the background. */
+  --ff-color-chart-scale-1: var(--ff-color-indigo-700);
+  --ff-color-chart-scale-2: var(--ff-color-indigo-500);
+  --ff-color-chart-scale-3: var(--ff-color-indigo-400);
+  --ff-color-chart-scale-4: var(--ff-color-indigo-300);
+}

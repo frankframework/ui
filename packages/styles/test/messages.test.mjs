@@ -27,12 +27,16 @@ test('the production chip shows the full name, from the messages', () => {
 test('the public entry point holds the API and nothing else', () => {
   assert.deepEqual(Object.keys(publicApi).toSorted(), [
     'announce',
+    'chartColors',
+    'chartOther',
+    'chartScale',
     'clearAnnouncements',
     'createThemeStore',
     'defaultMessages',
     'environmentOrder',
     'environments',
     'mergeMessages',
+    'readChartColors',
     'statuses',
     'themeScript',
     'themeScriptHash',

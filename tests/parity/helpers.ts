@@ -50,6 +50,7 @@ export const sections = [
   'virtual-grid',
   'steppers',
   'timelines',
+  'chart-colors',
   'environments',
   'comboboxes',
   'page-headers',

@@ -13,6 +13,7 @@ export {
   type ThemeState,
   type ThemeStore,
 } from './theme.js';
+export { chartColors, chartOther, chartScale, readChartColors, type ChartColors } from './chart-colors.js';
 export { announce, clearAnnouncements, type Politeness } from './announcer.js';
 export { defaultMessages, mergeMessages, type MessageOverrides, type Messages } from './messages.js';
 export { environmentOrder, environments, type Environment } from './components/environment.js';

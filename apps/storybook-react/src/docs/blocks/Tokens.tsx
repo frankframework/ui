@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { chartColors, chartOther, chartScale } from '@frankframework/ui-react';
 import tokens from '@frankframework/ui-styles/tokens.css?raw';
 
 /**
@@ -70,6 +71,22 @@ export function SemanticColours() {
             ))}
           </div>
         </section>
+      ))}
+    </div>
+  );
+}
+
+/** The colours for charts, in both themes. */
+export function ChartColours() {
+  const names = [...chartColors, chartOther, ...chartScale].map((color) => color.slice('var('.length, -1));
+  return (
+    <div className="sb-unstyled grid grid-cols-3 overflow-hidden rounded-lg border border-default">
+      {names.map((name) => (
+        <div key={name} className="contents">
+          <code className="self-center px-3 font-mono text-mono-small">{name}</code>
+          <Swatch name={name} theme="light" />
+          <Swatch name={name} theme="dark" />
+        </div>
       ))}
     </div>
   );
