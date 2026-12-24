@@ -45,6 +45,11 @@ test('every control shows the value of its form control, and follows disable()',
   ];
   const cases = [
     ['<ff-search [formControl]="control" />', 'text', (root) => root.querySelector('input').value],
+    [
+      '<ff-password-input aria-label="p" [formControl]="control" />',
+      'secret',
+      (root) => root.querySelector('input').value,
+    ],
     ['<ff-number-field aria-label="n" [formControl]="control" />', 4, (root) => +root.querySelector('input').value],
     ['<ff-slider aria-label="s" [formControl]="control" />', 40, (root) => +root.querySelector('input').value],
     [

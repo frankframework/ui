@@ -35,6 +35,9 @@ This ADR lists those choices, so nobody undoes one by accident.
 - **File drop area:** a drop follows `accept`, like the file picker. Refused files get a message, and the app hears of them.
 - **Search:** Escape clears the text; with no text it is left to the page (to close a dialog). The clear
   button is not in the tab order, because Escape does the same.
+- **Password input:** the button that shows the password keeps its name ("Show password") and is pressed (`aria-pressed`)
+  while it shows. It is in the Tab order: there is no key that does the same.
+- **Input group:** a click anywhere in the box focuses the input. The text around the input is not part of its name.
 - **Combobox:** a text input that filters a list of options; the value is always one of the options.
   Matching ignores case and accents and finds the text anywhere in the label. While the list is open one
   option is highlighted (the chosen one, else the first that is not disabled); Enter or Tab picks it. The

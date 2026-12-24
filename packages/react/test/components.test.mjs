@@ -39,6 +39,7 @@ test('a ref on a control focuses it', () => {
     [ui.Slider, {}],
     [ui.Search, {}],
     [ui.TextInput, {}],
+    [ui.PasswordInput, {}],
   ]) {
     const ref = createRef();
     const { container } = render(h(Control, { ref, 'aria-label': 'Control', ...props }));

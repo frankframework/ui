@@ -42,6 +42,8 @@ export * from './table/Table.js';
 export * from './data-grid/DataGrid.js';
 export * from './tabs/Tabs.js';
 export * from './tag-group/TagGroup.js';
+export * from './text-field/InputGroup.js';
+export * from './text-field/PasswordInput.js';
 export * from './text-field/TextInput.js';
 export * from './theme/useTheme.js';
 export * from './toast/Toast.js';

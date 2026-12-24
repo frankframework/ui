@@ -26,7 +26,7 @@ export interface FormFieldProps extends NativeProps<'div'> {
   /** Shows the required marker and marks the control as required for assistive technology. */
   required?: boolean;
   /**
-   * One control: TextInput, Textarea, Search, Select, ComboBox, NumberField, DatePicker, TimeField, Slider,
+   * One control: TextInput, InputGroup, PasswordInput, Textarea, Search, Select, ComboBox, NumberField, DatePicker, TimeField, Slider,
    * RadioGroup or SegmentedControl. Checkbox and Toggle have a label of their own.
    */
   children: ReactNode;

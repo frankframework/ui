@@ -97,6 +97,8 @@ export const defaultMessages = {
   // Form controls. `label` is the name of the field, or empty when it has none.
   search: 'Search',
   clearSearch: 'Clear search',
+  /** The button in a password field: pressed while the password shows. */
+  showPassword: 'Show password',
   selectPlaceholder: 'Select an option',
   showOptions: 'Show options',
   decrease: (label: string) => `Decrease ${label}`.trim(),

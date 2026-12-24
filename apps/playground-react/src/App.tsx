@@ -144,6 +144,7 @@ import {
 } from '@frankframework/ui-react';
 import { CodeSection } from './sections/CodeSection';
 import { DisplaySection } from './sections/DisplaySection';
+import { InputGroupSection } from './sections/InputGroupSection';
 
 // Keep this page identical to apps/playground-angular: the parity tests compare both.
 const variants: { value: ButtonVariant; label: string }[] = [
@@ -1569,6 +1570,8 @@ export function App() {
       <CodeSection />
 
       <DisplaySection />
+
+      <InputGroupSection />
     </main>
   );
 }
