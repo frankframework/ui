@@ -25,7 +25,12 @@ This ADR lists those choices, so nobody undoes one by accident.
   follow the input's state through CSS (`group-has-[:checked]` …), so there is no state code to keep in sync.
 - **A toggle is a checkbox with `role="switch"`.** Use it for settings that apply at once; use a checkbox
   for choices that are saved with a form.
-- **Focus beats error.** A focused field shows the indigo border, also when it is invalid, so keyboard users
+- **Every control shows a focus ring** of 2px with the keyboard, text boxes with every focus. On text boxes and
+  selects (also while open) it lies over the border, so there is one edge and the field does not grow. In Tailwind 4 `outline-none`
+  turns off `focus-visible:outline-2` on the same element, so a recipe must never have both (a unit test checks it).
+- **Reset:** in React a native form reset puts back each control's default value. In Angular, reset the form group: a
+  native reset does not reach an Angular form.
+- **Focus beats error.** A focused field shows the focus edge, also when it is invalid, so keyboard users
   always see where they are. The error text and icon still show the error.
 - **Form field wires everything.** The control inside gets its id, `aria-describedby` (help or error text),
   `aria-invalid` and `aria-required` from the field. Clicking the label focuses the control; for a select it
@@ -67,7 +72,9 @@ This ADR lists those choices, so nobody undoes one by accident.
   language with a year of four digits (`21-12-2026`), and then shows the ISO date, so a mix-up of day and month is seen.
   It checks on Enter or when the field is left. A wrong date keeps its text, the field says and announces why (not a
   date, too early, too late), unless the app shows an error of its own. The value is then empty (`null`), so a form
-  cannot send an old date; an Angular form control also gets the error `ffDate`. Not React
+  cannot send an old date; an Angular form control also gets the error `ffDate`. A **stored** date outside `min` and `max`
+  is not typed text: it stays, the field says at once what is wrong with it, and only the user changes it. A field never
+  empties a value by being shown. Not React
   Aria's DateField (a field per part): our own code in both, on one model (`calendar-model.ts`).
 - **Calendar:** the WAI-ARIA date picker grid with one Tab stop: arrows by a day and a week, Home and End to the
   start and end of the week, Page Up and Page Down by a month, with Shift by a year. Days out of range are
@@ -174,14 +181,20 @@ This ADR lists those choices, so nobody undoes one by accident.
 - **Virtual rows** (`virtual`) are for thousands of rows and off by default: the browser's search and printing only see the
   rows that show. Rows are equally high. The focused row is always rendered, so focus and an edit survive scrolling;
   `aria-rowcount` and `aria-rowindex` tell screen readers about the rest.
+- **An edit that loses its cell is dropped:** when the app hides the column or takes the row away while a cell is edited,
+  the text goes with it. A row without an id is an error with a clear message, not a row that cannot be selected.
+- **A grid without rows** says so in one cell over the whole width (`emptyText`), or that it is loading (`loading`, which
+  also makes it `aria-busy`).
 - **Stepper:** a list that shows where someone is (`aria-current="step"`); done and wrong steps say so in words. It does
   not hold the content of the steps. Going back with a click is optional; steps that still come are never buttons.
 - **Reorder list:** drag by the handle, or with the keyboard: Space or Enter picks up an item, the arrows (Home,
-  End) move it, Space or Enter drops it, Escape or Tab puts it back. Every step is announced. Our own code in
+  End) move it, Space or Enter drops it; Escape, Tab or leaving it another way puts it back. Every
+  step is announced. The app can change the list during a drag: the item keeps its place after the one before it. Our own code in
   both (`reorder-model.ts`); dragging from one place to another (a palette onto a canvas) is not part of it.
 - **Feed:** the WAI-ARIA feed: each item is an article in the Tab order, with `aria-posinset` and `aria-setsize`
   (-1 when the total is unknown). Page Down and Page Up move between articles, Ctrl+End and Ctrl+Home leave the
-  feed. More loads when its end scrolls into view or on Page Down at the last article; while loading, the feed is
+  feed. More loads when its end scrolls into view, or still is after a load (a short page), and on Page Down at the last
+  article. It asks once for each number of items, so a load that brings nothing does not ask for ever; while loading, the feed is
   `aria-busy` and the status below says so (`feed-model.ts`).
 - **Pagination buttons** stay focusable at the first and last page (`aria-disabled`), like the loading button.
 
@@ -223,7 +236,7 @@ This ADR lists those choices, so nobody undoes one by accident.
   where the header's collapse button was, so the control does not move; click the strip or drag it out. Focus
   follows: to the strip when the pane closes, to the collapse button when it opens. Not the navigation: that
   stays the app layout's sidebar, toggled from the rail.
-- **Skip link:** the app layout starts with "Skip to main content", shown when it gets keyboard focus; it moves
+- **Skip link:** the app layout starts with "Skip to content", shown when it gets keyboard focus; it moves
   focus to the main landmark.
 - **Breakpoints are Tailwind's defaults** (sm 640, md 768, lg 1024, xl 1280, 2xl 1536), decided in #15. The
   apps run on laptops and desktops, these widths fit that, and Tailwind users already know them. Below `lg`
@@ -258,7 +271,7 @@ This ADR lists those choices, so nobody undoes one by accident.
 - **Errors interrupt, the rest waits.** Error and warning banners and error toasts use `role="alert"`;
   info and success use `role="status"` or the toaster's polite live region.
 - **Toasts close by themselves, except errors:** 5 s, warnings 8 s; error toasts stay until closed, so there
-  is time to read them. The time stands still while the pointer or the focus is on the toasts. At most five show; older
+  is time to read them. A toast with a button (`action`, like Undo) stays too: nobody should have to race for it. The time stands still while the pointer or the focus is on the toasts. At most five show; older
   ones come back when those close, with the time they had left.
 - **Toasts are above everything, also a modal,** at the end of `<body>`, so that a modal does not hide them from the mouse
   or a screen reader. Closing one does not close the modal, and focus goes back to where it was (with the keyboard first

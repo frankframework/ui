@@ -18,7 +18,7 @@ Use the Penpot MCP only to check visuals (screenshots) or when this export may b
 - DTAP: DEV slate · TEST teal · ACC violet · PROD solid dark bar + yellow accent.
 - Font: Inter at a 13px base; JetBrains Mono for code and values. Typography tokens are `font` shorthands: `font: var(--text-body-regular)`.
 - Depth comes from 1px borders and background tints. Shadows are used only for overlays (`--shadow-overlay`) and hover on clickable cards (`--shadow-hover`).
-- Focus: 2px outer ring `--color-focus-ring`.
+- Focus: 2px outer ring `--color-focus-ring`. The library draws it in indigo, not yellow: yellow on white has too little contrast (`packages/styles/src/contrast.css`, #35).
 - Framework: Angular (primary) and React. Keep component and prop names framework-neutral, matching the Penpot variant names.
 
 ## Spec notation (`components/*.md`)

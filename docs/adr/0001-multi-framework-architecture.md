@@ -117,8 +117,8 @@ Problems hit during the spike, and what was done about them:
 - **Tokens are prefixed `--ff-`** so they cannot clash with Tailwind's or an app's variables. The Tailwind
   theme uses per-property namespaces (`--background-color-*`, `--text-color-*`, `--border-color-*`), so
   `bg-surface` and `text-primary` exist, but meaningless combinations like `text-surface` do not.
-- **Apps without Tailwind** can import the precompiled `@frankframework/ui-styles/ui.css` (21 KB, 5 KB
-  gzipped). Apps with Tailwind import `tailwind.css` and only get the classes they use.
+- **Apps without Tailwind** can import the precompiled `@frankframework/ui-styles/ui.css` (68 KB, 12.5 KB
+  gzipped with all components; it was 21 KB when this was decided). Apps with Tailwind import `tailwind.css` and only get the classes they use.
 - **pnpm workspaces only**, no Nx or Turborepo. Reconsider when builds become slow.
 - **Density** (decided after this ADR): two densities next to light/dark, set with `data-density`:
   `compact` (default, apps for power users) and `comfortable` (docs and landing pages). All values that
