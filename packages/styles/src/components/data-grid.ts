@@ -10,11 +10,11 @@ import { table } from './table.js';
 export const dataGrid = tv({
   extend: table,
   slots: {
-    headerCell:
-      'outline-none select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+    headerCell: 'select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
     headerContent: 'inline-flex items-center gap-1.5 [&_svg]:size-icon-sm',
-    cell: 'outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
-    selectCell: 'w-10 pr-0',
+    cell: 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+    // A block: as text the checkbox would sit on the baseline, above the middle of the row.
+    selectCell: 'w-10 pr-0 [&>label]:flex',
     /** At the end of a header cell, over the edge with the next column. */
     resizeHandle: [
       'absolute inset-y-0 right-0 w-2 cursor-col-resize touch-none',
@@ -22,8 +22,11 @@ export const dataGrid = tv({
     ],
     /** Room in place of rows that do not show. */
     gap: 'p-0',
+    /** The one cell that shows when there are no rows: nothing found, or still loading. */
+    empty: 'px-4 py-8 text-center text-body text-muted',
     editor: [
-      '-mx-2 h-8 w-[calc(100%+1rem)] rounded-sm border border-action bg-surface px-2 text-body text-primary outline-none',
+      '-mx-2 h-8 w-[calc(100%+1rem)] rounded-sm border border-action bg-surface px-2 text-body text-primary',
+      'focus-visible:outline-2 focus-visible:outline-focus',
     ],
   },
   variants: {

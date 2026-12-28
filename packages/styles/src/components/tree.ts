@@ -10,7 +10,7 @@ export const tree = tv({
   slots: {
     root: 'flex flex-col outline-none',
     row: [
-      'flex h-control-md cursor-pointer items-center gap-2 rounded-md pe-3 text-body text-secondary outline-none select-none',
+      'flex h-control-md cursor-pointer items-center gap-2 rounded-md pe-3 text-body text-secondary select-none',
       'ps-[calc((var(--ff-tree-level,1)-1)*1.25rem+0.25rem)]',
       'hover:bg-hover hover:text-primary [&_svg]:size-icon-md [&_svg]:shrink-0',
       'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',

@@ -56,3 +56,10 @@ export const themeNames = {
 export const tv = createTV({
   twMergeConfig: { extend: { theme: themeNames } },
 });
+
+const merge = tv({});
+
+/** The classes of a component with those of the app, which win: `p-0` replaces `px-4 py-2`. */
+export function mergeClasses(own: string, app: string): string {
+  return app ? (merge({ class: `${own} ${app}` }) ?? own) : own;
+}

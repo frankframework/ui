@@ -7,7 +7,9 @@ export interface ToastOptions {
   status?: ToastStatus;
   title: string;
   message?: string;
-  /** Milliseconds before it closes by itself; 0 keeps it open. Default: 5 s, warnings 8 s, errors stay. */
+  /** A button in the toast, like Undo. It also closes the toast. */
+  action?: { label: string; onAction: () => void };
+  /** Milliseconds before it closes by itself; 0 keeps it open. Default: 5 s, warnings 8 s, errors and toasts with an action stay. */
   duration?: number;
 }
 
@@ -48,7 +50,7 @@ export class ToastQueue {
 
   readonly show = (options: ToastOptions): number => {
     const id = this.nextId++;
-    const duration = options.duration ?? toastDuration[options.status ?? 'info'];
+    const duration = options.duration ?? (options.action ? 0 : toastDuration[options.status ?? 'info']);
     if (duration > 0) this.timers.set(id, { left: duration, startedAt: 0 });
     this.update([...this.items, { ...options, id }]);
     return id;

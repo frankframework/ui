@@ -30,7 +30,7 @@ export const stepper = tv({
   slots: {
     root: 'flex',
     item: 'flex',
-    step: 'flex min-w-0 items-start gap-2.5 rounded-md text-left outline-none',
+    step: 'flex min-w-0 items-start gap-2.5 rounded-md text-left',
     marker: [
       'flex size-7 shrink-0 items-center justify-center rounded-full border text-body-small-strong tabular-nums',
       '[&_svg]:size-icon-sm [&_svg]:stroke-3',

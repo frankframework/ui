@@ -8,7 +8,8 @@ import { tv } from '../tv.js';
 
 /**
  * The canonical statuses (design-system/decisions.md §17), shared by both frameworks.
- * A status is never colour only: always the glyph and the label too.
+ * A status is never colour only: always the glyph and the label too. Every status has a glyph of its own. The design has
+ * ● for Healthy, Not ready and Starting: only the colour told those apart. ◆ and ◔ are extrapolated (#35).
  */
 export const statuses = {
   healthy: { label: 'Healthy', glyph: '●', tone: 'success' },
@@ -16,8 +17,8 @@ export const statuses = {
   'starting-up': { label: 'Starting up', glyph: '◐', tone: 'info' },
   failed: { label: 'Failed', glyph: '✕', tone: 'error' },
   'nothing-deployed': { label: 'Nothing deployed', glyph: '○', tone: 'neutral' },
-  'not-ready': { label: 'Not ready', glyph: '●', tone: 'warning' },
-  starting: { label: 'Starting', glyph: '●', tone: 'info' },
+  'not-ready': { label: 'Not ready', glyph: '◆', tone: 'warning' },
+  starting: { label: 'Starting', glyph: '◔', tone: 'info' },
 } as const;
 
 export type Status = keyof typeof statuses;

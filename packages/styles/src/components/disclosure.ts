@@ -17,7 +17,8 @@ export const disclosure = tv({
       'disabled:cursor-not-allowed disabled:text-muted aria-disabled:cursor-not-allowed aria-disabled:text-muted',
     ],
     chevron: 'size-icon-md shrink-0 text-secondary transition-transform motion-reduce:transition-none',
-    panel: 'pb-4 text-body text-primary',
+    // No room below while closed: the panel is hidden="until-found", which hides what is in it but not its padding.
+    panel: 'text-body text-primary not-[[hidden]]:pb-4',
   },
   variants: {
     expanded: { true: { chevron: 'rotate-90' } },

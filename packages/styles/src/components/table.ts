@@ -14,13 +14,15 @@ export const table = tv({
     headerRow: 'bg-table-header',
     headerCell: 'h-10 px-4 text-left align-middle text-body-small-strong text-secondary',
     sortButton: [
-      '-mx-1 inline-flex cursor-pointer items-center gap-1.5 rounded-sm px-1 hover:text-primary',
+      'relative -mx-1 inline-flex cursor-pointer items-center gap-1.5 rounded-sm px-1 hover:text-primary',
+      // More than the text to click on: at least 24 high (WCAG 2.5.8).
+      'after:absolute after:inset-x-0 after:-inset-y-1',
       'focus-visible:outline-2 focus-visible:outline-focus',
       '[&_svg]:size-icon-sm',
     ],
     sortIcon: '',
     row: 'border-t border-default hover:bg-canvas',
-    cell: 'h-13 px-4 align-middle text-body text-primary',
+    cell: 'h-[var(--ff-table-row,--spacing(13))] px-4 align-middle text-body text-primary',
     // 40 wide, the chevron 16 from the left edge.
     expandCell: 'w-10 py-0 pr-0 pl-3 align-middle',
     expandButton: [
@@ -34,6 +36,8 @@ export const table = tv({
     container: 'overflow-x-auto rounded-md border border-default bg-surface',
   },
   variants: {
+    /** Lower rows (36 instead of 52), for long lists. Not in the design yet: extrapolated (#35). */
+    dense: { true: { root: '[--ff-table-row:--spacing(9)]' } },
     kind: {
       text: {},
       strong: { cell: 'text-body-strong' },

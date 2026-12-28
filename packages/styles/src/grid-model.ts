@@ -107,7 +107,11 @@ export function gridKeyAction(event: GridKey, at: GridPosition, shape: GridShape
       if (header) return shape.sortable(at.col) && event.key === 'Enter' ? { type: 'sort' } : undefined;
       return shape.editable(at.row, at.col) ? { type: 'edit' } : undefined;
     case ' ':
-      if (header) return shape.sortable(at.col) ? { type: 'sort' } : undefined;
+      if (header) {
+        if (shape.sortable(at.col)) return { type: 'sort' };
+        // The first cell is the "select all" checkbox: Space on the cell does what it does on the checkbox.
+        return shape.selectionMode === 'multiple' && at.col === 0 ? { type: 'selectAll' } : undefined;
+      }
       return shape.selectionMode !== 'none' ? { type: 'select' } : undefined;
     case 'a':
     case 'A':
@@ -118,6 +122,17 @@ export function gridKeyAction(event: GridKey, at: GridPosition, shape: GridShape
   if (!header && event.key.length === 1 && !command && shape.editable(at.row, at.col))
     return { type: 'edit', initial: event.key };
   return undefined;
+}
+
+/**
+ * The id of a row. A row without one is a mistake in the app: every row would be "undefined", and selecting or editing
+ * one would do it to all of them.
+ */
+export function gridRowId<T extends object>(row: T, key?: keyof T): string {
+  const id = row[key ?? ('id' as keyof T)];
+  if (id === undefined || id === null)
+    throw new Error(`DataGrid: a row has no "${String(key ?? 'id')}". Set rowKey to the field that identifies a row.`);
+  return String(id);
 }
 
 export type GridSortDirection = 'ascending' | 'descending';
