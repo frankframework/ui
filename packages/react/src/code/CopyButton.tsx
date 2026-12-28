@@ -40,8 +40,8 @@ export function CopyButton({ value, label, onCopied, onClick, ...props }: CopyBu
 
   return (
     <IconButton
-      label={label ?? messages.copy}
       {...props}
+      label={label ?? messages.copy}
       onClick={(event) => {
         onClick?.(event);
         if (!event.defaultPrevented) void copy();

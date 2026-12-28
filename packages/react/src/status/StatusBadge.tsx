@@ -36,7 +36,7 @@ export function StatusBadge({ status, size, label, className, ...props }: Status
   const { tone, glyph } = statuses[status];
   const styles = statusBadge({ tone, size });
   return (
-    <span className={styles.root({ class: className })} {...props}>
+    <span {...props} className={styles.root({ class: className })}>
       <span className={styles.glyph()} aria-hidden="true">
         {glyph}
       </span>
@@ -58,10 +58,10 @@ export interface TagProps extends ComponentProps<'span'> {
  * ```
  */
 export function Tag({ tone, className, ...props }: TagProps) {
-  return <span className={tag({ tone, class: className })} {...props} />;
+  return <span {...props} className={tag({ tone, class: className })} />;
 }
 
 /** The type of a file, like JAR or PEM. Spec: design-system/components/file-type-tag.md */
 export function FileTypeTag({ className, ...props }: ComponentProps<'span'>) {
-  return <span className={fileTypeTag({ class: className })} {...props} />;
+  return <span {...props} className={fileTypeTag({ class: className })} />;
 }

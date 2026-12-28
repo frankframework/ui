@@ -1,6 +1,15 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import {
+  cloneElement,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type SyntheticEvent,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import {
   Dialog,
   DialogTrigger,
@@ -10,6 +19,7 @@ import {
   TooltipTrigger,
 } from 'react-aria-components';
 import { popover, tooltip, tooltipHideDelay } from '@frankframework/ui-styles/internal';
+import { mergeProps } from '../merge-props.js';
 import type { AriaNativeProps } from '../native-props.js';
 import { asDomElement } from './as-dom-element.js';
 
@@ -18,6 +28,13 @@ export interface PopoverProps extends AriaNativeProps {
   trigger: ReactElement;
   /** Accessible name of the panel. */
   'aria-label': string;
+  /** Open (controlled). */
+  open?: boolean;
+  /** Default: false. */
+  defaultOpen?: boolean;
+  /** Called when it opens, and when it wants to close: Escape, a click outside or on the trigger. */
+  onOpenChange?: (open: boolean) => void;
+  /** Classes for the panel. */
   className?: string;
   children: ReactNode;
 }
@@ -30,12 +47,12 @@ export interface PopoverProps extends AriaNativeProps {
  * <Popover trigger={<Button variant="secondary">Details</Button>} aria-label="Deployment details">…</Popover>
  * ```
  */
-export function Popover({ trigger, className, children, ...props }: PopoverProps) {
+export function Popover({ trigger, open, defaultOpen, onOpenChange, className, children, ...props }: PopoverProps) {
   return (
-    <DialogTrigger>
+    <DialogTrigger isOpen={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       <Pressable>{asDomElement(trigger)}</Pressable>
       <AriaPopover offset={4} placement="bottom start">
-        <Dialog {...props} className={popover({ class: className })}>
+        <Dialog {...props} role="dialog" className={popover({ class: className })}>
           {children}
         </Dialog>
       </AriaPopover>
@@ -62,7 +79,7 @@ export interface TooltipProps {
  * <Tooltip content="Settings"><IconButton label="Settings"><Settings /></IconButton></Tooltip>
  * ```
  */
-export function Tooltip({ content, placement = 'top', children }: TooltipProps) {
+export function Tooltip({ content, placement = 'top', children, ...given }: TooltipProps) {
   const id = useId();
   // A wrapper the size of the child: it hears hover and (bubbling) focus without touching the child's props.
   const wrapper = useRef<HTMLSpanElement>(null);
@@ -103,6 +120,9 @@ export function Tooltip({ content, placement = 'top', children }: TooltipProps) 
     };
   }, [open, id, content]);
 
+  // React also sends events here from a dialog or menu that is rendered inside the child, but is elsewhere on the page.
+  const isOurs = (event: SyntheticEvent) => !!wrapper.current?.contains(event.target as Node);
+
   // React Aria only positions and renders it: open state and events are ours, the same as in Angular.
   // The element is not inside TooltipTrigger: that would hand its own props (aria-describedby) to a
   // React Aria Link.
@@ -111,18 +131,22 @@ export function Tooltip({ content, placement = 'top', children }: TooltipProps) 
       <span
         ref={wrapper}
         className="inline-flex"
-        onPointerEnter={() => {
+        onPointerEnter={(event) => {
+          if (!isOurs(event)) return;
           clearTimeout(timer.current);
           timer.current = setTimeout(() => setOpen(true), 500);
         }}
         onPointerLeave={hideSoon}
         // Only for keyboard focus: a click does not show it.
         onFocus={(event) => {
-          if (event.target.matches(':focus-visible')) setOpen(true);
+          if (isOurs(event) && event.target.matches(':focus-visible')) setOpen(true);
         }}
         onBlur={hide}
       >
-        {children}
+        {/* As the trigger of a DropdownMenu or Popover it is given props, which are for the element inside. */}
+        {Object.keys(given).length
+          ? cloneElement(children, mergeProps(given, children.props as Record<string, unknown>))
+          : children}
       </span>
       <TooltipTrigger isOpen={open}>
         <AriaTooltip

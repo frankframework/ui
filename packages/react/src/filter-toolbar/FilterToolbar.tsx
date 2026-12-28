@@ -24,10 +24,10 @@ export function FilterToolbar({ label, className, ...props }: FilterToolbarProps
   const messages = useMessages();
   return (
     <div
-      role="group"
-      aria-label={label ?? messages.filters}
-      className={filterToolbar({ class: className })}
       {...props}
+      role="group"
+      aria-label={label ?? props['aria-label'] ?? messages.filters}
+      className={filterToolbar({ class: className })}
     />
   );
 }

@@ -1,24 +1,27 @@
 'use client';
 
-import { useId, useRef, useState, type FocusEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FocusEvent } from 'react';
 import {
   announce,
   dateFields,
+  dateProblem,
   dateTimeProblem,
-  leavesGroup,
   splitDateTime,
   type DateTimeParts,
   type DateTimeProblem,
 } from '@frankframework/ui-styles/internal';
-import { FieldPart, useFormField } from '../form-field/FormField.js';
+import { FieldPart, fieldAria, useFormField } from '../form-field/FormField.js';
+import { useFormReset } from '../form-field/useFormReset.js';
+import { focusHandlers } from '../form-field/focus-handlers.js';
 import { useMessages } from '../messages/Messages.js';
-import type { NativeProps } from '../native-props.js';
+import type { FormOwnerProps, NativeProps } from '../native-props.js';
 import { DatePicker } from './DatePicker.js';
 import { TimeField } from './TimeField.js';
+import { useControlled } from '../use-controlled.js';
 
 export type { DateTimeProblem };
 
-export interface DateTimePickerProps extends NativeProps<'div', 'onChange' | 'defaultValue'> {
+export interface DateTimePickerProps extends NativeProps<'div', 'onChange' | 'defaultValue'>, FormOwnerProps {
   /** The date and time, as ISO without a time zone (`2026-12-21T14:30`), or null. */
   value?: string | null;
   defaultValue?: string | null;
@@ -58,7 +61,9 @@ export function DateTimePicker({
   firstDay,
   disabled,
   name,
+  form,
   className,
+  onFocus,
   onBlur,
   'aria-label': ariaLabel = '',
   ...props
@@ -66,12 +71,14 @@ export function DateTimePicker({
   const field = useFormField();
   const messages = useMessages();
   const problemId = useId();
-  const [own, setOwn] = useState(defaultValue);
-  const value = valueProp === undefined ? own : valueProp;
+  const [value, setValue] = useControlled(valueProp, defaultValue, onChange);
   const [parts, setParts] = useState(() => splitDateTime(value));
-  const [problem, setProblem] = useState<DateTimeProblem | null>(null);
+  // What is filled in was left without giving a value: only then it says why, not while someone is still busy.
+  const [left, setLeft] = useState(false);
   // The date field holds text that is no date, and says so itself.
-  const wrongDate = useRef(false);
+  const [wrongDate, setWrongDate] = useState(false);
+  const minDate = min?.slice(0, 10);
+  const maxDate = max?.slice(0, 10);
   const styles = dateFields();
   const label = field?.label ?? ariaLabel;
 
@@ -80,18 +87,21 @@ export function DateTimePicker({
   if (shownValue !== value) {
     setShownValue(value);
     setParts(splitDateTime(value));
-    setProblem(null);
+    setLeft(false);
   }
+
+  const wrong = dateTimeProblem(parts, min, max);
+  // A value from the app that is out of range says so at once, but stays: only a change by the user changes it.
+  const problem = wrongDate || !(value || left) ? null : wrong;
 
   const update = (next: DateTimeParts) => {
     setParts(next);
     const wrong = dateTimeProblem(next, min, max);
-    if (!wrong) setProblem(null);
+    if (!wrong) setLeft(false);
     const date = !wrong && next.date ? `${next.date}T${next.time}` : null;
     if (date === value) return;
     setShownValue(date);
-    setOwn(date);
-    onChange?.(date);
+    setValue(date);
   };
 
   const explain = (reason: DateTimeProblem) =>
@@ -102,13 +112,44 @@ export function DateTimePicker({
       tooLate: messages.dateTooLate(max?.replace('T', ' ') ?? ''),
     })[reason];
 
-  const leave = (event: FocusEvent<HTMLDivElement>) => {
-    if (!leavesGroup(event.currentTarget, event.relatedTarget)) return;
-    onBlur?.(event);
-    const wrong = wrongDate.current ? null : dateTimeProblem(parts, min, max);
-    // Once per mistake, not again each time the fields are left.
-    if (wrong && wrong !== problem) announce(messages.fieldError(label, explain(wrong)));
-    setProblem(wrong);
+  // A problem that comes later is read out. Not the one the page starts with, once per mistake, and not when the date
+  // alone is out of range: the date field says that.
+  const saidProblem = useRef(problem);
+  useEffect(() => {
+    const byDate = parts.date && dateProblem(parts.date, minDate, maxDate);
+    if (problem && problem !== saidProblem.current && !byDate) announce(messages.fieldError(label, explain(problem)));
+    saidProblem.current = problem;
+  });
+
+  // A new min or max can make what is filled in fine after all.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- it has to tell the app, which is not for rendering
+    if (left && !value && parts.date && !wrong) update(parts);
+  });
+
+  const row = useRef<HTMLDivElement>(null);
+  const [resets, setResets] = useState(0);
+  useFormReset(row, form, () => {
+    // New fields: without the wrong text that one may hold. A value of the app is left to the app.
+    setResets(resets + 1);
+    setWrongDate(false);
+    setLeft(false);
+    const first = valueProp === undefined ? defaultValue : value;
+    setParts(splitDateTime(first));
+    if (first === value) return;
+    setShownValue(first);
+    setValue(first);
+  });
+
+  const correctDate = () => {
+    if (!wrongDate) return;
+    setWrongDate(false);
+    setLeft(false);
+  };
+
+  const leave = (event: FocusEvent) => {
+    onBlur?.(event as FocusEvent<HTMLDivElement>);
+    setLeft(!!wrong);
   };
 
   const explanation = problem && !field?.invalid ? explain(problem) : null;
@@ -117,28 +158,28 @@ export function DateTimePicker({
   return (
     <div
       {...props}
+      {...focusHandlers({ onFocus, onBlur: leave })}
       id={field?.controlId ?? props.id}
       role="group"
       aria-label={field ? undefined : ariaLabel || undefined}
-      aria-labelledby={field?.labelId}
+      aria-labelledby={fieldAria(field, props)['aria-labelledby']}
       aria-disabled={disabled || undefined}
       className={styles.root({ class: className })}
-      onBlur={leave}
     >
-      <div className={styles.row()}>
-        <div className={styles.date()} onInput={() => (wrongDate.current = false)}>
+      <div key={resets} ref={row} className={styles.row()}>
+        <div className={styles.date()} onInput={correctDate}>
           <FieldPart label={messages.fieldPart(label, messages.datePart)} problemId={described}>
             <DatePicker
               value={parts.date}
-              min={min?.slice(0, 10)}
-              max={max?.slice(0, 10)}
+              min={minDate}
+              max={maxDate}
               firstDay={firstDay}
               disabled={disabled}
               onChange={(date) => {
-                if (date) wrongDate.current = false;
+                if (date) setWrongDate(false);
                 update({ ...parts, date });
               }}
-              onInvalidDate={() => (wrongDate.current = true)}
+              onInvalidDate={() => setWrongDate(true)}
             />
           </FieldPart>
         </div>
@@ -149,12 +190,12 @@ export function DateTimePicker({
               step={step}
               disabled={disabled}
               value={parts.time}
-              onChange={(event) => update({ ...parts, time: event.target.value })}
+              onChange={(time) => update({ ...parts, time })}
             />
           </FieldPart>
         </div>
       </div>
-      {name && <input type="hidden" name={name} value={value ?? ''} disabled={disabled} />}
+      {name && <input type="hidden" name={name} form={form} value={value ?? ''} disabled={disabled} />}
       {explanation && (
         <p id={problemId} className={styles.problem()}>
           {explanation}

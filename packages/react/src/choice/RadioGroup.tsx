@@ -1,12 +1,13 @@
 'use client';
 
-import { useId, useState } from 'react';
 import { radio, radioGroup, segmentedControl } from '@frankframework/ui-styles/internal';
 import { useFieldControlProps, useFormField } from '../form-field/FormField.js';
-import type { NativeProps } from '../native-props.js';
+import { focusHandlers } from '../form-field/focus-handlers.js';
+import type { FormOwnerProps, NativeProps } from '../native-props.js';
 import type { SelectOption } from '../select/Select.js';
+import { useRadios } from './use-radios.js';
 
-export interface RadioGroupProps extends NativeProps<'div', 'onChange' | 'defaultValue'> {
+export interface RadioGroupProps extends NativeProps<'div', 'onChange' | 'defaultValue'>, FormOwnerProps {
   /** The choices: `{ value, label, disabled? }`, the same shape as Select options. */
   options: SelectOption[];
   /** Selected value (controlled). */
@@ -25,38 +26,15 @@ export interface RadioGroupProps extends NativeProps<'div', 'onChange' | 'defaul
   orientation?: 'horizontal' | 'vertical';
 }
 
-/** The options as native radios. The browser moves between them with the arrow keys, because they share a name. */
-function useRadios({
-  options,
-  value,
-  defaultValue = null,
-  onChange,
-  name,
-  disabled,
-}: Pick<RadioGroupProps, 'options' | 'value' | 'defaultValue' | 'onChange' | 'name' | 'disabled'>) {
-  const generatedName = useId();
-  const [ownValue, setOwnValue] = useState(defaultValue);
-  const current = value === undefined ? ownValue : value;
-  return options.map((option) => ({
-    option,
-    input: {
-      type: 'radio',
-      name: name ?? generatedName,
-      value: option.value,
-      checked: option.value === current,
-      disabled: disabled || option.disabled,
-      onChange: () => {
-        setOwnValue(option.value);
-        onChange?.(option.value);
-      },
-    },
-  }));
-}
-
 /** Inside a FormField the group is labelled, described and marked invalid or required by the field. */
 function useGroupProps(props: NativeProps<'div', 'onChange' | 'defaultValue'>) {
   const field = useFormField();
-  return { role: 'radiogroup', 'aria-labelledby': field?.labelId, ...useFieldControlProps(props) };
+  return {
+    ...useFieldControlProps(props),
+    ...focusHandlers(props),
+    role: 'radiogroup',
+    'aria-labelledby': props['aria-labelledby'] ?? field?.labelId,
+  };
 }
 
 /**
@@ -72,12 +50,13 @@ export function RadioGroup({
   defaultValue,
   onChange,
   name,
+  form,
   disabled,
   orientation = 'vertical',
   className,
   ...props
 }: RadioGroupProps) {
-  const radios = useRadios({ options, value, defaultValue, onChange, name, disabled });
+  const radios = useRadios({ options, value, defaultValue, onChange, name, form, disabled });
   const styles = radio();
   return (
     <div
@@ -112,11 +91,12 @@ export function SegmentedControl({
   defaultValue,
   onChange,
   name,
+  form,
   disabled,
   className,
   ...props
 }: SegmentedControlProps) {
-  const radios = useRadios({ options, value, defaultValue, onChange, name, disabled });
+  const radios = useRadios({ options, value, defaultValue, onChange, name, form, disabled });
   const styles = segmentedControl();
   return (
     <div {...useGroupProps(props)} className={styles.root({ class: className })}>

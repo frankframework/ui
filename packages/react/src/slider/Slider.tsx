@@ -1,13 +1,15 @@
 'use client';
 
 import { Label, Slider as AriaSlider, SliderOutput, SliderThumb, SliderTrack } from 'react-aria-components';
-import { useImperativeHandle, useRef, type CSSProperties, type Ref } from 'react';
+import { useImperativeHandle, useRef, type CSSProperties, type FocusEvent, type Ref } from 'react';
 import { slider } from '@frankframework/ui-styles/internal';
-import { useFormField } from '../form-field/FormField.js';
+import { fieldAria, useFormField } from '../form-field/FormField.js';
+import type { ControlFocusProps } from '../form-field/focus-handlers.js';
 import { useMessages } from '../messages/Messages.js';
-import type { AriaNativeProps } from '../native-props.js';
+import type { AriaLabelling, AriaNativeProps, FormOwnerProps } from '../native-props.js';
 
-export interface SliderProps<T extends number | number[]> extends AriaNativeProps {
+export interface SliderProps<T extends number | number[]>
+  extends AriaNativeProps, AriaLabelling, FormOwnerProps, ControlFocusProps {
   /** Shown above the track, with the value on the right. Without it, give `aria-label` or use a FormField. */
   label?: string;
   'aria-label'?: string;
@@ -59,6 +61,9 @@ export function Slider<T extends number | number[]>({
   thumbLabels,
   disabled,
   name,
+  form,
+  onFocus,
+  onBlur,
   ref,
   className,
   ...props
@@ -70,12 +75,14 @@ export function Slider<T extends number | number[]>({
   const input = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => input.current!);
   const styles = slider({ disabled });
+  // On the thumbs: React Aria's slider has no focus events of its own. From one thumb to the other is inside it.
+  const crosses = (event: FocusEvent) => !event.currentTarget.closest('[role=group]')?.contains(event.relatedTarget);
   return (
     <AriaSlider<T>
       {...props}
       id={field?.controlId ?? props.id}
       aria-label={props['aria-label'] ?? (label ? undefined : field?.label)}
-      aria-describedby={field?.describedBy}
+      aria-describedby={fieldAria(field, props)['aria-describedby']}
       value={value}
       defaultValue={defaultValue}
       onChange={onChange}
@@ -109,10 +116,15 @@ export function Slider<T extends number | number[]>({
                   key={index}
                   index={index}
                   name={name}
+                  form={form}
                   inputRef={index === 0 ? input : undefined}
                   isInvalid={field?.invalid}
                   aria-label={range ? labels[index] : undefined}
+                  // Also here: the app's ids on the group are not followed when the group names the thumb.
+                  aria-labelledby={props['aria-labelledby']}
                   className={styles.thumb()}
+                  onFocus={(event) => crosses(event) && onFocus?.(event)}
+                  onBlur={(event) => crosses(event) && onBlur?.(event)}
                   // Centred by the recipe (the same in Angular), not by React Aria's inline transform.
                   style={({ defaultStyle }) => ({ ...defaultStyle, transform: undefined })}
                 />

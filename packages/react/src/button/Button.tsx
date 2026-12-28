@@ -11,7 +11,7 @@ export interface ButtonProps extends ComponentProps<'button'> {
   variant?: ButtonVariant;
   /** Height and padding. Default: `md`. */
   size?: ButtonSize;
-  /** Shows a spinner and ignores clicks, without greying out. */
+  /** Shows a spinner and ignores clicks, without greying out. A menu or popover it is the trigger of stays closed. */
   loading?: boolean;
 }
 
@@ -35,16 +35,22 @@ export function Button({
 }: ButtonProps) {
   return (
     <button
+      {...(loading ? withoutPress(props) : props)}
       type={type}
       className={button({ variant, size, loading, class: className })}
-      aria-disabled={loading || undefined}
-      aria-busy={loading || undefined}
+      aria-disabled={loading || props['aria-disabled']}
+      aria-busy={loading || props['aria-busy']}
       // While loading, clicks (also Enter and Space) do nothing, and a submit button does not submit.
       onClick={loading ? (event) => event.preventDefault() : onClick}
-      {...props}
     >
       {loading && <LoaderCircle className={spinner()} aria-hidden />}
       {children}
     </button>
   );
+}
+
+/** Without the handlers for the start and end of a press: a menu opens with those, before there is a click. */
+function withoutPress<P extends object>(props: P): P {
+  const isPress = (name: string) => /^on(Pointer|Mouse|Touch|Key)(Down|Up|Start|End)$/.test(name);
+  return Object.fromEntries(Object.entries(props).filter(([name]) => !isPress(name))) as P;
 }

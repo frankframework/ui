@@ -1,28 +1,22 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { CircleCheck, CircleX, Info, TriangleExclamationPoint, type LucideIcon } from 'lucide-react';
+import { CircleX, TriangleExclamationPoint } from 'lucide-react';
 import {
   pageBanner,
   pageBannerGrouped,
   type BannerIssueSeverity,
   type BannerTone,
 } from '@frankframework/ui-styles/internal';
+import { statusIcons } from '../feedback/status-icons.js';
 import { useMessages } from '../messages/Messages.js';
 import type { NativeProps } from '../native-props.js';
 
 export type { BannerIssueSeverity, BannerTone };
 
-const icons: Record<BannerTone, LucideIcon> = {
-  warning: TriangleExclamationPoint,
-  error: CircleX,
-  info: Info,
-  success: CircleCheck,
-};
-
 export interface PageBannerProps extends NativeProps<'div', 'title'> {
   /** Default: `info`. */
-  tone?: BannerTone;
+  status?: BannerTone;
   title: string;
   /** The message. */
   children?: ReactNode;
@@ -33,17 +27,17 @@ export interface PageBannerProps extends NativeProps<'div', 'title'> {
  * Errors and warnings are announced by screen readers when they appear (role="alert").
  *
  * ```tsx
- * <PageBanner tone="error" title="Certificate expired">Renew it before the next deployment.</PageBanner>
+ * <PageBanner status="error" title="Certificate expired">Renew it before the next deployment.</PageBanner>
  * ```
  */
-export function PageBanner({ tone = 'info', title, className, children, ...props }: PageBannerProps) {
-  const styles = pageBanner({ tone });
-  const Icon = icons[tone];
+export function PageBanner({ status = 'info', title, className, children, ...props }: PageBannerProps) {
+  const styles = pageBanner({ tone: status });
+  const Icon = statusIcons[status];
   return (
     <div
-      role={tone === 'error' || tone === 'warning' ? 'alert' : 'status'}
-      className={styles.root({ class: className })}
       {...props}
+      role={status === 'error' || status === 'warning' ? 'alert' : 'status'}
+      className={styles.root({ class: className })}
     >
       <Icon className={styles.icon()} aria-hidden />
       <div className={styles.body()}>
@@ -55,14 +49,14 @@ export function PageBanner({ tone = 'info', title, className, children, ...props
 }
 
 export interface BannerIssue {
-  severity: BannerIssueSeverity;
+  status: BannerIssueSeverity;
   title: string;
   detail?: string;
 }
 
 export interface PageBannerGroupedProps extends NativeProps<'div', 'title'> {
-  /** Default: `error`. Use the most severe issue's tone. */
-  tone?: Extract<BannerTone, 'error' | 'warning'>;
+  /** Default: `error`. Use that of the most severe issue. */
+  status?: Extract<BannerTone, 'error' | 'warning'>;
   title: string;
   /** Short count on the right, like "1 error · 2 warnings". */
   summary?: string;
@@ -70,11 +64,11 @@ export interface PageBannerGroupedProps extends NativeProps<'div', 'title'> {
 }
 
 /**
- * Several issues in one banner, each with its own severity.
+ * Several issues in one banner, each with its own status.
  * Spec: design-system/components/page-banner-grouped.md
  */
 export function PageBannerGrouped({
-  tone = 'error',
+  status = 'error',
   title,
   summary,
   issues,
@@ -82,9 +76,9 @@ export function PageBannerGrouped({
   ...props
 }: PageBannerGroupedProps) {
   const messages = useMessages();
-  const styles = pageBannerGrouped({ tone });
+  const styles = pageBannerGrouped({ tone: status });
   return (
-    <div role="alert" className={styles.root({ class: className })} {...props}>
+    <div {...props} role="alert" className={styles.root({ class: className })}>
       <div className={styles.header()}>
         <div className={styles.heading()}>
           <TriangleExclamationPoint className={styles.icon()} aria-hidden />
@@ -94,13 +88,13 @@ export function PageBannerGrouped({
       </div>
       <ul className={styles.issues()}>
         {issues.map((issue, index) => {
-          const Icon = issue.severity === 'error' ? CircleX : TriangleExclamationPoint;
+          const Icon = issue.status === 'error' ? CircleX : TriangleExclamationPoint;
           return (
             <li key={index} className={styles.issue()}>
-              <Icon className={styles.issueIcon({ severity: issue.severity })} aria-hidden />
+              <Icon className={styles.issueIcon({ severity: issue.status })} aria-hidden />
               <span className={styles.issueTitle()}>
                 <span className="sr-only">
-                  {issue.severity === 'error' ? messages.errorPrefix : messages.warningPrefix}
+                  {issue.status === 'error' ? messages.errorPrefix : messages.warningPrefix}
                 </span>
                 {issue.title}
               </span>

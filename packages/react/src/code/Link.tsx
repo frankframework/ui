@@ -6,7 +6,10 @@ import { Link as AriaLink, type LinkProps as AriaLinkProps } from 'react-aria-co
 import { link } from '@frankframework/ui-styles/internal';
 import { useMessages } from '../messages/Messages.js';
 
-export interface LinkProps extends Omit<AriaLinkProps, 'className' | 'children'> {
+export interface LinkProps extends Omit<
+  AriaLinkProps,
+  'className' | 'children' | 'onPress' | 'onPressStart' | 'onPressEnd' | 'onPressUp' | 'onPressChange'
+> {
   /** Opens in a new tab, with an icon that shows it; screen readers hear it. */
   external?: boolean;
   className?: string;
@@ -15,7 +18,7 @@ export interface LinkProps extends Omit<AriaLinkProps, 'className' | 'children'>
 
 /**
  * A link in a text. React Aria's `RouterProvider` lets it navigate inside the app. For a link that looks like a
- * button, use a Button's classes; for navigation, NavItem.
+ * button, use ButtonLink; for navigation, NavItem.
  *
  * ```tsx
  * Read the <Link href="https://frankdoc.frankframework.org" external>Frank!Doc</Link>.
@@ -25,8 +28,8 @@ export function Link({ external, className, children, ...props }: LinkProps) {
   const messages = useMessages();
   return (
     <AriaLink
-      {...(external && { target: '_blank', rel: 'noreferrer' })}
       {...props}
+      {...(external && { target: props.target ?? '_blank', rel: props.rel ?? 'noreferrer' })}
       className={link({ class: className })}
     >
       {children}

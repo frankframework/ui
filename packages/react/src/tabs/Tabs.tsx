@@ -58,7 +58,7 @@ export interface TabListProps extends AriaNativeProps {
 /** The row of tabs. */
 export function TabList({ className, children, ...props }: TabListProps) {
   return (
-    <AriaTabList className={tabs().list({ class: className })} {...props}>
+    <AriaTabList {...props} className={tabs().list({ class: className })}>
       {children}
     </AriaTabList>
   );

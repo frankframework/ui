@@ -4,16 +4,17 @@ import type { Ref } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { Button as AriaButton, Group, Input, NumberField as AriaNumberField } from 'react-aria-components';
 import { numberField } from '@frankframework/ui-styles/internal';
-import { useFormField } from '../form-field/FormField.js';
+import { fieldAria, useFormField } from '../form-field/FormField.js';
+import type { ControlFocusProps } from '../form-field/focus-handlers.js';
 import { useMessages } from '../messages/Messages.js';
-import type { AriaNativeProps } from '../native-props.js';
+import type { AriaLabelling, AriaNativeProps, FormOwnerProps } from '../native-props.js';
 
-export interface NumberFieldProps extends AriaNativeProps {
-  /** The number (controlled). `NaN` when empty. */
-  value?: number;
-  defaultValue?: number;
-  /** Called when the number is committed: on blur, Enter, or a step with the keys or buttons. */
-  onChange?: (value: number) => void;
+export interface NumberFieldProps extends AriaNativeProps, AriaLabelling, FormOwnerProps, ControlFocusProps {
+  /** The number (controlled); null when empty. */
+  value?: number | null;
+  defaultValue?: number | null;
+  /** Called when the number is committed: on blur, Enter, or a step with the keys or buttons. Null when empty. */
+  onChange?: (value: number | null) => void;
   min?: number;
   max?: number;
   /** Default: 1. Typed numbers are rounded to a step when committed. */
@@ -32,7 +33,7 @@ export interface NumberFieldProps extends AriaNativeProps {
 }
 
 /**
- * A number, typed or stepped. Behaviour from React Aria: the input is a spin button; Up and Down step, Page Up
+ * A number, typed or stepped. Behaviour from React Aria: the input is a text box, not a spin button; Up and Down step, Page Up
  * and Page Down step by ten, Home and End go to the minimum and maximum; the − and + buttons do the same with the
  * pointer and are not in the Tab order. Typing is free; the number is parsed, clamped and rounded to a step when
  * the field is left or Enter is pressed. Shared with Angular (ADR 0003).
@@ -65,15 +66,15 @@ export function NumberField({
       {...props}
       decrementAriaLabel={messages.decrease(name)}
       incrementAriaLabel={messages.increase(name)}
-      aria-labelledby={field?.labelId}
-      aria-describedby={field?.describedBy}
+      {...fieldAria(field, props)}
       isInvalid={field?.invalid}
       isRequired={field?.required}
       // Only marks it as required: native validation would stop the form without saying why.
       validationBehavior="aria"
-      value={value}
-      defaultValue={defaultValue}
-      onChange={onChange}
+      // React Aria's empty number is NaN.
+      value={value === null ? NaN : value}
+      defaultValue={defaultValue ?? undefined}
+      onChange={(number) => onChange?.(Number.isNaN(number) ? null : number)}
       minValue={min}
       maxValue={max}
       step={step}

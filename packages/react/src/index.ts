@@ -1,6 +1,7 @@
 export * from './app-shell/AppShell.js';
 export * from './banner/PageBanner.js';
 export * from './button/Button.js';
+export * from './button/ButtonLink.js';
 export * from './card/Card.js';
 export * from './choice/Checkbox.js';
 export * from './choice/RadioGroup.js';

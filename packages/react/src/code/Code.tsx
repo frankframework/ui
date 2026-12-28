@@ -8,7 +8,7 @@ import { CopyButton } from './CopyButton.js';
 
 /** A name, value or command inside a sentence: a native `<code>`. */
 export function Code({ className, ...props }: ComponentProps<'code'>) {
-  return <code className={codeStyles({ class: className })} {...props} />;
+  return <code {...props} className={codeStyles({ class: className })} />;
 }
 
 /**
@@ -19,7 +19,7 @@ export function Code({ className, ...props }: ComponentProps<'code'>) {
  * ```
  */
 export function Kbd({ className, ...props }: ComponentProps<'kbd'>) {
-  return <kbd className={kbd({ class: className })} {...props} />;
+  return <kbd {...props} className={kbd({ class: className })} />;
 }
 
 export interface CodeBlockProps extends NativeProps<'div', 'title'> {
@@ -59,7 +59,7 @@ export function CodeBlock({
   const styles = codeBlock({ wrap, titled: !!title || hideCopy });
   const copy = !hideCopy && <CopyButton value={code} size="sm" className={styles.copy()} />;
   return (
-    <div className={styles.root({ class: className })} {...props}>
+    <div {...props} className={styles.root({ class: className })}>
       {title && (
         <div className={styles.header()}>
           <span className={styles.title()}>{title}</span>

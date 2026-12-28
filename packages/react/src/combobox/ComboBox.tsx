@@ -13,15 +13,16 @@ import {
 } from 'react-aria-components';
 import { Check, ChevronDown } from 'lucide-react';
 import { combobox, matchesQuery } from '@frankframework/ui-styles/internal';
-import { useFormField } from '../form-field/FormField.js';
+import { fieldAria, useFormField } from '../form-field/FormField.js';
+import type { ControlFocusProps } from '../form-field/focus-handlers.js';
 import { useMessages } from '../messages/Messages.js';
-import type { AriaNativeProps } from '../native-props.js';
+import type { AriaLabelling, AriaNativeProps, FormOwnerProps } from '../native-props.js';
 import type { SelectOption } from '../select/Select.js';
 
 /** What opened the list: typing (`input`), or the button or an arrow key (`manual`). */
 type OpenedBy = 'focus' | 'input' | 'manual' | undefined;
 
-export interface ComboBoxProps extends AriaNativeProps {
+export interface ComboBoxProps extends AriaNativeProps, AriaLabelling, FormOwnerProps, ControlFocusProps {
   options: SelectOption[];
   /** Value of the chosen option (controlled). */
   value?: string | null;
@@ -60,18 +61,24 @@ export function ComboBox({
   onChange,
   placeholder,
   disabled,
+  name,
   ref,
   className,
   ...props
 }: ComboBoxProps) {
   // Inside a FormField: labelled, described and marked invalid by the field.
   const formField = useFormField();
+  const aria = fieldAria(formField, props);
   const messages = useMessages();
   const openedBy = useRef<OpenedBy>(undefined);
   return (
     <AriaComboBox
       {...props}
-      aria-describedby={formField?.describedBy}
+      // React Aria submits it while disabled too; a native control does not.
+      name={disabled ? undefined : name}
+      // The field's label names the input by its id; next to a label of the app it has to be in aria-labelledby.
+      aria-labelledby={props['aria-labelledby'] && aria['aria-labelledby']}
+      aria-describedby={aria['aria-describedby']}
       isInvalid={formField?.invalid}
       isRequired={formField?.required}
       // Only marks it as required: native validation would stop the form without saying why.

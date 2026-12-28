@@ -4,6 +4,7 @@ import {
   Fragment,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useId,
   useRef,
   useState,
@@ -23,12 +24,17 @@ import {
   documentTabScrollBy,
   documentTabs,
   moveItem,
+  placeAt,
+  placeItem,
   reorderIndexAt,
+  sameOrder,
+  type Place,
   domId,
 } from '@frankframework/ui-styles/internal';
 import { useMessages } from '../messages/Messages.js';
 import type { NativeProps } from '../native-props.js';
 import { Tooltip } from '../overlay/Popover.js';
+import { useControlled } from '../use-controlled.js';
 
 export interface DocumentTab {
   /** Unique, and stable while the tab is open: a file path, an adapter name. */
@@ -51,7 +57,10 @@ export interface DocumentTabsProps extends NativeProps<'div'> {
   /** Default: the first tab. */
   defaultSelected?: string;
   onSelectedChange?: (id: string) => void;
-  /** A tab asks to close (close button, middle click, Delete). Remove it from `tabs`; the next one is selected. */
+  /**
+   * A tab asks to close (close button, middle click, Delete). Remove it from `tabs`; the next one is selected. Without
+   * it the tabs have no close button.
+   */
   onTabClose?: (id: string) => void;
   /** Tabs can be put in another order: drag one with the mouse, or Ctrl or Cmd with Shift and Left or Right. */
   reorderable?: boolean;
@@ -94,8 +103,7 @@ export function DocumentTabs({
 }: DocumentTabsProps) {
   const messages = useMessages();
   const id = useId();
-  const [own, setOwn] = useState(defaultSelected);
-  const wanted = selectedProp ?? own;
+  const [wanted, setSelected, setOwn] = useControlled(selectedProp, defaultSelected, onSelectedChange);
   const ids = tabs.map((tab) => tab.id);
   // What was open and selected at the last render: when the selected tab is gone, a neighbour takes its place.
   const [last, setLast] = useState<{ ids: string[]; current?: string }>({ ids });
@@ -103,26 +111,36 @@ export function DocumentTabs({
     wanted !== undefined && ids.includes(wanted) ? wanted : documentTabFallback(last.ids, ids, last.current);
   if (current !== last.current || ids.join('\n') !== last.ids.join('\n')) {
     setLast({ ids, current });
-    if (own !== undefined && own === last.current && own !== current) setOwn(current);
+    if (wanted !== undefined && wanted === last.current && wanted !== current) setOwn(current);
   }
   const list = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState({ before: false, after: false });
-  // The order while a tab is dragged; the app only hears of it on a drop.
-  const [preview, setPreview] = useState<readonly DocumentTab[] | null>(null);
-  const [dragId, setDragId] = useState<string | null>(null);
+  // The tab that is dragged and where it goes; the app only hears of it on a drop.
+  const [dragged, setDragged] = useState<{ id: string; place: Place | null } | null>(null);
   // The listeners of a drag, removed when it ends or when the tabs go away during it.
   const drag = useRef<AbortController>(undefined);
   useEffect(() => () => drag.current?.abort(), []);
-  const shown = preview ?? tabs;
+  const shown = dragged ? placeItem(tabs, dragged.id, dragged.place) : tabs;
   const styles = documentTabs();
+
+  const shortcuts =
+    [onTabClose && 'Delete', reorderable && 'Control+Shift+ArrowLeft Control+Shift+ArrowRight']
+      .filter(Boolean)
+      .join(' ') || undefined;
 
   const tabId = (tab: string) => `${id}-tab-${domId(tab)}`;
   const focusTab = (tab: string) => document.getElementById(tabId(tab))?.focus();
 
   const select = (tab: string) => {
-    setOwn(tab);
-    if (tab !== current) onSelectedChange?.(tab);
+    if (tab !== current) setSelected(tab);
+    else setOwn(tab);
   };
+
+  // For the listeners of a drag: the tabs can change during it.
+  const latest = useRef({ tabs, onReorder, select });
+  useLayoutEffect(() => {
+    latest.current = { tabs, onReorder, select };
+  });
 
   // The app decides whether the tab closes (it may ask about unsaved changes first). Only when it has left `tabs`,
   // the selection and the focus move on.
@@ -172,8 +190,7 @@ export function DocumentTabs({
     if (!reorderable || event.button !== 0 || event.pointerType === 'touch' || drag.current) return;
     if (target.closest('[data-tab-close]')) return;
     const startX = event.clientX;
-    const original = tabs;
-    let order = original;
+    let place: Place | null = null;
     let started = false;
     const listeners = new AbortController();
     drag.current = listeners;
@@ -183,27 +200,31 @@ export function DocumentTabs({
       if (!started) {
         if (Math.abs(move.clientX - startX) < documentTabDragThreshold) return;
         started = true;
-        select(tab.id);
-        setDragId(tab.id);
-        setPreview(order);
+        latest.current.select(tab.id);
+        setDragged({ id: tab.id, place });
       }
       strip.scrollLeft += documentTabScrollBy(move.clientX, strip.getBoundingClientRect());
       const middles = [...strip.querySelectorAll('[role="tab"]')].map((element) => {
         const rect = element.getBoundingClientRect();
         return rect.left + rect.width / 2;
       });
+      const order = placeItem(latest.current.tabs, tab.id, place);
       const from = order.findIndex((item) => item.id === tab.id);
       const to = reorderIndexAt(move.clientX, middles, from);
-      if (to === from) return;
-      order = moveItem(order, from, to);
-      setPreview(order);
+      if (from < 0 || to === from) return;
+      place = placeAt(
+        order.filter((item) => item.id !== tab.id),
+        to,
+      );
+      setDragged({ id: tab.id, place });
     };
     const stop = (commit: boolean) => () => {
       listeners.abort();
       drag.current = undefined;
-      setDragId(null);
-      setPreview(null);
-      if (!started || !commit || order.every((item, index) => item.id === original[index]?.id)) return;
+      setDragged(null);
+      const { tabs, onReorder } = latest.current;
+      const order = placeItem(tabs, tab.id, place);
+      if (!commit || sameOrder(order, tabs)) return;
       onReorder?.([...order]);
       const position = order.findIndex((item) => item.id === tab.id) + 1;
       announce(messages.reorderDropped(tab.label, position, order.length), 'assertive');
@@ -243,20 +264,20 @@ export function DocumentTabs({
   }, [id, current]);
 
   return (
-    <div className={styles.root({ class: className })} {...props}>
+    <div {...props} className={styles.root({ class: className })}>
       <div className={styles.bar()}>
         <div aria-hidden="true" className={documentTabs({ edge: 'before', visible: overflow.before }).fade()} />
         <div ref={list} role="tablist" aria-label={label} className={styles.list()} onScroll={measure}>
           {shown.map((tab) => {
             const isSelected = tab.id === current;
-            const tabStyles = documentTabs({ selected: isSelected, dragging: tab.id === dragId });
+            const tabStyles = documentTabs({ selected: isSelected, dragging: tab.id === dragged?.id });
             const element = (
               <div
                 id={tabId(tab.id)}
                 role="tab"
                 aria-selected={isSelected}
                 aria-controls={isSelected ? `${id}-panel` : undefined}
-                aria-keyshortcuts={reorderable ? 'Delete Control+Shift+ArrowLeft Control+Shift+ArrowRight' : 'Delete'}
+                aria-keyshortcuts={shortcuts}
                 tabIndex={isSelected ? 0 : -1}
                 className={tabStyles.tab()}
                 onFocus={() => (focused.current = tab.id)}
@@ -269,17 +290,19 @@ export function DocumentTabs({
               >
                 {tab.icon}
                 <span className={tabStyles.label()}>{tab.label}</span>
-                <span
-                  aria-hidden="true"
-                  data-tab-close=""
-                  className={tabStyles.close()}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onTabClose?.(tab.id);
-                  }}
-                >
-                  <X />
-                </span>
+                {onTabClose && (
+                  <span
+                    aria-hidden="true"
+                    data-tab-close=""
+                    className={tabStyles.close()}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onTabClose(tab.id);
+                    }}
+                  >
+                    <X />
+                  </span>
+                )}
               </div>
             );
             return tab.description ? (

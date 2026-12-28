@@ -1,10 +1,13 @@
 'use client';
 
-import { useImperativeHandle, useRef, useState, type ComponentProps, type KeyboardEvent } from 'react';
+import { useImperativeHandle, useRef, type ComponentProps, type KeyboardEvent } from 'react';
 import { Search as SearchIcon, X } from 'lucide-react';
 import { isComposing, search } from '@frankframework/ui-styles/internal';
 import { useFieldControlProps, useFormField } from '../form-field/FormField.js';
+import { useFormReset } from '../form-field/useFormReset.js';
+import { focusHandlers } from '../form-field/focus-handlers.js';
 import { useMessages } from '../messages/Messages.js';
+import { useControlled } from '../use-controlled.js';
 
 export interface SearchProps extends Omit<ComponentProps<'input'>, 'value' | 'defaultValue' | 'onChange' | 'type'> {
   /** Text (controlled). */
@@ -29,22 +32,22 @@ export function Search({
   onChange,
   className,
   onKeyDown,
+  onFocus,
+  onBlur,
   'aria-label': ariaLabel,
   ref,
   ...props
 }: SearchProps) {
   const messages = useMessages();
   const labelled = useFormField() !== null || props['aria-labelledby'] !== undefined;
-  const [ownValue, setOwnValue] = useState(defaultValue);
-  const current = value ?? ownValue;
+  const [current, change] = useControlled(value, defaultValue, onChange);
   const input = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => input.current!);
+  const readOnly = !!props.readOnly;
   const styles = search();
 
-  function change(next: string) {
-    setOwnValue(next);
-    onChange?.(next);
-  }
+  // A value of the app is left to the app.
+  useFormReset(input, props.form, () => value === undefined && current !== defaultValue && change(defaultValue));
 
   function clear() {
     change('');
@@ -54,7 +57,7 @@ export function Search({
   function keyDown(event: KeyboardEvent<HTMLInputElement>) {
     onKeyDown?.(event);
     // Escape clears the text; with no text it is left to the page (to close a dialog, for example).
-    if (event.key === 'Escape' && current && !isComposing(event.nativeEvent)) {
+    if (event.key === 'Escape' && current && !readOnly && !isComposing(event.nativeEvent)) {
       event.preventDefault();
       event.stopPropagation();
       change('');
@@ -62,9 +65,10 @@ export function Search({
   }
 
   return (
-    <div className={styles.root({ class: className })}>
+    <div className={styles.root({ class: className })} {...focusHandlers({ onFocus, onBlur })}>
       <SearchIcon className={styles.icon()} aria-hidden />
       <input
+        {...useFieldControlProps(props)}
         ref={input}
         type="search"
         aria-label={ariaLabel ?? (labelled ? undefined : messages.search)}
@@ -72,9 +76,8 @@ export function Search({
         value={current}
         onChange={(event) => change(event.target.value)}
         onKeyDown={keyDown}
-        {...useFieldControlProps(props)}
       />
-      {current && !props.disabled && (
+      {current && !props.disabled && !readOnly && (
         // Not in the tab order: Escape does the same from the keyboard.
         <button
           type="button"

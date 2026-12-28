@@ -12,12 +12,14 @@ import {
   isInsideRange,
   isOutOfRange,
   monthGrid,
+  parseIsoDate,
   todayIso,
   type DateRange,
 } from '@frankframework/ui-styles/internal';
 import { useMessages } from '../messages/Messages.js';
 import type { NativeProps } from '../native-props.js';
 import { useLocale } from 'react-aria-components';
+import { useControlled } from '../use-controlled.js';
 
 export interface CalendarProps extends NativeProps<'div', 'onChange' | 'defaultValue' | 'autoFocus'> {
   /** The chosen date, as ISO (`2026-12-21`), or null. */
@@ -59,8 +61,9 @@ export function Calendar({
   const id = useId();
   const messages = useMessages();
   const { locale } = useLocale();
-  const [own, setOwn] = useState(defaultValue);
-  const value = valueProp === undefined ? own : valueProp;
+  const [given, setValue] = useControlled(valueProp, defaultValue, onChange);
+  // Anything else than a date is no date: the calendar then opens at today.
+  const value = parseIsoDate(given) ? given : null;
   const [focused, setFocused] = useState(() => clampIsoDate(value ?? todayIso(), min, max));
   // A new value from outside shows its month (set while rendering, React's way to follow a prop).
   const [shownValue, setShownValue] = useState(value);
@@ -83,9 +86,8 @@ export function Calendar({
 
   const choose = (date: string) => {
     if (isOutOfRange(date, min, max)) return;
-    setOwn(date);
     setFocused(date);
-    onChange?.(date);
+    setValue(date);
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -108,7 +110,7 @@ export function Calendar({
   const month = (by: number) => setFocused(clampIsoDate(addMonths(focused, by), min, max));
 
   return (
-    <div role={props['aria-label'] ? 'group' : undefined} className={styles.root({ class: className })} {...props}>
+    <div {...props} role={props['aria-label'] ? 'group' : props.role} className={styles.root({ class: className })}>
       <div className={styles.header()}>
         <button type="button" aria-label={messages.previousMonth} className={styles.nav()} onClick={() => month(-1)}>
           <ChevronLeft aria-hidden="true" />

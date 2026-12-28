@@ -6,6 +6,7 @@ import { createElement as h, createRef, Fragment, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import * as ui from '../dist/index.js';
+import { renderSample, samples } from './samples.mjs';
 
 afterEach(cleanup);
 const options = [
@@ -77,39 +78,56 @@ test('clearing a Search with a ref of its own keeps focus in the field', () => {
   assert.equal(document.activeElement, ref.current);
 });
 
-test('native attributes reach the element', () => {
-  const column = [{ key: 'id', label: 'Id' }];
-  const cases = {
-    Button: {},
-    Card: { title: 'Card' },
-    Container: {},
-    DataGrid: { 'aria-label': 'Grid', columns: column, rows: [{ id: 'a' }] },
-    DocumentTabs: { label: 'Files', tabs: [{ id: 'a', label: 'A' }] },
-    EnvChip: { environment: 'test' },
-    EnvSummary: { environment: 'test', status: 'healthy' },
-    EnvSwitcher: {},
-    FileDropArea: { onFiles: () => undefined },
-    FilterToolbar: {},
-    FormField: { label: 'Name' },
-    NumberField: { 'aria-label': 'Number' },
-    PageBanner: { title: 'Title' },
-    Pagination: { pageSize: 10, total: 20 },
-    ProgressMeter: { label: 'CPU', value: 10 },
-    RadioGroup: { 'aria-label': 'Radios', options },
-    ReorderList: { 'aria-label': 'List', items: [{ id: 'a', label: 'A' }], onReorder: () => undefined },
-    SegmentedControl: { 'aria-label': 'Segments', options },
-    MultiSelect: { 'aria-label': 'Multi', options },
-    Select: { 'aria-label': 'Select', options },
-    Slider: { 'aria-label': 'Slider' },
-    SplitView: { label: 'Split', start: null, end: null },
-    StatusBadge: { status: 'healthy' },
-    TagGroup: { label: 'Tags', items: [{ id: 'a', label: 'A' }] },
-    Tree: { 'aria-label': 'Tree', items: [{ id: 'a', label: 'A' }] },
+test('native attributes reach an element of every exported component', () => {
+  for (const [name, { noAttributes }] of Object.entries(samples)) {
+    const page = renderSample(name, { 'data-test': 'yes' });
+    // `noAttributes` says why there is no element for them.
+    if (!noAttributes) assert.ok(page.querySelector('[data-test=yes]'), `${name} passes data-test on`);
+    cleanup();
+  }
+});
+
+/** What a role or a state says to a screen reader. Not the names and descriptions: those are the app's to give. */
+const isState = (name) =>
+  /^(role|aria-.+)$/.test(name) && !/label|describedby|details|keyshortcuts|roledescription/.test(name);
+
+test('a component keeps its role and state, whatever attributes the app gives', () => {
+  for (const [name, { noAttributes, ownProps = [] }] of Object.entries(samples)) {
+    if (noAttributes) continue;
+    // React's ids count on, and the attributes that point to them with it.
+    const states = (more) => {
+      const element = renderSample(name, { 'data-test': 'yes', ...more }).querySelector('[data-test=yes]');
+      const found = [...element.attributes].filter((attribute) => isState(attribute.name));
+      cleanup();
+      return found.map((attribute) => [
+        attribute.name,
+        /^aria-(controls|owns)$/.test(attribute.name) || attribute.value,
+      ]);
+    };
+    const own = states();
+    const other = Object.fromEntries(
+      own.map(([state]) => [state, 'wrong']).filter(([state]) => !ownProps.includes(state)),
+    );
+    assert.deepEqual(states(other), own, name);
+  }
+});
+
+test('onClick on links and buttons of the app shell, once per click', () => {
+  const clicks = [];
+  const onClick = (event) => {
+    event.preventDefault();
+    clicks.push(event.type);
   };
-  for (const [name, props] of Object.entries(cases)) {
-    assert.ok(ui[name], `${name} is exported`);
-    const { container } = render(h(ui[name], { 'data-test': 'yes', ...props }));
-    assert.ok(container.querySelector('[data-test=yes]'), `${name} passes data-test on`);
+  for (const link of [
+    h(ui.Link, { href: '#a', onClick }, 'Go'),
+    h(ui.NavItem, { href: '#a', onClick }, 'Go'),
+    h(ui.SidebarBack, { href: '#a', onClick }, 'Go'),
+    h(ui.RailItem, { href: '#a', label: 'Go', onClick }, 'G'),
+    h(ui.RailItem, { label: 'Go', onClick }, 'G'),
+  ]) {
+    render(link);
+    fireEvent.click(screen.getByText(/^Go?$/).closest('a, button'));
+    assert.deepEqual(clicks.splice(0), ['click']);
     cleanup();
   }
 });
@@ -200,4 +218,64 @@ test('useTheme starts with what the server rendered, so a dark page hydrates wit
   render(h(App), { container, hydrate: true });
   assert.equal(container.textContent, 'dark');
   assert.equal(errors.mock.callCount(), 0);
+});
+
+test('level sets the heading level of a title, and is left out without it', () => {
+  const pane = (props) =>
+    h(ui.PaneLayout, null, h(ui.Pane, { side: 'start', label: 'Adapters' }, h(ui.PaneHeader, props)));
+  const elements = {
+    Card: (props) => h(ui.Card, props),
+    EmptyState: (props) => h(ui.EmptyState, props),
+    PageSection: (props) => h(ui.PageSection, props),
+    PaneHeader: pane,
+  };
+  for (const [name, element] of Object.entries(elements)) {
+    render(element({ title: 'Title' }));
+    assert.equal(screen.getByRole('heading', { name: 'Title' }).getAttribute('aria-level'), null, name);
+    cleanup();
+    render(element({ title: 'Title', level: 4 }));
+    assert.ok(screen.getByRole('heading', { name: 'Title', level: 4 }), name);
+    cleanup();
+  }
+});
+
+test('the action of a toast closes it, then runs', () => {
+  const seen = [];
+  function Show() {
+    const toasts = ui.useToast();
+    const onAction = () => seen.push('undone');
+    return h('button', { onClick: () => toasts.show({ title: 'Deleted', action: { label: 'Undo', onAction } }) }, 'Go');
+  }
+  render(h(ui.ToastProvider, null, h(Show)));
+  fireEvent.click(screen.getByRole('button', { name: 'Go' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  assert.deepEqual(seen, ['undone']);
+  assert.ok(!screen.queryByText('Deleted'));
+});
+
+test('a grid without rows says so, or that it is loading', () => {
+  const props = { 'aria-label': 'Grid', columns: [{ key: 'id', label: 'Id' }], rows: [] };
+  const { rerender } = render(h(ui.DataGrid, props));
+  assert.ok(screen.getByText('Nothing to show'));
+  rerender(h(ui.DataGrid, { ...props, emptyText: 'No secrets yet' }));
+  assert.ok(screen.getByText('No secrets yet'));
+  assert.equal(screen.getByRole('grid').getAttribute('aria-busy'), null);
+  rerender(h(ui.DataGrid, { ...props, loading: true }));
+  assert.ok(screen.getByText('Loading'));
+  assert.equal(screen.getByRole('grid').getAttribute('aria-busy'), 'true');
+  rerender(h(ui.DataGrid, { ...props, rows: [{ id: 'a' }], loading: true }));
+  assert.ok(!screen.queryByText('Loading'));
+});
+
+test('a dense table and grid have lower rows', () => {
+  const lower = (element) => element.className.includes('--ff-table-row:');
+  render(h(ui.Table, { dense: true }));
+  assert.ok(lower(screen.getByRole('table')));
+  render(h(ui.DataGrid, { 'aria-label': 'Grid', columns: [], rows: [], dense: true }));
+  assert.ok(lower(screen.getByRole('grid')));
+});
+
+test('null is no environment', () => {
+  render(h(ui.EnvSwitcher, { value: null }));
+  assert.ok(screen.getAllByRole('radio').every((radio) => !radio.checked));
 });

@@ -42,34 +42,45 @@ export function Feed<T extends { id: string }>({
   const messages = useMessages();
   const root = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
-  const latest = useRef({ loading, onLoadMore });
+  const latest = useRef(onLoadMore);
   useEffect(() => {
-    latest.current = { loading, onLoadMore };
+    latest.current = onLoadMore;
   });
   const styles = feed();
 
-  // Load more when the end comes into view.
+  // Load more when the end comes into view, or still is after a load. An observer only reports changes, so each load
+  // gets a new one: that reports at once.
+  const count = items.length;
+  const complete = total !== undefined && count >= total;
+  const askedAt = useRef<number>(undefined);
   useEffect(() => {
-    if (!end.current || typeof IntersectionObserver === 'undefined') return;
+    if (!end.current || loading || complete || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting) && !latest.current.loading) latest.current.onLoadMore?.();
+      if (!entries.at(-1)?.isIntersecting) {
+        askedAt.current = undefined;
+        return;
+      }
+      // The last load gave nothing: not again until the end comes into view again.
+      if (askedAt.current === count) return;
+      askedAt.current = count;
+      latest.current?.();
     });
     observer.observe(end.current);
     return () => observer.disconnect();
-  }, []);
+  }, [loading, complete, count]);
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     const action = feedKeyAction(event, index, items.length);
     if (!action) return;
     event.preventDefault();
-    if (action.type === 'focus') root.current?.querySelectorAll<HTMLElement>('article')[action.index]?.focus();
+    if (action.type === 'focus') (root.current?.children[action.index] as HTMLElement | undefined)?.focus();
     else if (action.type === 'loadMore') {
       if (!loading) onLoadMore?.();
     } else if (root.current) focusOutside(root.current, action.to);
   };
 
   return (
-    <div className={className} {...props}>
+    <div {...props} className={className}>
       <div ref={root} role="feed" aria-label={ariaLabel} aria-busy={loading} className={styles.root()}>
         {items.map((item, index) => (
           // Page Up and Page Down on a focusable article: the WAI-ARIA feed.
@@ -88,7 +99,7 @@ export function Feed<T extends { id: string }>({
         ))}
       </div>
       <div ref={end} role="status" className={styles.status()}>
-        {loading ? messages.loadingMore : total !== undefined && items.length >= total ? messages.allLoaded(total) : ''}
+        {loading ? messages.loadingMore : complete ? messages.allLoaded(total) : ''}
       </div>
     </div>
   );

@@ -16,8 +16,10 @@ import {
   domId,
 } from '@frankframework/ui-styles/internal';
 import { useMessages } from '../messages/Messages.js';
+import type { AriaNativeProps } from '../native-props.js';
+import { useControlled } from '../use-controlled.js';
 
-export interface CommandPaletteProps<T extends Command> {
+export interface CommandPaletteProps<T extends Command> extends AriaNativeProps {
   commands: readonly T[];
   /** A command was chosen; the palette closes. */
   onAction: (command: T) => void;
@@ -28,6 +30,8 @@ export interface CommandPaletteProps<T extends Command> {
   shortcut?: boolean;
   /** Default: "Type a command or search". */
   placeholder?: string;
+  /** Classes for the panel. */
+  className?: string;
 }
 
 /**
@@ -47,14 +51,11 @@ export function CommandPalette<T extends Command>({
   onOpenChange,
   shortcut = true,
   placeholder,
+  className,
+  ...props
 }: CommandPaletteProps<T>) {
   const messages = useMessages();
-  const [ownOpen, setOwnOpen] = useState(false);
-  const open = openProp ?? ownOpen;
-  const setOpen = (next: boolean) => {
-    setOwnOpen(next);
-    onOpenChange?.(next);
-  };
+  const [open, setOpen] = useControlled(openProp, false, onOpenChange);
 
   // The latest open state and setter, for the page-wide key listener.
   const latest = useRef({ open, setOpen });
@@ -76,7 +77,12 @@ export function CommandPalette<T extends Command>({
   return (
     <ModalOverlay isOpen={open} onOpenChange={setOpen} isDismissable className={styles.overlay()}>
       <AriaModal className="max-w-full outline-none">
-        <Dialog aria-label={messages.commandPalette} className={styles.dialog()}>
+        <Dialog
+          {...props}
+          role="dialog"
+          aria-label={messages.commandPalette}
+          className={styles.dialog({ class: className })}
+        >
           <Palette
             commands={commands}
             placeholder={placeholder ?? messages.commandPlaceholder}
@@ -106,7 +112,10 @@ function Palette<T extends Command>({
   const [query, setQuery] = useState('');
   const groups = useMemo(() => filterCommands(commands, query), [commands, query]);
   const flat = useMemo(() => flattenCommands(groups), [groups]);
-  const [active, setActive] = useState(() => firstCommand(flat));
+  // By id: the commands can come or change while it is open. Without one, or when it is gone, the first.
+  const [activeId, setActiveId] = useState<string>();
+  const found = flat.findIndex((command) => command.id === activeId && !command.disabled);
+  const active = found < 0 ? firstCommand(flat) : found;
   const styles = commandPalette();
   const optionId = (command: Command) => `${id}-option-${domId(command.id)}`;
   const activeCommand = flat[active] as T | undefined;
@@ -116,7 +125,7 @@ function Palette<T extends Command>({
     const next = nextCommand(event.key, active, flat);
     if (next !== undefined) {
       event.preventDefault();
-      setActive(next);
+      setActiveId(flat[next].id);
       document.getElementById(optionId(flat[next]))?.scrollIntoView({ block: 'nearest' });
     } else if (event.key === 'Enter' && activeCommand && !activeCommand.disabled) {
       event.preventDefault();
@@ -144,7 +153,7 @@ function Palette<T extends Command>({
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
-            setActive(firstCommand(flattenCommands(filterCommands(commands, event.target.value))));
+            setActiveId(undefined);
           }}
           onKeyDown={onKeyDown}
         />
@@ -172,7 +181,7 @@ function Palette<T extends Command>({
                 aria-selected={command === activeCommand}
                 aria-disabled={command.disabled || undefined}
                 className={styles.option()}
-                onPointerMove={() => !command.disabled && setActive(flat.indexOf(command))}
+                onPointerMove={() => !command.disabled && setActiveId(command.id)}
                 onClick={() => !command.disabled && onAction(command)}
               >
                 {command.label}

@@ -1,6 +1,6 @@
 'use client';
 
-import { Children, Fragment, isValidElement, useId, useState, type ComponentProps, type ReactNode } from 'react';
+import { Children, Fragment, isValidElement, useId, type ComponentProps, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronRight, X } from 'lucide-react';
 import {
   checkMark,
@@ -12,8 +12,14 @@ import {
 } from '@frankframework/ui-styles/internal';
 import { useMessages } from '../messages/Messages.js';
 import type { NativeProps } from '../native-props.js';
+import { useControlled } from '../use-controlled.js';
 
 export type { SortDirection, TableCellKind };
+
+export interface TableProps extends ComponentProps<'table'> {
+  /** Lower rows, for long lists. */
+  dense?: boolean;
+}
 
 /**
  * A table built from native elements. Spec: design-system/components/table-row.md and table-cell.md
@@ -37,13 +43,13 @@ export type { SortDirection, TableCellKind };
  * </Table>
  * ```
  */
-export function Table({ className, ...props }: ComponentProps<'table'>) {
-  return <table className={table().root({ class: className })} {...props} />;
+export function Table({ dense, className, ...props }: TableProps) {
+  return <table {...props} className={table({ dense }).root({ class: className })} />;
 }
 
 /** A rounded frame around a table that is not in a card; scrolls sideways when the table is wide. */
 export function TableContainer({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={table().container({ class: className })} {...props} />;
+  return <div {...props} className={table().container({ class: className })} />;
 }
 
 export interface TableHeaderRowProps extends ComponentProps<'tr'> {
@@ -55,7 +61,7 @@ export interface TableHeaderRowProps extends ComponentProps<'tr'> {
 export function TableHeaderRow({ expandable, className, children, ...props }: TableHeaderRowProps) {
   const styles = table();
   return (
-    <tr className={styles.headerRow({ class: className })} {...props}>
+    <tr {...props} className={styles.headerRow({ class: className })}>
       {expandable && <td className={styles.expandCell()} />}
       {children}
     </tr>
@@ -70,16 +76,23 @@ export interface TableHeaderCellProps extends ComponentProps<'th'> {
 }
 
 /** A column header; a button when sortable. */
-export function TableHeaderCell({ sort, onSortChange, className, children, ...props }: TableHeaderCellProps) {
+export function TableHeaderCell({
+  sort,
+  onSortChange,
+  scope = 'col',
+  className,
+  children,
+  ...props
+}: TableHeaderCellProps) {
   const sorted = sort === 'ascending' || sort === 'descending';
   const styles = table({ sorted });
   const Icon = sort === 'ascending' ? ArrowUp : sort === 'descending' ? ArrowDown : ArrowUpDown;
   return (
     <th
-      scope="col"
+      {...props}
+      scope={scope}
       aria-sort={sorted ? sort : undefined}
       className={styles.headerCell({ class: className })}
-      {...props}
     >
       {sort ? (
         <button type="button" className={styles.sortButton()} onClick={() => onSortChange?.(nextSortDirection(sort))}>
@@ -132,19 +145,13 @@ export function TableRow({
 }: TableRowProps) {
   const messages = useMessages();
   const detailsId = useId();
-  const [ownExpanded, setOwnExpanded] = useState(defaultExpanded);
-  const isExpanded = expanded ?? ownExpanded;
+  const [isExpanded, setExpanded] = useControlled(expanded, defaultExpanded, onExpandedChange);
   const hasColumn = details != null || expandable;
   const styles = table({ expanded: isExpanded });
 
-  function toggle() {
-    setOwnExpanded(!isExpanded);
-    onExpandedChange?.(!isExpanded);
-  }
-
   return (
     <>
-      <tr className={styles.row({ class: className })} {...props}>
+      <tr {...props} className={styles.row({ class: className })}>
         {hasColumn && (
           <td className={styles.expandCell()}>
             {details != null && (
@@ -154,7 +161,7 @@ export function TableRow({
                 aria-label={expandLabel ?? messages.details}
                 aria-expanded={isExpanded}
                 aria-controls={isExpanded ? detailsId : undefined}
-                onClick={toggle}
+                onClick={() => setExpanded(!isExpanded)}
               >
                 <ChevronRight className={styles.expandIcon()} aria-hidden />
               </button>
@@ -181,7 +188,7 @@ export interface TableCellProps extends ComponentProps<'td'> {
 
 /** A body cell. */
 export function TableCell({ kind, className, ...props }: TableCellProps) {
-  return <td className={table({ kind }).cell({ class: className })} {...props} />;
+  return <td {...props} className={table({ kind }).cell({ class: className })} />;
 }
 
 export interface CheckMarkProps extends NativeProps<'span'> {
@@ -202,7 +209,7 @@ export function CheckMark({ value, label, className, ...props }: CheckMarkProps)
   const messages = useMessages();
   const mark = checkMarkValue(value);
   return (
-    <span className={checkMark({ value: mark, class: className })} {...props}>
+    <span {...props} className={checkMark({ value: mark, class: className })}>
       {mark === 'yes' ? <Check aria-hidden /> : mark === 'no' ? <X aria-hidden /> : <span aria-hidden="true">—</span>}
       <span className="sr-only">{label ?? messages.checkMarks[mark]}</span>
     </span>
