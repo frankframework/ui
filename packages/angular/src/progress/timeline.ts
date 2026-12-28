@@ -1,5 +1,5 @@
 import { Component, computed, Directive, input } from '@angular/core';
-import { timeline, type TimelineTone } from '@frankframework/ui-styles/internal';
+import { mergeClasses, timeline, type TimelineTone } from '@frankframework/ui-styles/internal';
 
 export type { TimelineTone };
 
@@ -12,8 +12,12 @@ export type { TimelineTone };
  * </ol>
  * ```
  */
-@Directive({ selector: 'ol[ff-timeline]', host: { '[class]': 'classes' } })
+@Directive({ selector: 'ol[ff-timeline]', host: { '[class]': 'hostClasses()' } })
 export class FfTimeline {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   protected readonly classes = timeline().root();
 }
 
@@ -21,7 +25,7 @@ export class FfTimeline {
 @Component({
   selector: 'li[ff-timeline-item]',
   // `title` is the input, not the browser's own tooltip.
-  host: { '[class]': 'styles().item()', '[attr.title]': 'null' },
+  host: { '[class]': 'hostClasses()', '[attr.title]': 'null' },
   template: `
     <span aria-hidden="true" [class]="styles().rail()">
       <span [class]="styles().marker()"
@@ -41,6 +45,10 @@ export class FfTimeline {
   `,
 })
 export class FfTimelineItem {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().item(), this.hostClass()));
+
   readonly title = input.required<string>();
   /** When, as text for the reader: "Today, 14:30". */
   readonly time = input<string>();

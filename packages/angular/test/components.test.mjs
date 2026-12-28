@@ -1,42 +1,9 @@
 // What the browser tests (tests/parity) do not cover: Angular forms, inputs and providers.
-import '@angular/compiler';
-import './dom.mjs';
+import { TestBed, press, render, type, ui } from './render.mjs';
 import assert from 'node:assert/strict';
-import { afterEach, before, test } from 'node:test';
-import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
-import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
-import * as ui from '../dist/fesm2022/frankframework-ui-angular.mjs';
-
-before(() => TestBed.initTestEnvironment(BrowserTestingModule, platformBrowserTesting()));
-afterEach(() => TestBed.resetTestingModule());
-
-/** Renders a template with some state; returns the element and the state. */
-async function render(template, state = {}, providers = []) {
-  class Host {
-    constructor() {
-      Object.assign(this, state);
-    }
-  }
-  // Every component and directive of the package, without the base classes that have no selector.
-  const declarations = Object.values(ui).filter((type) => (type?.ɵcmp ?? type?.ɵdir)?.selectors.length);
-  const Test = Component({
-    selector: 'app-test',
-    template,
-    imports: [...declarations, FormsModule, ReactiveFormsModule],
-  })(Host);
-  TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), ...providers] });
-  const fixture = TestBed.createComponent(Test);
-  await fixture.whenStable();
-  return { element: fixture.nativeElement, fixture, state: fixture.componentInstance };
-}
-
-function type(input, text) {
-  input.value = text;
-  input.dispatchEvent(new window.Event('input', { bubbles: true }));
-  input.dispatchEvent(new window.Event('blur'));
-}
+import { test } from 'node:test';
+import { signal } from '@angular/core';
+import { FormControl, Validators } from '@angular/forms';
 
 test('every control shows the value of its form control, and follows disable()', async () => {
   const options = [
@@ -235,4 +202,54 @@ test('half a date and time, or a wrong date in a range, makes the form control i
   await range.fixture.whenStable();
   assert.deepEqual([start.value, end.value], ['', '']);
   assert.ok(period.valid);
+});
+
+test('a toast with an action stays, and the action also closes it', async () => {
+  const { element, fixture } = await render('<ff-toast title="Deleted" actionLabel="Undo" (action)="undo()" />', {
+    undo() {
+      this.undone = true;
+    },
+  });
+  [...element.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Undo').click();
+  assert.equal(fixture.componentInstance.undone, true);
+
+  const toasts = TestBed.inject(ui.FfToasts);
+  let undone = 0;
+  toasts.show({ title: 'Deleted', action: { label: 'Undo', onAction: () => undone++ } });
+  assert.equal(toasts.toasts()[0].action.label, 'Undo');
+  assert.equal(undone, 0);
+});
+
+test('a grid without rows says so, or that it is loading', async () => {
+  const loading = signal(true);
+  const { element, fixture } = await render(
+    '<ff-data-grid aria-label="x" [columns]="columns" [rows]="[]" [loading]="loading()" emptyText="No match" />',
+    { loading, columns: [{ key: 'id', label: 'Id' }] },
+  );
+  const grid = element.querySelector('[role=grid]');
+  assert.equal(grid.getAttribute('aria-busy'), 'true');
+  assert.match(grid.tBodies[0].textContent, /Loading/);
+  loading.set(false);
+  await fixture.whenStable();
+  assert.equal(grid.hasAttribute('aria-busy'), false);
+  assert.match(grid.tBodies[0].textContent, /No match/);
+});
+
+test('titles take the heading level of the page', async () => {
+  const { element } = await render(
+    '<ff-card title="a" level="2" /><ff-card title="b" /><ff-empty-state title="c" level="4" /><section ff-page-section title="d" level="3"></section>',
+  );
+  const levels = [...element.querySelectorAll('h2, h3')].map((title) => title.getAttribute('aria-level'));
+  assert.deepEqual(levels, ['2', null, '4', '3']);
+});
+
+test('the active command of an open palette stays when the list changes', async () => {
+  const commands = signal(['b', 'c'].map((id) => ({ id, label: id })));
+  const { fixture } = await render('<ff-command-palette [open]="true" [commands]="commands()" />', { commands });
+  await fixture.whenStable();
+  const search = document.querySelector('[role=combobox]');
+  press(search, 'ArrowDown');
+  commands.set([{ id: 'a', label: 'a' }, ...commands()]);
+  await fixture.whenStable();
+  assert.match(document.querySelector('[role=option][aria-selected=true]').textContent, /c/);
 });

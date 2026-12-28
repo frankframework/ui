@@ -1,5 +1,5 @@
-import { Component, input, inject } from '@angular/core';
-import { filterToolbar } from '@frankframework/ui-styles/internal';
+import { Component, input, inject, computed } from '@angular/core';
+import { mergeClasses, filterToolbar } from '@frankframework/ui-styles/internal';
 import { FF_MESSAGES } from '../messages/messages';
 
 /**
@@ -15,10 +15,14 @@ import { FF_MESSAGES } from '../messages/messages';
  */
 @Component({
   selector: 'ff-filter-toolbar',
-  host: { '[class]': 'classes', role: 'group', '[attr.aria-label]': 'label() ?? messages().filters' },
+  host: { '[class]': 'hostClasses()', role: 'group', '[attr.aria-label]': 'label() ?? messages().filters' },
   template: '<ng-content />',
 })
 export class FfFilterToolbar {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   /** Default: "Filters". */
   readonly label = input<string>();
 

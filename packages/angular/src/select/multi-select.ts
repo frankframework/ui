@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { LucideCheck, LucideChevronDown } from '@lucide/angular';
-import { chosenLabels, multiSelect } from '@frankframework/ui-styles/internal';
+import { mergeClasses, chosenLabels, multiSelect } from '@frankframework/ui-styles/internal';
 import { FfFormField } from '../form-field/form-field';
 import { FormControlBase } from '../forms/form-control';
 import { FF_MESSAGES } from '../messages/messages';
@@ -45,10 +45,14 @@ import type { SelectOption } from './select';
     LucideChevronDown,
   ],
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FfMultiSelect), multi: true }],
-  host: { '[class]': 'styles().root()', '[attr.aria-label]': 'null' },
+  host: { '[class]': 'hostClasses()', '[attr.aria-label]': 'null' },
   templateUrl: './multi-select.html',
 })
 export class FfMultiSelect extends FormControlBase<string[]> {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   private static nextId = 0;
   private readonly id = `ff-multi-select-${FfMultiSelect.nextId++}`;
   /** Inside a form field: labelled, described and marked invalid by the field. */
@@ -107,9 +111,12 @@ export class FfMultiSelect extends FormControlBase<string[]> {
   /** Called by the listbox when the user picks an option, or takes one back. */
   protected onSelect(values: string[]): void {
     const chosen = new Set(values);
-    const value = this.options()
-      .map((option) => option.value)
-      .filter((option) => chosen.has(option));
+    const options = this.options().map((option) => option.value);
+    // In the order of the options. A value without an option (gone, or not loaded yet) stays: nobody took it back.
+    const value = [
+      ...options.filter((option) => chosen.has(option)),
+      ...this.value().filter((other) => !options.includes(other)),
+    ];
     this.value.set(value);
     this.onChange(value);
   }

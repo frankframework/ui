@@ -53,7 +53,7 @@ function defaultLocale(): string {
   selector: 'ff-number-field',
   imports: [LucideMinus, LucidePlus],
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FfNumberField), multi: true }],
-  host: { class: 'block', '[attr.aria-label]': 'null' },
+  host: { class: 'block', '[attr.aria-label]': 'null', '[attr.name]': 'null' },
   template: `
     <div
       role="group"
@@ -67,7 +67,7 @@ function defaultLocale(): string {
         autocomplete="off"
         autocorrect="off"
         spellcheck="false"
-        aria-roledescription="Number field"
+        [attr.aria-roledescription]="messages().numberField"
         [id]="inputId"
         [attr.inputmode]="inputMode()"
         [attr.aria-label]="ariaLabel() || null"
@@ -112,6 +112,10 @@ function defaultLocale(): string {
         <svg lucidePlus aria-hidden="true"></svg>
       </button>
     </div>
+    @if (name(); as name) {
+      <!-- The number itself: what shows is written in the user's language (1.000,5). -->
+      <input type="hidden" [name]="name" [value]="value() ?? ''" [disabled]="isDisabled()" />
+    }
   `,
 })
 export class FfNumberField extends FormControlBase<number | null> {
@@ -126,6 +130,8 @@ export class FfNumberField extends FormControlBase<number | null> {
   readonly placeholder = input<string>();
   /** Accessible name, needed outside a form field. */
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
+  /** Submits the number with a native form, under this name. */
+  readonly name = input<string>();
 
   /** Inside a form field: labelled, described and marked invalid by the field. */
   protected readonly field = inject(FfFormField, { optional: true });
@@ -210,7 +216,8 @@ export class FfNumberField extends FormControlBase<number | null> {
       this.value.set(next);
       this.onChange(next);
     }
-    this.show(this.format(value));
+    // The value now, not what was asked for: the app may have taken it back.
+    this.show(this.format(this.numberValue()));
   }
 
   /** Parses, clamps and rounds what was typed, as React Aria's commit. */

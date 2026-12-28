@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import { LucideChevronRight } from '@lucide/angular';
 import {
+  mergeClasses,
   tree,
   treeKeyAction,
   treePath,
@@ -28,11 +29,22 @@ import {
 export type { TreeNode } from '@frankframework/ui-styles/internal';
 
 /**
- * Content of a row instead of its label, for an icon or a badge: `<ng-template ff-tree-item let-item>`.
- * Keep the label as its text.
+ * Content of a row instead of its label, for an icon or a badge: `<ng-template ff-tree-item [itemOf]="nodes" let-item>`.
+ * Keep the label as its text. `itemOf` gives `let-item` the type of your items.
  */
 @Directive({ selector: 'ng-template[ff-tree-item]' })
-export class FfTreeItem {}
+export class FfTreeItem<T extends TreeNode> {
+  /** The tree's items, for the type of `let-item` only. */
+  readonly itemOf = input<readonly T[]>();
+
+  /** Tells the template compiler the type of `let-item`. */
+  static ngTemplateContextGuard<T extends TreeNode>(
+    _item: FfTreeItem<T>,
+    _context: unknown,
+  ): _context is { $implicit: T } {
+    return true;
+  }
+}
 
 /**
  * Nested items that open and close, such as adapters, folders or configurations. One Tab stop; the arrow keys
@@ -46,7 +58,7 @@ export class FfTreeItem {}
 @Component({
   selector: 'ff-tree',
   imports: [LucideChevronRight, NgTemplateOutlet],
-  host: { role: 'tree', '[class]': 'styles.root()' },
+  host: { role: 'tree', '[class]': 'hostClasses()' },
   template: `
     @for (item of visible(); track item.node.id) {
       <div
@@ -82,9 +94,13 @@ export class FfTreeItem {}
     }
   `,
 })
-export class FfTree {
+export class FfTree<T extends TreeNode> {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.root(), this.hostClass()));
+
   /** The items; `children` makes an item open and close. Ids are unique in the whole tree. */
-  readonly items = input.required<readonly TreeNode[]>();
+  readonly items = input.required<readonly T[]>();
   /** Id of the selected item. */
   readonly selected = model<string>();
   /** Ids of the open items. Default: closed, except the path to the selected item. */

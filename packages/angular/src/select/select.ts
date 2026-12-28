@@ -4,7 +4,7 @@ import { Listbox, Option } from '@angular/aria/listbox';
 import { Component, computed, forwardRef, inject, input, model, signal } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { LucideCheck, LucideChevronDown } from '@lucide/angular';
-import { select } from '@frankframework/ui-styles/internal';
+import { mergeClasses, select } from '@frankframework/ui-styles/internal';
 import { FfFormField } from '../form-field/form-field';
 import { FormControlBase } from '../forms/form-control';
 import { FF_MESSAGES } from '../messages/messages';
@@ -38,10 +38,14 @@ export interface SelectOption {
     LucideChevronDown,
   ],
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FfSelect), multi: true }],
-  host: { '[class]': 'styles().root()', '[attr.aria-label]': 'null' },
+  host: { '[class]': 'hostClasses()', '[attr.aria-label]': 'null', '[attr.name]': 'null' },
   templateUrl: './select.html',
 })
 export class FfSelect extends FormControlBase<string | null> {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   private static nextId = 0;
   private readonly id = `ff-select-${FfSelect.nextId++}`;
   /** Inside a form field: labelled, described and marked invalid by the field. */
@@ -54,6 +58,8 @@ export class FfSelect extends FormControlBase<string | null> {
   readonly placeholder = input<string>();
   /** Accessible name, required when there is no visible label. */
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
+  /** Submits the value with a native form, under this name. */
+  readonly name = input<string>();
   /** Selected value. Two-way bindable: `[(value)]`. */
   readonly value = model<string | null>(null);
 
@@ -81,9 +87,14 @@ export class FfSelect extends FormControlBase<string | null> {
 
   /** Called by the listbox when the user picks an option. */
   protected onSelect(values: string[]): void {
-    const value = values[0] ?? null;
-    this.value.set(value);
-    this.onChange(value);
+    // Nothing selected: the chosen option was chosen again, which unselects it in the listbox; here it stays. Or the
+    // app took that option away; then the user has not chosen anything.
+    const [value = this.value()] = values;
+    if (!this.options().some((option) => option.value === value)) return;
+    if (value !== this.value()) {
+      this.value.set(value);
+      this.onChange(value);
+    }
     this.expanded.set(false);
   }
 

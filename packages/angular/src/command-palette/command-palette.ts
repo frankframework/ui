@@ -52,7 +52,7 @@ let nextId = 0;
   host: { class: 'hidden' },
   template: `
     <ng-template #content>
-      <div [class]="styles.dialog()">
+      <div [class]="styles.dialog({ class: panelClass() })">
         <div [class]="styles.search()">
           <svg lucideSearch aria-hidden="true"></svg>
           <input
@@ -92,7 +92,7 @@ let nextId = 0;
                   [attr.aria-selected]="command === activeCommand()"
                   [attr.aria-disabled]="command.disabled || null"
                   [class]="styles.option()"
-                  (pointermove)="command.disabled || active.set(flat().indexOf(command))"
+                  (pointermove)="command.disabled || activeId.set(command.id)"
                   (click)="command.disabled || run(command)"
                 >
                   {{ command.label }}
@@ -111,16 +111,18 @@ let nextId = 0;
     </ng-template>
   `,
 })
-export class FfCommandPalette {
-  readonly commands = input.required<readonly Command[]>();
+export class FfCommandPalette<T extends Command = Command> {
+  readonly commands = input.required<readonly T[]>();
   /** Two-way bindable: `[(open)]`. Ctrl+K or Cmd+K toggles it, unless `shortcut` is false. */
   readonly open = model(false);
   /** Listen for Ctrl+K and Cmd+K on the page. */
   readonly shortcut = input(true, { transform: booleanAttribute });
   /** Default: "Type a command or search". */
   readonly placeholder = input<string>();
+  /** Classes of the app for the panel, which win from its own. The element itself shows nothing. */
+  readonly panelClass = input('');
   /** A command was chosen; the palette closes. */
-  readonly action = output<Command>();
+  readonly action = output<T>();
 
   protected readonly messages = inject(FF_MESSAGES);
   protected readonly id = `ff-command-palette-${nextId++}`;
@@ -128,8 +130,14 @@ export class FfCommandPalette {
   protected readonly query = signal('');
   protected readonly groups = computed(() => filterCommands(this.commands(), this.query()));
   protected readonly flat = computed(() => flattenCommands(this.groups()));
-  protected readonly active = signal(-1);
-  protected readonly activeCommand = computed(() => this.flat()[this.active()]);
+  /** By id: the list can change while the palette is open. Gone from it, the first one is active. */
+  protected readonly activeId = signal<string | undefined>(undefined);
+  protected readonly active = computed(() => {
+    const flat = this.flat();
+    const index = flat.findIndex((command) => command.id === this.activeId() && !command.disabled);
+    return index < 0 ? firstCommand(flat) : index;
+  });
+  protected readonly activeCommand = computed((): T | undefined => this.flat()[this.active()]);
 
   private readonly dialog = inject(Dialog);
   private readonly overlay = inject(Overlay);
@@ -138,6 +146,7 @@ export class FfCommandPalette {
   private readonly content = viewChild.required<TemplateRef<unknown>>('content');
   private readonly search = viewChild<ElementRef<HTMLInputElement>>('search');
   private ref: DialogRef | null = null;
+  private destroyed = false;
 
   constructor() {
     effect(() => {
@@ -151,7 +160,12 @@ export class FfCommandPalette {
       this.open.set(!this.open());
     };
     document.addEventListener('keydown', onKey);
-    inject(DestroyRef).onDestroy(() => document.removeEventListener('keydown', onKey));
+    // The CDK keeps a dialog open when its opener goes, and the page inert under it.
+    inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('keydown', onKey);
+      this.destroyed = true;
+      this.ref?.close();
+    });
   }
 
   protected optionId(command: Command): string {
@@ -161,7 +175,7 @@ export class FfCommandPalette {
   private show(): void {
     // The search starts empty every time, with the first command active.
     this.query.set('');
-    this.active.set(firstCommand(this.flat()));
+    this.activeId.set(undefined);
     const ref = this.dialog.open(this.content(), {
       ariaLabel: this.messages().commandPalette,
       autoFocus: false,
@@ -170,7 +184,7 @@ export class FfCommandPalette {
     });
     ref.closed.subscribe(() => {
       this.ref = null;
-      this.open.set(false);
+      if (!this.destroyed) this.open.set(false);
     });
     this.ref = ref;
     // Render the dialog now, then type in it.
@@ -180,10 +194,10 @@ export class FfCommandPalette {
 
   protected onQuery(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);
-    this.active.set(firstCommand(this.flat()));
+    this.activeId.set(undefined);
   }
 
-  protected run(command: Command): void {
+  protected run(command: T): void {
     this.open.set(false);
     this.action.emit(command);
   }
@@ -194,7 +208,7 @@ export class FfCommandPalette {
     const next = nextCommand(event.key, this.active(), flat);
     if (next !== undefined) {
       event.preventDefault();
-      this.active.set(next);
+      this.activeId.set(flat[next].id);
       // Render now (the list is in the CDK overlay, outside this view), so the next key sees the new option.
       this.app.tick();
       document.getElementById(this.optionId(flat[next]))?.scrollIntoView({ block: 'nearest' });

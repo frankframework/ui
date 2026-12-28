@@ -1,7 +1,7 @@
-import { Component, ElementRef, forwardRef, input, model, viewChild, inject } from '@angular/core';
+import { Component, ElementRef, forwardRef, input, model, viewChild, inject, computed } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { LucideSearch, LucideX } from '@lucide/angular';
-import { search, isComposing } from '@frankframework/ui-styles/internal';
+import { mergeClasses, search, isComposing } from '@frankframework/ui-styles/internal';
 import { FormControlBase } from '../forms/form-control';
 import { FF_MESSAGES } from '../messages/messages';
 import { FfFormField } from '../form-field/form-field';
@@ -18,12 +18,13 @@ import { FfFormField } from '../form-field/form-field';
   selector: 'ff-search',
   imports: [LucideSearch, LucideX],
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FfSearch), multi: true }],
-  host: { '[class]': 'styles.root()', '[attr.aria-label]': 'null' },
+  host: { '[class]': 'hostClasses()', '[attr.aria-label]': 'null', '[attr.name]': 'null' },
   template: `
     <svg lucideSearch [class]="styles.icon()" aria-hidden="true"></svg>
     <input
       #input
       type="search"
+      [attr.name]="name()"
       [attr.id]="field?.controlId"
       [attr.aria-label]="ariaLabel() ?? (field ? null : messages().search)"
       [attr.aria-describedby]="field?.describedBy()"
@@ -52,11 +53,17 @@ import { FfFormField } from '../form-field/form-field';
   `,
 })
 export class FfSearch extends FormControlBase<string> {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.root(), this.hostClass()));
+
   /** The text. Two-way bindable: `[(value)]`. */
   readonly value = model('');
   readonly placeholder = input('');
   /** Accessible name, for when there is no visible label. Default: "Search", or the label of its form field. */
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
+  /** Submits the text with a native form, under this name. */
+  readonly name = input<string>();
 
   protected readonly messages = inject(FF_MESSAGES);
   protected readonly field = inject(FfFormField, { optional: true });
@@ -66,6 +73,9 @@ export class FfSearch extends FormControlBase<string> {
   protected change(value: string): void {
     this.value.set(value);
     this.onChange(value);
+    // The app may have taken it back: then no signal changed, and the browser still shows what was typed.
+    const input = this.input().nativeElement;
+    if (input.value !== this.value()) input.value = this.value();
   }
 
   protected clear(): void {

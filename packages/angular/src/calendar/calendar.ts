@@ -6,6 +6,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   forwardRef,
   inject,
@@ -22,6 +23,7 @@ import {
 import { NG_VALUE_ACCESSOR, NG_VALIDATORS, type ValidationErrors, type Validator } from '@angular/forms';
 import { LucideCalendarDays, LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
 import {
+  mergeClasses,
   addMonths,
   calendar,
   calendarKeyAction,
@@ -66,7 +68,7 @@ const browserLocale = () => (typeof navigator !== 'undefined' ? navigator.langua
   host: {
     '[attr.role]': "ariaLabel() ? 'group' : null",
     '[attr.aria-label]': 'ariaLabel() ?? null',
-    '[class]': 'styles.root()',
+    '[class]': 'hostClasses()',
   },
   template: `
     <div [class]="styles.header()">
@@ -123,6 +125,10 @@ const browserLocale = () => (typeof navigator !== 'undefined' ? navigator.langua
   `,
 })
 export class FfCalendar {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.root(), this.hostClass()));
+
   /** The chosen date, as ISO (`2026-12-21`), or null. Two-way bindable: `[(value)]`. */
   readonly value = model<string | null>(null);
   /** Earliest date that can be chosen (ISO). */
@@ -145,7 +151,8 @@ export class FfCalendar {
   /** The day with the Tab stop; its month is shown. It follows a new value, and stays when that is null. */
   readonly focused = linkedSignal<string | null, string>({
     source: this.value,
-    computation: (value, previous) => clampIsoDate(value ?? previous?.value ?? todayIso(), this.min(), this.max()),
+    computation: (value, previous) =>
+      clampIsoDate((parseIsoDate(value) && value) || previous?.value || todayIso(), this.min(), this.max()),
   });
   protected readonly labels = computed(() => calendarLabels(browserLocale(), this.focused(), this.firstDay()));
   protected readonly weeks = computed(() => monthGrid(this.focused(), this.firstDay()));
@@ -201,11 +208,20 @@ export class FfCalendar {
 }
 
 /**
+ * The text for a new value. Text that the user typed stays when it made the value null: wrong text, to correct. (It is
+ * typed when it is not the text of the value before.)
+ */
+function textOf(value: string | null, previous?: { source: string | null; value: string }): string {
+  return value === null && previous && previous.value !== (previous.source ?? '') ? previous.value : (value ?? '');
+}
+
+/**
  * A date, typed as `YYYY-MM-DD` or chosen in a calendar. The button opens the calendar in a popover with the
  * chosen (or today's) day focused; choosing a day closes it and focus returns to the button. Typed dates are
  * checked when the field is left or Enter is pressed; one that is not a date, or out of range, keeps its text to
- * correct, marks the field invalid and makes the value null, so the old date is never submitted by mistake. In an
- * Angular form the control then has the error `ffDate`. Works with `[(value)]` too. Shared with React (ADR 0003).
+ * correct, marks the field invalid and makes the value null, so the old date is never submitted by mistake. A value
+ * from the app that is out of range is marked too, but stays: only the user's own edits change a value. In an Angular
+ * form the control then has the error `ffDate`. Works with `[(value)]` too. Shared with React (ADR 0003).
  *
  * ```html
  * <ff-form-field label="Start date"><ff-date-picker min="2026-01-01" [(value)]="start" /></ff-form-field>
@@ -218,7 +234,7 @@ export class FfCalendar {
     { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FfDatePicker), multi: true },
     { provide: NG_VALIDATORS, useExisting: forwardRef(() => FfDatePicker), multi: true },
   ],
-  host: { '[class]': 'styles().root()', '[attr.aria-label]': 'null' },
+  host: { '[class]': 'hostClasses()', '[attr.aria-label]': 'null' },
   template: `
     <div #group role="group" [attr.aria-disabled]="isDisabled() || null" [class]="styles().group()">
       <input
@@ -245,7 +261,7 @@ export class FfCalendar {
       <button
         #button
         type="button"
-        [attr.aria-label]="messages().chooseDate"
+        [attr.aria-label]="messages().chooseDate(label())"
         aria-haspopup="dialog"
         [attr.aria-expanded]="open()"
         [disabled]="isDisabled()"
@@ -261,13 +277,13 @@ export class FfCalendar {
     <ng-template #panel>
       <div
         role="dialog"
-        [attr.aria-label]="messages().chooseDate"
+        [attr.aria-label]="messages().chooseDate(label())"
         tabindex="-1"
         cdkTrapFocus
         [class]="styles().popover()"
       >
         <ff-calendar
-          [value]="validValue()"
+          [value]="value()"
           [min]="min()"
           [max]="max()"
           [firstDay]="firstDay()"
@@ -279,6 +295,10 @@ export class FfCalendar {
   `,
 })
 export class FfDatePicker extends FormControlBase<string | null> implements Validator {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   /** The date, as ISO (`2026-12-21`), or null when empty. Two-way bindable: `[(value)]`. */
   readonly value = model<string | null>(null);
   readonly min = input<string>();
@@ -299,11 +319,13 @@ export class FfDatePicker extends FormControlBase<string | null> implements Vali
 
   protected readonly messages = inject(FF_MESSAGES);
   protected readonly field = inject(FfFormField, { optional: true });
-  /** Why what was typed cannot be chosen. Until the next date, or a new value from outside. */
-  private readonly problem = linkedSignal<string | null, DateProblem | null>({
-    source: this.value,
-    computation: (value, previous) => (value === null ? (previous?.value ?? null) : null),
-  });
+  protected readonly label = computed(() => this.field?.label() ?? this.ariaLabel() ?? '');
+  /** What the field shows: the value, or what is being typed. Wrong text stays, to correct it. */
+  protected readonly text = linkedSignal<string | null, string>({ source: this.value, computation: textOf });
+  /** The text when it was last checked: on Enter, on leaving the field, or with a new value. */
+  private readonly checked = linkedSignal<string | null, string>({ source: this.value, computation: textOf });
+  /** Why the checked text cannot be chosen. Computed, so it is right again when `min` or `max` changes. */
+  private readonly problem = computed(() => this.wrong(this.min(), this.max())?.problem ?? null);
   /** Not next to an error of the form field, which says it in the app's own words. */
   protected readonly explanation = computed(() => {
     const problem = this.problem();
@@ -313,13 +335,7 @@ export class FfDatePicker extends FormControlBase<string | null> implements Vali
   protected readonly describedBy = computed(
     () => [this.field?.describedBy(), this.explanation() && this.problemId].filter(Boolean).join(' ') || null,
   );
-  /** What the field shows: the value, or what is being typed. Wrong text stays, to correct it. */
-  protected readonly text = linkedSignal<string | null, string>({
-    source: this.value,
-    computation: (value, previous) => (previous && untracked(this.problem) ? previous.value : (value ?? '')),
-  });
   protected readonly invalid = computed(() => this.problem() !== null || !!this.field?.invalid());
-  protected readonly validValue = computed(() => (parseIsoDate(this.value()) ? this.value() : null));
   protected readonly styles = computed(() => datePicker({ invalid: this.invalid(), disabled: this.isDisabled() }));
   protected readonly open = signal(false);
 
@@ -334,28 +350,46 @@ export class FfDatePicker extends FormControlBase<string | null> implements Vali
   constructor() {
     super();
     inject(DestroyRef).onDestroy(() => this.overlayRef?.dispose());
+    effect(() => {
+      const problem = this.problem();
+      untracked(() => {
+        // A new `min` or `max` made the text right: now it is the value.
+        if (!problem && this.value() === null && this.checked()) this.choose(this.typedDate());
+        this.check();
+      });
+    });
+  }
+
+  /** The checked text and why it cannot be chosen. A picker with this field as a part asks it with its own limits. */
+  wrong(min?: string, max?: string): { text: string; problem: DateProblem } | null {
+    const text = this.checked();
+    const problem = text ? dateProblem(this.typedDate(), min, max) : null;
+    return problem && { text, problem };
+  }
+
+  private typedDate(): string | null {
+    return parseTypedDate(this.checked(), browserLocale());
   }
 
   protected choose(date: string | null): void {
-    this.problem.set(null);
-    this.set(date);
-    this.text.set(date ?? '');
+    this.set(date, date ?? '');
   }
 
   protected commit(): void {
     this.onTouched();
     const typed = this.text().trim();
-    const date = parseTypedDate(typed, browserLocale());
-    const problem = typed ? dateProblem(date, this.min(), this.max()) : null;
+    // Only what the user changed: going through the field must not change a value, not even a wrong one.
+    if (typed === this.checked()) return;
+    const before = this.problem();
+    this.checked.set(typed);
+    const problem = this.problem();
     if (!problem) {
-      this.choose(date);
+      this.choose(this.typedDate());
     } else {
-      // Once per mistake, not again each time the field is left.
-      if (problem !== this.problem())
-        announce(this.messages().fieldError(this.field?.label() ?? this.ariaLabel() ?? '', this.explain(problem)));
-      this.problem.set(problem);
+      // Once per mistake, not again for every try.
+      if (problem !== before) announce(this.messages().fieldError(this.label(), this.explain(problem)));
+      this.set(null, typed);
       this.invalidDate.emit({ text: typed, problem });
-      this.set(null);
     }
     // Render now, as React does, so the field is marked before the next key.
     this.changeDetector.detectChanges();
@@ -368,13 +402,22 @@ export class FfDatePicker extends FormControlBase<string | null> implements Vali
     return messages.dateNotADate;
   }
 
-  private set(date: string | null): void {
+  /** The text first: whoever hears of the new value may look at what is wrong, or write another value. */
+  private set(date: string | null, text: string): void {
+    this.text.set(text);
+    this.checked.set(text);
     if (date !== this.value()) {
       this.value.set(date);
       this.onChange(date);
+    } else {
+      // The value stays null, but the text may have become wrong, or right.
+      this.check();
     }
-    // Also when the value stays null: the text may have become wrong, or right.
-    this.onValidatorChange();
+  }
+
+  /** Asks the form to look again, when what is wrong is not what it knows. */
+  private check(): void {
+    if (JSON.stringify(this.wrong(this.min(), this.max())) !== this.reported) this.onValidatorChange();
   }
 
   protected toggle(): void {
@@ -414,18 +457,21 @@ export class FfDatePicker extends FormControlBase<string | null> implements Vali
   }
 
   writeValue(value: string | null): void {
-    this.problem.set(null);
     this.value.set(value ?? null);
     // Also when the value was null already: a form that resets clears wrong text too.
     this.text.set(value ?? '');
+    this.checked.set(value ?? '');
   }
 
   // ── Validator: a form with a wrong date is invalid ──
   private onValidatorChange: () => void = () => undefined;
+  /** What the form knows. Angular forms count every check as a change, so only ask for one when this is outdated. */
+  private reported = 'null';
 
   validate(): ValidationErrors | null {
-    const problem = this.problem();
-    return problem ? { ffDate: { text: this.text(), problem } } : null;
+    const wrong = this.wrong(this.min(), this.max());
+    this.reported = JSON.stringify(wrong);
+    return wrong && { ffDate: wrong };
   }
   registerOnValidatorChange(fn: () => void): void {
     this.onValidatorChange = fn;

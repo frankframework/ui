@@ -23,6 +23,7 @@ import {
   LucideX,
 } from '@lucide/angular';
 import {
+  mergeClasses,
   checkMark,
   checkMarkValue,
   nextSortDirection,
@@ -61,26 +62,37 @@ let nextId = 0;
  */
 @Directive({
   selector: 'table[ff-table]',
-  host: { '[class]': 'classes' },
+  host: { '[class]': 'hostClasses()' },
 })
 export class FfTable {
-  protected readonly classes = table().root();
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes(), this.hostClass()));
+
+  /** Lower rows, for long lists. */
+  readonly dense = input(false, { transform: booleanAttribute });
+
+  protected readonly classes = computed(() => table({ dense: this.dense() }).root());
 }
 
 /** A rounded frame around a table that is not in a card; scrolls sideways when the table is wide. */
 @Component({
   selector: 'ff-table-container',
-  host: { '[class]': 'classes', class: 'block' },
+  host: { '[class]': 'hostClasses()', class: 'block' },
   template: '<ng-content />',
 })
 export class FfTableContainer {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   protected readonly classes = table().container();
 }
 
 /** The header row. Set `expandable` when the rows have details, to keep the column for their button. */
 @Component({
   selector: 'tr[ff-header-row]',
-  host: { '[class]': 'styles.headerRow()' },
+  host: { '[class]': 'hostClasses()' },
   template: `
     @if (expandable()) {
       <td [class]="styles.expandCell()"></td>
@@ -89,6 +101,10 @@ export class FfTableContainer {
   `,
 })
 export class FfTableHeaderRow {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.headerRow(), this.hostClass()));
+
   readonly expandable = input(false, { transform: booleanAttribute });
 
   protected readonly styles = table();
@@ -102,7 +118,7 @@ export class FfTableHeaderRow {
   selector: 'th[ff-header-cell]',
   imports: [NgTemplateOutlet, LucideArrowDown, LucideArrowUp, LucideArrowUpDown],
   host: {
-    '[class]': 'styles().headerCell()',
+    '[class]': 'hostClasses()',
     scope: 'col',
     '[attr.aria-sort]': "sort() === 'ascending' || sort() === 'descending' ? sort() : null",
   },
@@ -129,6 +145,10 @@ export class FfTableHeaderRow {
   `,
 })
 export class FfTableHeaderCell {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().headerCell(), this.hostClass()));
+
   /** Makes the column sortable. `none`: sortable, not sorted. */
   readonly sort = model<SortDirection>();
 
@@ -146,7 +166,7 @@ export class FfTableHeaderCell {
 @Component({
   selector: 'tr[ff-row]',
   imports: [NgTemplateOutlet, LucideChevronRight],
-  host: { '[class]': 'styles().row()' },
+  host: { '[class]': 'hostClasses()' },
   template: `
     @if (details() || expandable()) {
       <td [class]="styles().expandCell()">
@@ -176,6 +196,10 @@ export class FfTableHeaderCell {
   `,
 })
 export class FfTableRow {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().row(), this.hostClass()));
+
   /** Shown in a row below this one when expanded. */
   readonly details = input<TemplateRef<unknown>>();
   /** Keeps the column for the details button, without details. */
@@ -211,9 +235,13 @@ export class FfTableRow {
 /** A body cell. `kind` sets the text style; `actions` right-aligns buttons. */
 @Directive({
   selector: 'td[ff-cell]',
-  host: { '[class]': 'classes()' },
+  host: { '[class]': 'hostClasses()' },
 })
 export class FfTableCell {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes(), this.hostClass()));
+
   /** Default: `text`. */
   readonly kind = input<TableCellKind>('text');
 
@@ -230,7 +258,7 @@ export class FfTableCell {
 @Component({
   selector: 'ff-check-mark',
   imports: [LucideCheck, LucideX],
-  host: { '[class]': 'classes()' },
+  host: { '[class]': 'hostClasses()' },
   template: `
     @switch (mark()) {
       @case ('yes') {
@@ -247,6 +275,10 @@ export class FfTableCell {
   `,
 })
 export class FfCheckMark {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes(), this.hostClass()));
+
   /** `true` yes, `false` no, `null` or `undefined` not set. */
   readonly value = input<boolean | null>();
   /** What screen readers hear. Default: "Yes", "No" or "Not set". */

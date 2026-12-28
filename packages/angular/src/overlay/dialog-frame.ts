@@ -1,6 +1,16 @@
 import { Dialog, type DialogRef } from '@angular/cdk/dialog';
 import type { PositionStrategy } from '@angular/cdk/overlay';
-import { Directive, effect, inject, input, model, TemplateRef, viewChild, type Signal } from '@angular/core';
+import {
+  DestroyRef,
+  Directive,
+  effect,
+  inject,
+  input,
+  model,
+  TemplateRef,
+  viewChild,
+  type Signal,
+} from '@angular/core';
 import { iconButton, type drawer, type modal } from '@frankframework/ui-styles/internal';
 import { FF_MESSAGES } from '../messages/messages';
 import { onOverlayEscape } from './overlay-escape';
@@ -10,7 +20,7 @@ let nextId = 0;
 /** The template of modal and drawer: header, body and footer. */
 export const dialogTemplate = `
     <ng-template #content>
-      <div [class]="styles().dialog()">
+      <div [class]="styles().dialog({ class: panelClass() })">
         <div [class]="styles().header()">
           <div [class]="styles().titles()">
             <h2 [id]="titleId" [class]="styles().title()">{{ title() }}</h2>
@@ -40,10 +50,13 @@ export abstract class DialogFrame {
    * lose what was typed. Escape and the close button always work.
    */
   readonly dismissable = input<boolean>();
+  /** Classes of the app for the panel, which win from its own: `w-200` makes it wider. The element itself shows nothing. */
+  readonly panelClass = input('');
 
   private readonly dialog = inject(Dialog);
   private readonly content = viewChild.required<TemplateRef<unknown>>('content');
   private ref: DialogRef | null = null;
+  private destroyed = false;
 
   protected readonly messages = inject(FF_MESSAGES);
   protected readonly titleId = `ff-modal-${nextId++}-title`;
@@ -55,6 +68,11 @@ export abstract class DialogFrame {
     effect(() => {
       if (this.open() && !this.ref) this.show();
       if (!this.open() && this.ref) this.ref.close();
+    });
+    // The CDK keeps a dialog open when its opener goes (another route, an @if), and the page inert under it.
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      this.ref?.close();
     });
   }
 
@@ -85,7 +103,7 @@ export abstract class DialogFrame {
     onOverlayEscape(ref.overlayRef, () => ref.close());
     ref.closed.subscribe(() => {
       this.ref = null;
-      this.open.set(false);
+      if (!this.destroyed) this.open.set(false);
     });
     this.ref = ref;
   }

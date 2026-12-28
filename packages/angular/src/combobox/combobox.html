@@ -31,6 +31,9 @@
     <svg lucideChevronDown [class]="styles().icon()" aria-hidden="true"></svg>
   </button>
 </div>
+@if (name(); as name) {
+  <input type="hidden" [name]="name" [value]="value() ?? ''" [disabled]="isDisabled()" />
+}
 
 <ng-template ngComboboxPopup [combobox]="combobox">
   <ng-template
@@ -48,7 +51,7 @@
         focusMode="activedescendant"
         selectionMode="explicit"
         [activeDescendant]="listbox.activeDescendant()"
-        [value]="value() ? [value()!] : []"
+        [value]="value() === null ? [] : [value()!]"
         (valueChange)="onSelect($event)"
         [class]="styles().list()"
       >

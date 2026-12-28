@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { progressBar, type ProgressTone } from '@frankframework/ui-styles/internal';
+import { mergeClasses, progressBar, type ProgressTone } from '@frankframework/ui-styles/internal';
 
 let nextId = 0;
 
@@ -13,7 +13,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'ff-progress-bar',
-  host: { '[class]': 'styles().root()' },
+  host: { '[class]': 'hostClasses()' },
   template: `
     <div [class]="styles().header()">
       <span [id]="labelId" [class]="styles().label()">{{ label() }}</span>
@@ -35,6 +35,10 @@ let nextId = 0;
   `,
 })
 export class FfProgressBar {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   /** The task, like "Uploading configuration". */
   readonly label = input.required<string>();
   /** How far, in percent (0–100). Leave it out when that is not known. */

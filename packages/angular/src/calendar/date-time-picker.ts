@@ -2,6 +2,7 @@ import {
   ChangeDetectorRef,
   Component,
   computed,
+  effect,
   ElementRef,
   forwardRef,
   inject,
@@ -10,16 +11,17 @@ import {
   model,
   numberAttribute,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { NG_VALIDATORS, NG_VALUE_ACCESSOR, type ValidationErrors, type Validator } from '@angular/forms';
 import {
+  mergeClasses,
   announce,
   dateFields,
   dateTimeProblem,
   leavesGroup,
   splitDateTime,
-  type DateProblem,
   type DateTimeParts,
   type DateTimeProblem,
 } from '@frankframework/ui-styles/internal';
@@ -33,6 +35,11 @@ import { FfDatePicker } from './calendar';
 export type { DateTimeProblem };
 
 let nextId = 0;
+
+/** The value of two filled fields; null while one is empty. */
+function joined({ date, time }: DateTimeParts): string | null {
+  return date && time ? `${date}T${time}` : null;
+}
 
 /**
  * A date and a time together: a date picker and a time field that give one value. The value is null until both are filled
@@ -56,7 +63,7 @@ let nextId = 0;
     '[attr.aria-label]': 'field ? null : ariaLabel()',
     '[attr.aria-labelledby]': 'field?.labelId ?? null',
     '[attr.aria-disabled]': 'isDisabled() || null',
-    '[class]': 'styles.root()',
+    '[class]': 'hostClasses()',
     '(focusout)': 'leave($event)',
   },
   template: `
@@ -71,8 +78,7 @@ let nextId = 0;
           [max]="max()?.slice(0, 10)"
           [firstDay]="firstDay()"
           [disabled]="isDisabled()"
-          (input)="wrongDate.set(null)"
-          (invalidDate)="wrongDate.set($event)"
+          (invalidDate)="check()"
           (valueChange)="setDate($event)"
         />
         <span [id]="datePart.labelId" hidden>{{ datePart.label() }}</span>
@@ -101,6 +107,10 @@ let nextId = 0;
   `,
 })
 export class FfDateTimePicker extends FormControlBase<string | null> implements Validator {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.root(), this.hostClass()));
+
   /** The date and time, as ISO without a time zone (`2026-12-21T14:30`), or null. Two-way bindable: `[(value)]`. */
   readonly value = model<string | null>(null);
   /** Earliest date and time that can be chosen (`2026-12-21T09:00`). */
@@ -122,52 +132,81 @@ export class FfDateTimePicker extends FormControlBase<string | null> implements 
   protected readonly problemId = `ff-date-time-picker-${nextId++}-problem`;
   protected readonly label = computed(() => this.field?.label() ?? this.ariaLabel() ?? '');
 
-  /** The value given from here: it must not empty a half-filled field. */
-  private given: string | null | undefined;
+  /** What the two fields hold. Half-filled fields, which made the value null, stay as they are. */
   protected readonly parts = linkedSignal<string | null, DateTimeParts>({
     source: this.value,
-    computation: (value, previous) => (previous && value === this.given ? previous.value : splitDateTime(value)),
+    computation: (value, previous) =>
+      value === null && previous && joined(previous.value) !== previous.source ? previous.value : splitDateTime(value),
   });
-  /** Text in the date field that is no date; the field says so itself. */
-  protected readonly wrongDate = signal<{ text: string; problem: DateProblem } | null>(null);
-  /** What is wrong with the two together; shown once the fields are left. */
-  private readonly problem = signal<DateTimeProblem | null>(null);
-  protected readonly explanation = computed(() => {
+  private readonly datePicker = viewChild(FfDatePicker);
+  /** Text in the date field that cannot be chosen; the field says so itself. */
+  private readonly wrongDate = computed(
+    () => this.datePicker()?.wrong(this.min()?.slice(0, 10), this.max()?.slice(0, 10)) ?? null,
+  );
+  /** What is wrong with the two together. */
+  private readonly problem = computed(() =>
+    this.wrongDate() ? null : dateTimeProblem(this.parts(), this.min(), this.max()),
+  );
+  private readonly wrong = computed(() => {
+    const { date, time } = this.parts();
     const problem = this.problem();
+    return this.wrongDate() ?? (problem && { text: [date, time].filter(Boolean).join(' '), problem });
+  });
+  /** The user left the fields since the problem is there. */
+  private readonly left = signal(false);
+  /** What to show: not while the user is still busy, but always for a value from the app. */
+  private readonly shownProblem = computed(() => (this.left() || this.value() !== null ? this.problem() : null));
+  protected readonly explanation = computed(() => {
+    const problem = this.shownProblem();
     return problem && !this.field?.invalid() ? this.explain(problem) : null;
   });
 
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly changeDetector = inject(ChangeDetectorRef);
-  private readonly datePicker = viewChild(FfDatePicker);
+
+  constructor() {
+    super();
+    effect(() => {
+      const problem = this.problem();
+      this.wrongDate();
+      untracked(() => {
+        // A new `min` or `max` made the fields right: now they are the value.
+        if (!problem && !this.wrongDate() && this.value() === null && joined(this.parts())) this.update(this.parts());
+        this.check();
+      });
+    });
+  }
 
   protected setDate(date: string | null): void {
-    if (date) this.wrongDate.set(null);
-    this.update({ date, time: this.parts().time });
+    // Already in the fields: it came from here, not from the user.
+    if (date !== this.parts().date) this.update({ date, time: this.parts().time });
   }
 
   protected update(parts: DateTimeParts): void {
+    if (!this.shownProblem()) this.left.set(false);
     this.parts.set(parts);
-    const problem = dateTimeProblem(parts, this.min(), this.max());
-    if (!problem) this.problem.set(null);
-    const value = !problem && parts.date ? `${parts.date}T${parts.time}` : null;
+    const value = dateTimeProblem(parts, this.min(), this.max()) ? null : joined(parts);
     if (value !== this.value()) {
-      this.given = value;
       this.value.set(value);
       this.onChange(value);
     }
-    this.onValidatorChange();
+    this.check();
+  }
+
+  /** Asks the form to look again, when what is wrong is not what it knows. */
+  protected check(): void {
+    if (JSON.stringify(this.wrong()) !== this.reported) this.onValidatorChange();
   }
 
   protected leave(event: FocusEvent): void {
     if (!leavesGroup(this.element, event.relatedTarget)) return;
     this.onTouched();
-    const problem = this.wrongDate() ? null : dateTimeProblem(this.parts(), this.min(), this.max());
+    const shown = this.shownProblem();
+    this.left.set(true);
+    const problem = this.problem();
     // Once per mistake, not again each time the fields are left.
-    if (problem && problem !== this.problem())
-      announce(this.messages().fieldError(this.label(), this.explain(problem)));
-    this.problem.set(problem);
-    this.onValidatorChange();
+    if (problem && problem !== shown) announce(this.messages().fieldError(this.label(), this.explain(problem)));
+    this.check();
     this.changeDetector.markForCheck();
   }
 
@@ -180,9 +219,7 @@ export class FfDateTimePicker extends FormControlBase<string | null> implements 
   }
 
   writeValue(value: string | null): void {
-    this.given = undefined;
-    this.wrongDate.set(null);
-    this.problem.set(null);
+    this.left.set(false);
     this.value.set(value ?? null);
     // Also when the value was null already: a form that resets clears half-filled fields too.
     this.parts.set(splitDateTime(value));
@@ -191,13 +228,12 @@ export class FfDateTimePicker extends FormControlBase<string | null> implements 
 
   // ── Validator: a form with half a date and time is invalid ──
   private onValidatorChange: () => void = () => undefined;
+  private reported = 'null';
 
   validate(): ValidationErrors | null {
-    const wrong = this.wrongDate();
-    if (wrong) return { ffDate: wrong };
-    const { date, time } = this.parts();
-    const problem = dateTimeProblem({ date, time }, this.min(), this.max());
-    return problem ? { ffDate: { text: [date, time].filter(Boolean).join(' '), problem } } : null;
+    const wrong = this.wrong();
+    this.reported = JSON.stringify(wrong);
+    return wrong && { ffDate: wrong };
   }
   registerOnValidatorChange(fn: () => void): void {
     this.onValidatorChange = fn;

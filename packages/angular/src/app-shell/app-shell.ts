@@ -17,6 +17,7 @@ import {
 } from '@angular/core';
 import { LucideArrowLeft, LucideChevronRight, LucidePanelLeftClose, LucidePanelLeftOpen } from '@lucide/angular';
 import {
+  mergeClasses,
   appLayout,
   appLogo,
   appLogoMarks,
@@ -77,7 +78,7 @@ export class FfCurrentPage {
   selector: 'ff-app-layout',
   imports: [FfEnvStripe],
   host: {
-    '[class]': 'styles.root()',
+    '[class]': 'hostClasses()',
     '(keydown.escape)': '$event.defaultPrevented || closeOverlay()',
     '(click)': 'onClick($event)',
   },
@@ -98,6 +99,10 @@ export class FfCurrentPage {
   `,
 })
 export class FfAppLayout {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.root(), this.hostClass()));
+
   /** Shows the env stripe in this environment's colour. */
   readonly environment = input<Environment>();
   /** Whether the sidebar shows. Two-way bindable: `[(sidebarOpen)]`. */
@@ -165,7 +170,7 @@ export class FfAppLayout {
  */
 @Component({
   selector: 'ff-app-rail',
-  host: { '[class]': 'styles.root()' },
+  host: { '[class]': 'hostClasses()' },
   template: `
     <div [class]="styles.top()">
       <div [class]="styles.brand()"><ng-content select="[rail-brand]" /></div>
@@ -175,6 +180,10 @@ export class FfAppLayout {
   `,
 })
 export class FfAppRail {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.root(), this.hostClass()));
+
   /** Name of the navigation landmark. Default: "Main". */
   readonly label = input<string>();
 
@@ -193,10 +202,17 @@ export class FfAppRail {
     { directive: FfCurrentPage, inputs: ['current'] },
   ],
   providers: [{ provide: FF_TOOLTIP_PLACEMENT, useValue: 'right' }],
-  host: { '[class]': 'classes', '[attr.aria-label]': 'tooltip.text()' },
+  host: { '[class]': 'hostClasses()', '[attr.type]': 'type', '[attr.aria-label]': 'tooltip.text()' },
   template: '<ng-content />',
 })
 export class FfRailItem {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
+  /** In a form a button submits, unless it says otherwise. A link has no type. */
+  protected readonly type =
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.localName === 'button' ? 'button' : null;
   protected readonly tooltip = inject(FfTooltip);
   protected readonly classes = railItem();
 }
@@ -259,10 +275,14 @@ export class FfSidebarToggle {
  */
 @Component({
   selector: 'ff-sidebar',
-  host: { '[class]': 'classes()', '[attr.id]': 'layout?.sidebarId' },
+  host: { '[class]': 'hostClasses()', '[attr.id]': 'layout?.sidebarId' },
   template: '<ng-content />',
 })
 export class FfSidebar {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes(), this.hostClass()));
+
   protected readonly layout = inject(FfAppLayout, { optional: true });
   protected readonly classes = computed(() =>
     sidebar({ open: this.layout?.sidebarOpen() ?? true, overlay: this.layout?.overlay() ?? false }).root(),
@@ -273,10 +293,14 @@ export class FfSidebar {
 @Component({
   selector: 'a[ff-sidebar-back]',
   imports: [LucideArrowLeft],
-  host: { '[class]': 'styles.back()' },
+  host: { '[class]': 'hostClasses()' },
   template: '<svg lucideArrowLeft aria-hidden="true"></svg><ng-content />',
 })
 export class FfSidebarBack {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.back(), this.hostClass()));
+
   protected readonly styles = sidebar();
 }
 
@@ -286,10 +310,14 @@ export class FfSidebarBack {
  */
 @Component({
   selector: 'ff-app-logo',
-  host: { '[class]': 'classes()', 'aria-hidden': 'true' },
+  host: { '[class]': 'hostClasses()', 'aria-hidden': 'true' },
   template: '{{ mark() }}',
 })
 export class FfAppLogo {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes(), this.hostClass()));
+
   /** Default: `framework`. */
   readonly product = input<AppLogoProduct>('framework');
   /** 28 or 40 pixels. Default: 40. */
@@ -303,7 +331,7 @@ export class FfAppLogo {
 @Component({
   selector: 'ff-sidebar-app',
   imports: [FfAppLogo],
-  host: { '[class]': 'styles.app()' },
+  host: { '[class]': 'hostClasses()' },
   template: `
     <ff-app-logo [product]="product()" />
     <div [class]="styles.appText()">
@@ -313,6 +341,10 @@ export class FfAppLogo {
   `,
 })
 export class FfSidebarApp {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.app(), this.hostClass()));
+
   readonly name = input.required<string>();
   /** Default: `framework`. */
   readonly product = input<AppLogoProduct>('framework');
@@ -322,17 +354,25 @@ export class FfSidebarApp {
 }
 
 /** A line between the parts of the sidebar. */
-@Directive({ selector: 'hr[ff-sidebar-divider]', host: { '[class]': 'styles.divider()' } })
+@Directive({ selector: 'hr[ff-sidebar-divider]', host: { '[class]': 'hostClasses()' } })
 export class FfSidebarDivider {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.divider(), this.hostClass()));
+
   protected readonly styles = sidebar();
 }
 
 /** The links in the sidebar: a navigation landmark. */
 @Directive({
   selector: 'nav[ff-sidebar-nav]',
-  host: { '[class]': 'styles.nav()', '[attr.aria-label]': 'label() ?? messages().sidebarNavigation' },
+  host: { '[class]': 'hostClasses()', '[attr.aria-label]': 'label() ?? messages().sidebarNavigation' },
 })
 export class FfSidebarNav {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.nav(), this.hostClass()));
+
   /** Name of the landmark, like "Application". Default: "Sidebar". */
   readonly label = input<string>();
   protected readonly messages = inject(FF_MESSAGES);
@@ -343,9 +383,13 @@ export class FfSidebarNav {
 @Directive({
   selector: 'a[ff-nav-item]',
   hostDirectives: [{ directive: FfCurrentPage, inputs: ['current'] }],
-  host: { '[class]': 'classes' },
+  host: { '[class]': 'hostClasses()' },
 })
 export class FfNavItem {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   protected readonly classes = navItem();
 }
 
@@ -375,7 +419,7 @@ export class FfBreadcrumb {
 @Component({
   selector: 'li[ff-breadcrumb-item]',
   imports: [LucideChevronRight],
-  host: { '[class]': 'styles.item()' },
+  host: { '[class]': 'hostClasses()' },
   template: `
     <svg lucideChevronRight [class]="styles.separator()" aria-hidden="true"></svg>
     <span [class]="current() ? styles.current() : 'contents'" [attr.aria-current]="current() ? 'page' : null">
@@ -384,14 +428,22 @@ export class FfBreadcrumb {
   `,
 })
 export class FfBreadcrumbItem {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.item(), this.hostClass()));
+
   /** This is the current page: not a link. */
   readonly current = input(false, { transform: (value: unknown) => value !== false && value !== 'false' });
   protected readonly styles = breadcrumb();
 }
 
 /** A link in the breadcrumb. */
-@Directive({ selector: 'a[ff-breadcrumb-link]', host: { '[class]': 'styles.link()' } })
+@Directive({ selector: 'a[ff-breadcrumb-link]', host: { '[class]': 'hostClasses()' } })
 export class FfBreadcrumbLink {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.link(), this.hostClass()));
+
   protected readonly styles = breadcrumb();
 }
 
@@ -408,7 +460,7 @@ export class FfBreadcrumbLink {
 @Component({
   selector: 'ff-page-header',
   host: {
-    '[class]': 'styles.root()',
+    '[class]': 'hostClasses()',
     // `title` is an input here, not the browser's tooltip on the whole element.
     '[attr.title]': 'null',
   },
@@ -430,6 +482,10 @@ export class FfBreadcrumbLink {
   `,
 })
 export class FfPageHeader {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.root(), this.hostClass()));
+
   readonly title = input.required<string>();
   readonly description = input<string>();
   protected readonly styles = pageHeader();

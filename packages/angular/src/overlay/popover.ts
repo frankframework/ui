@@ -4,11 +4,16 @@ import { ComponentPortal } from '@angular/cdk/portal';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
+  computed,
   Directive,
   ElementRef,
   inject,
   input,
   type OnDestroy,
+  effect,
+  model,
+  untracked,
+  signal,
   type TemplateRef,
   ViewContainerRef,
 } from '@angular/core';
@@ -25,7 +30,7 @@ let nextId = 0;
   selector: 'ff-popover-panel',
   imports: [CdkTrapFocus, NgTemplateOutlet],
   template: `
-    <div role="dialog" tabindex="-1" cdkTrapFocus [attr.aria-label]="label()" [class]="classes">
+    <div role="dialog" tabindex="-1" cdkTrapFocus [attr.aria-label]="label()" [class]="classes()">
       <ng-container [ngTemplateOutlet]="content()" />
     </div>
   `,
@@ -33,7 +38,8 @@ let nextId = 0;
 export class FfPopoverPanel {
   readonly content = input.required<TemplateRef<unknown>>();
   readonly label = input.required<string>();
-  protected readonly classes = popover();
+  readonly panelClass = input('');
+  protected readonly classes = computed(() => popover({ class: this.panelClass() }));
 }
 
 /**
@@ -52,7 +58,7 @@ export class FfPopoverPanel {
   selector: '[ff-popover-trigger]',
   host: {
     'aria-haspopup': 'dialog',
-    '[attr.aria-expanded]': '!!overlayRef',
+    '[attr.aria-expanded]': 'popoverOpen()',
     '(click)': 'toggle()',
   },
 })
@@ -60,11 +66,25 @@ export class FfPopoverTrigger implements OnDestroy {
   readonly popover = input.required<TemplateRef<unknown>>();
   /** Accessible name of the panel. */
   readonly popoverLabel = input.required<string>();
+  /** Classes of the app for the panel, which win from its own. */
+  readonly popoverClass = input('');
+  /** Two-way bindable: `[(popoverOpen)]`, to open it from elsewhere, or to close it from a button inside. */
+  readonly popoverOpen = model(false);
 
   private readonly overlay = inject(Overlay);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly viewContainer = inject(ViewContainerRef);
-  protected overlayRef: OverlayRef | null = null;
+  private overlayRef: OverlayRef | null = null;
+
+  constructor() {
+    effect(() => {
+      const open = this.popoverOpen();
+      untracked(() => {
+        if (open && !this.overlayRef) this.open();
+        if (!open && this.overlayRef) this.close();
+      });
+    });
+  }
 
   protected toggle(): void {
     if (this.overlayRef) this.close();
@@ -88,9 +108,11 @@ export class FfPopoverTrigger implements OnDestroy {
     const panel = ref.attach(new ComponentPortal(FfPopoverPanel, this.viewContainer));
     panel.setInput('content', this.popover());
     panel.setInput('label', this.popoverLabel());
+    panel.setInput('panelClass', this.popoverClass());
     ref.backdropClick().subscribe(() => this.close());
     onOverlayEscape(ref, () => this.close());
     this.overlayRef = ref;
+    this.popoverOpen.set(true);
     // The panel itself gets focus, like React Aria; Tab then goes to the first control.
     const element = panel.location.nativeElement as HTMLElement;
     queueMicrotask(() => element.querySelector<HTMLElement>('[role=dialog]')?.focus());
@@ -99,6 +121,7 @@ export class FfPopoverTrigger implements OnDestroy {
   private close(): void {
     this.overlayRef?.dispose();
     this.overlayRef = null;
+    this.popoverOpen.set(false);
     this.element.nativeElement.focus();
   }
 
@@ -131,7 +154,7 @@ export class FfTooltipPanel {
 @Directive({
   selector: '[ff-tooltip]',
   host: {
-    '[attr.aria-describedby]': 'overlayRef && describes() ? id : null',
+    '[attr.aria-describedby]': 'shown() && describes() ? id : null',
     '(mouseenter)': 'hoverStart()',
     '(mouseleave)': 'hideSoon()',
     '(focusin)': 'focusIn()',
@@ -147,7 +170,9 @@ export class FfTooltip implements OnDestroy {
   private readonly overlay = inject(Overlay);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly id = `ff-tooltip-${nextId++}`;
-  protected overlayRef: OverlayRef | null = null;
+  private overlayRef: OverlayRef | null = null;
+  /** A signal: it shows and hides on timers. */
+  protected readonly shown = signal(false);
   private timer: ReturnType<typeof setTimeout> | undefined;
   /** The listeners while it shows. */
   private listeners?: AbortController;
@@ -173,6 +198,7 @@ export class FfTooltip implements OnDestroy {
     this.listeners?.abort();
     this.overlayRef?.dispose();
     this.overlayRef = null;
+    this.shown.set(false);
   }
 
   /** Not when it repeats the element's name (an icon button's label): screen readers would say it twice. */
@@ -197,6 +223,7 @@ export class FfTooltip implements OnDestroy {
     panel.setInput('id', this.id);
     panel.setInput('text', this.text());
     this.overlayRef = ref;
+    this.shown.set(true);
     this.listeners = new AbortController();
     const { signal } = this.listeners;
     const bubble = panel.location.nativeElement as HTMLElement;

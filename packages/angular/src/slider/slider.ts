@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { NumberFormatter } from '@internationalized/number';
-import { clamp, slider, snapValueToStep, hasModifier } from '@frankframework/ui-styles/internal';
+import { mergeClasses, clamp, slider, snapValueToStep, hasModifier } from '@frankframework/ui-styles/internal';
 import { FormControlBase } from '../forms/form-control';
 import { FF_MESSAGES } from '../messages/messages';
 import { FfFormField } from '../form-field/form-field';
@@ -41,7 +41,7 @@ let nextId = 0;
     '[attr.aria-labelledby]': "label() ? groupId() + '-label' : null",
     '[attr.aria-label]': 'accessibleName()',
     'data-orientation': 'horizontal',
-    '[class]': 'styles().root()',
+    '[class]': 'hostClasses()',
   },
   template: `
     @if (label(); as text) {
@@ -100,6 +100,10 @@ let nextId = 0;
   `,
 })
 export class FfSlider extends FormControlBase<number | number[]> {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   /** Shown above the track, with the value on the right. Without it, give `aria-label` or use a form field. */
   readonly label = input<string>();
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
@@ -205,7 +209,7 @@ export class FfSlider extends FormControlBase<number | number[]> {
     this.onChange(result);
     // The native input shows the value now, not at the next render.
     const input = this.inputs()[index]?.nativeElement;
-    if (input) input.value = String(snapped);
+    if (input) input.value = String(this.values()[index]);
   }
 
   private stepThumb(index: number, by: number): void {
@@ -308,6 +312,7 @@ export class FfSlider extends FormControlBase<number | number[]> {
   }
 
   writeValue(value: number | number[] | null): void {
-    this.value.set(value ?? this.min());
+    // A reset range is the whole range, not one thumb.
+    this.value.set(value ?? (this.range() ? [this.min(), this.max()] : this.min()));
   }
 }

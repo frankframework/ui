@@ -1,5 +1,6 @@
 import { Component, computed, ElementRef, inject, input, linkedSignal, model, signal } from '@angular/core';
 import {
+  mergeClasses,
   splitKeyAction,
   splitSizeAt,
   splitView,
@@ -24,7 +25,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'ff-split-view',
-  host: { '[class]': 'styles().root()', '[style.--ff-split-size]': "size() + '%'" },
+  host: { '[class]': 'hostClasses()', '[style.--ff-split-size]': "size() + '%'" },
   template: `
     <div [id]="id + '-start'" [class]="styles().start()"><ng-content select="[start]" /></div>
     <div
@@ -48,6 +49,10 @@ let nextId = 0;
   `,
 })
 export class FfSplitView {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   /** Name of the separator, after the first pane: "Sidebar", "Adapter list". */
   readonly label = input.required<string>();
   /** `horizontal` (default): side by side. `vertical`: stacked. */

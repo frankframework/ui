@@ -19,7 +19,7 @@ export class FfFieldControl {
 
   readonly id = input<string>();
   // These keep their native attribute names, so `aria-describedby` and `aria-invalid` on the element still work.
-  // eslint-disable-next-line @angular-eslint/no-input-rename
+
   readonly ariaDescribedBy = input<string>(undefined, { alias: 'aria-describedby' });
   readonly ariaInvalid = input<boolean, unknown>(false, { alias: 'aria-invalid', transform: booleanAttribute });
 

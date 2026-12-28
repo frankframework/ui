@@ -1,0 +1,180 @@
+<!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- keys bubble up from the focused cell -->
+<table
+  #table
+  role="grid"
+  [attr.aria-label]="ariaLabel()"
+  [attr.aria-rowcount]="shown().length + 1"
+  [attr.aria-colcount]="cols()"
+  [attr.aria-multiselectable]="selectionMode() === 'multiple' || null"
+  [attr.aria-readonly]="anyEditable() ? null : true"
+  [attr.aria-busy]="loading() || null"
+  [class]="styles().root()"
+  [style.width]="fixed() ? layout().width : null"
+  [style.min-width]="fixed() ? layout().minWidth : null"
+  (keydown)="onKeydown($event)"
+>
+  @if (fixed()) {
+    <colgroup>
+      @if (selectable()) {
+        <col class="w-10" />
+      }
+      @for (column of columns(); track column.key; let i = $index) {
+        <col [style.width.px]="layout().widths[i]" />
+      }
+    </colgroup>
+  }
+  <thead>
+    <tr [class]="styles().headerRow()" aria-rowindex="1">
+      @if (selectable()) {
+        <th
+          scope="col"
+          [class]="styles().headerCell({ class: styles().selectCell() })"
+          data-select-cell
+          data-row="0"
+          data-col="0"
+          [tabIndex]="tabIndex(0, 0)"
+          (focusin)="onCellFocus(0, 0)"
+        >
+          @if (selectionMode() === 'multiple') {
+            <label [class]="check.root()">
+              <input
+                type="checkbox"
+                tabindex="-1"
+                [attr.aria-label]="messages().selectAll"
+                [class]="check.input()"
+                [checked]="allSelected()"
+                [indeterminate]="!allSelected() && someSelected()"
+                (change)="toggleAll(); moveFocus(0, 0)"
+              />
+              <span [class]="check.box()" aria-hidden="true">
+                <svg lucideCheck [class]="check.check()"></svg>
+                <svg lucideMinus [class]="check.dash()"></svg>
+              </span>
+            </label>
+          }
+        </th>
+      }
+      @for (column of columns(); track column.key; let i = $index) {
+        <th
+          scope="col"
+          [attr.aria-sort]="column.sortable ? sortOf(column) : null"
+          [attr.data-column]="column.key"
+          [class]="column.sortable ? styles().headerCell({ sortable: true }) : styles().headerCell()"
+          [attr.data-row]="0"
+          [attr.data-col]="i + offset()"
+          [tabIndex]="tabIndex(0, i + offset())"
+          (focusin)="onCellFocus(0, i + offset())"
+          (click)="sortBy(i + offset())"
+        >
+          <span [class]="styles().headerContent()">
+            {{ column.label }}
+            @if (column.sortable) {
+              @switch (sortOf(column)) {
+                @case ('ascending') {
+                  <svg lucideArrowUp aria-hidden="true" [class]="styles().sortIcon({ sorted: true })"></svg>
+                }
+                @case ('descending') {
+                  <svg lucideArrowDown aria-hidden="true" [class]="styles().sortIcon({ sorted: true })"></svg>
+                }
+                @default {
+                  <svg lucideArrowUpDown aria-hidden="true" [class]="styles().sortIcon({ sorted: false })"></svg>
+                }
+              }
+            }
+          </span>
+          @if (resizable()) {
+            <!-- For the pointer only; the keys work on the header cell. A click is not one on the header, which sorts. -->
+            <span
+              aria-hidden="true"
+              data-resize-handle
+              [class]="styles().resizeHandle()"
+              (click)="$event.stopPropagation()"
+              (pointerdown)="startResize($event, column.key)"
+              (pointermove)="onResize($event, column)"
+              (lostpointercapture)="drag = null"
+            ></span>
+          }
+        </th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (segment of segments(); track segment.key) {
+      @if (segment.data; as data) {
+        @let r = segment.row;
+        <tr
+          data-grid-row
+          [attr.aria-rowindex]="r + 2"
+          [attr.aria-selected]="selectable() ? isSelected(rowId(data)) : null"
+          [class]="isSelected(rowId(data)) ? rowClass.selected : rowClass.plain"
+        >
+          @if (selectable()) {
+            <td
+              [class]="selectCellClass"
+              data-select-cell
+              [attr.data-row-id]="rowId(data)"
+              [attr.data-row]="r + 1"
+              data-col="0"
+              [tabIndex]="tabIndex(r + 1, 0)"
+              (focusin)="onCellFocus(r + 1, 0)"
+            >
+              <label [class]="check.root()">
+                <input
+                  type="checkbox"
+                  tabindex="-1"
+                  [attr.aria-label]="messages().selectRow(firstValue(data))"
+                  [class]="check.input()"
+                  [checked]="isSelected(rowId(data))"
+                  (change)="toggleRow(rowId(data)); moveFocus(r + 1, 0)"
+                />
+                <span [class]="check.box()" aria-hidden="true">
+                  <svg lucideCheck [class]="check.check()"></svg>
+                  <svg lucideMinus [class]="check.dash()"></svg>
+                </span>
+              </label>
+            </td>
+          }
+          @for (column of columns(); track column.key; let i = $index) {
+            <td
+              [attr.data-row-id]="rowId(data)"
+              [attr.data-row]="r + 1"
+              [attr.data-col]="i + offset()"
+              [attr.aria-readonly]="anyEditable() && !column.editable ? true : null"
+              [class]="cellClasses()[i]"
+              [tabIndex]="tabIndex(r + 1, i + offset())"
+              (focusin)="onCellFocus(r + 1, i + offset())"
+              (dblclick)="startEdit(r + 1, i + offset())"
+            >
+              @if (isEditing(rowId(data), column.key)) {
+                <input
+                  #editor
+                  [attr.aria-label]="column.label"
+                  [class]="styles().editor()"
+                  [value]="editing()!.draft"
+                  (input)="onDraft($event)"
+                  (keydown)="onEditorKeydown($event)"
+                  (blur)="finishEdit(true, false)"
+                />
+              } @else if (templateFor(column.key); as template) {
+                <ng-container *ngTemplateOutlet="template; context: { $implicit: data }" />
+              } @else {
+                {{ text(data, column.key) }}
+              }
+            </td>
+          }
+        </tr>
+      } @else {
+        <tr aria-hidden="true">
+          <td [attr.colspan]="cols()" [class]="styles().gap()" [style.height.px]="segment.height"></td>
+        </tr>
+      }
+    }
+    @if (shown().length === 0) {
+      <tr>
+        <td [attr.colspan]="cols()" [class]="styles().empty()">
+          {{ loading() ? messages().loading : (emptyText() ?? messages().noRows) }}
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>

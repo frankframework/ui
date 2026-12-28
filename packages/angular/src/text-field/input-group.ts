@@ -1,7 +1,7 @@
-import { Component, forwardRef, inject, input, model, signal } from '@angular/core';
+import { Component, ElementRef, forwardRef, inject, input, model, signal, viewChild, computed } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { LucideEye, LucideEyeOff } from '@lucide/angular';
-import { inputGroup, passwordInput, textInput } from '@frankframework/ui-styles/internal';
+import { mergeClasses, inputGroup, passwordInput, textInput } from '@frankframework/ui-styles/internal';
 import { FfFormField } from '../form-field/form-field';
 import { FormControlBase } from '../forms/form-control';
 import { FF_MESSAGES } from '../messages/messages';
@@ -19,7 +19,7 @@ import { FF_MESSAGES } from '../messages/messages';
  */
 @Component({
   selector: 'ff-input-group',
-  host: { '[class]': 'styles.root()', '(click)': 'focusInput($event)' },
+  host: { '[class]': 'hostClasses()', '(click)': 'focusInput($event)' },
   template: `
     <span [class]="styles.start()"><ng-content select="[start]" /></span>
     <ng-content />
@@ -27,6 +27,10 @@ import { FF_MESSAGES } from '../messages/messages';
   `,
 })
 export class FfInputGroup {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.root(), this.hostClass()));
+
   protected readonly styles = inputGroup();
 
   /** The whole box is the field for the mouse: a click on the unit focuses the input. */
@@ -48,7 +52,7 @@ export class FfInputGroup {
   selector: 'ff-password-input',
   imports: [LucideEye, LucideEyeOff],
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FfPasswordInput), multi: true }],
-  host: { '[class]': 'styles.root()', '[attr.aria-label]': 'null' },
+  host: { '[class]': 'hostClasses()', '[attr.aria-label]': 'null' },
   template: `
     <input
       #input
@@ -88,6 +92,10 @@ export class FfInputGroup {
   `,
 })
 export class FfPasswordInput extends FormControlBase<string> {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.root(), this.hostClass()));
+
   /** The password. Two-way bindable: `[(value)]`. */
   readonly value = model('');
   readonly placeholder = input<string>();
@@ -101,12 +109,16 @@ export class FfPasswordInput extends FormControlBase<string> {
   protected readonly messages = inject(FF_MESSAGES);
   protected readonly field = inject(FfFormField, { optional: true });
   protected readonly shown = signal(false);
+  private readonly input = viewChild.required<ElementRef<HTMLInputElement>>('input');
   protected readonly styles = passwordInput();
   protected readonly inputClasses = textInput();
 
   protected change(value: string): void {
     this.value.set(value);
     this.onChange(value);
+    // The app may have taken it back: then no signal changed, and the browser still shows what was typed.
+    const input = this.input().nativeElement;
+    if (input.value !== this.value()) input.value = this.value();
   }
 
   writeValue(value: string | null): void {

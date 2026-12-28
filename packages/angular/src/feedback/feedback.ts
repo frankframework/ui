@@ -1,6 +1,7 @@
-import { Component, computed, input, inject } from '@angular/core';
+import { Component, computed, input, inject, numberAttribute } from '@angular/core';
 import { LucideLoaderCircle } from '@lucide/angular';
 import {
+  mergeClasses,
   emptyState,
   meterLevel,
   progressMeter,
@@ -21,7 +22,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'ff-progress-meter',
-  host: { '[class]': 'styles().root()' },
+  host: { '[class]': 'hostClasses()' },
   template: `
     <div [class]="styles().header()">
       <span [id]="labelId" [class]="styles().label()">{{ label() }}</span>
@@ -42,6 +43,10 @@ let nextId = 0;
   `,
 })
 export class FfProgressMeter {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   /** What is measured, like "Processor (CPU)". */
   readonly label = input.required<string>();
   /** How full, in percent (0–100). */
@@ -74,13 +79,13 @@ export class FfProgressMeter {
 @Component({
   selector: 'ff-empty-state',
   host: {
-    '[class]': 'styles.root()',
+    '[class]': 'hostClasses()',
     // `title` is an input here, not the browser's tooltip on the whole element.
     '[attr.title]': 'null',
   },
   template: `
     <div [class]="styles.icon()" aria-hidden="true"><ng-content select="svg" /></div>
-    <h3 [class]="styles.title()">{{ title() }}</h3>
+    <h3 [attr.aria-level]="level()" [class]="styles.title()">{{ title() }}</h3>
     @if (description()) {
       <p [class]="styles.description()">{{ description() }}</p>
     }
@@ -88,7 +93,13 @@ export class FfProgressMeter {
   `,
 })
 export class FfEmptyState {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.root(), this.hostClass()));
+
   readonly title = input.required<string>();
+  /** Heading level of the title (2 … 6). Pick the one that fits the page's outline. Default: 3. */
+  readonly level = input(undefined, { transform: numberAttribute });
   readonly description = input<string>();
 
   protected readonly styles = emptyState();
