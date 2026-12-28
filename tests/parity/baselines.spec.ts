@@ -41,6 +41,8 @@ for (const [theme, density] of [
     for (const overlay of overlays) {
       const { name, section, role } = overlay;
       if (section !== 'body') await alignToWholePixel(page, section);
+      // As high as the window: not as high as the whole page, or every new section changes its image.
+      else await page.setViewportSize({ width: 1000, height: 700 });
       const trigger = overlay.open.startsWith('#')
         ? page.locator(overlay.open)
         : page.getByRole('button', { name: overlay.open });
