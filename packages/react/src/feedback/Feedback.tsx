@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import {
   emptyState,
@@ -12,6 +12,7 @@ import {
 } from '@frankframework/ui-styles/internal';
 import { useMessages } from '../messages/Messages.js';
 import type { NativeProps } from '../native-props.js';
+import { clampPercent, Gauge } from './Gauge.js';
 
 export type { MeterLevel, SpinnerSize };
 
@@ -33,34 +34,23 @@ export interface ProgressMeterProps extends NativeProps<'div'> {
  * <ProgressMeter label="Processor (CPU)" value={45} valueText="45% of 500m" />
  * ```
  */
-export function ProgressMeter({ label, value, valueText, level, className, ...props }: ProgressMeterProps) {
+export function ProgressMeter({ value, valueText, level, ...props }: ProgressMeterProps) {
   const messages = useMessages();
-  const labelId = useId();
-  const percent = Math.min(100, Math.max(0, value));
+  const percent = clampPercent(value);
   const currentLevel = level ?? meterLevel(percent);
   const text = valueText ?? `${Math.round(percent)}%`;
   const styles = progressMeter({ level: currentLevel });
   return (
-    <div className={styles.root({ class: className })} {...props}>
-      <div className={styles.header()}>
-        <span id={labelId} className={styles.label()}>
-          {label}
-        </span>
-        <span className={styles.value()}>{text}</span>
-      </div>
-      <div
-        role="meter"
-        aria-labelledby={labelId}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        aria-valuetext={`${text}, ${messages.meterLevels[currentLevel]}`}
-        className={styles.track()}
-      >
-        <div className={styles.fill()} style={{ width: `${percent}%` }} />
-      </div>
+    <Gauge
+      {...props}
+      role="meter"
+      percent={percent}
+      text={text}
+      spokenText={`${text}, ${messages.meterLevels[currentLevel]}`}
+      styles={styles}
+    >
       <span className={styles.level()}>{messages.meterLevels[currentLevel]}</span>
-    </div>
+    </Gauge>
   );
 }
 
@@ -68,6 +58,8 @@ export interface EmptyStateProps extends NativeProps<'div', 'title'> {
   /** A Lucide icon. */
   icon?: ReactNode;
   title: string;
+  /** Heading level of the title (2 … 6). Pick the one that fits the page's outline. Default: 3. */
+  level?: number;
   description?: string;
   /** Actions, usually one Button. */
   children?: ReactNode;
@@ -82,16 +74,18 @@ export interface EmptyStateProps extends NativeProps<'div', 'title'> {
  * </EmptyState>
  * ```
  */
-export function EmptyState({ icon, title, description, className, children, ...props }: EmptyStateProps) {
+export function EmptyState({ icon, title, level, description, className, children, ...props }: EmptyStateProps) {
   const styles = emptyState();
   return (
-    <div className={styles.root({ class: className })} {...props}>
+    <div {...props} className={styles.root({ class: className })}>
       {icon && (
         <div className={styles.icon()} aria-hidden="true">
           {icon}
         </div>
       )}
-      <h3 className={styles.title()}>{title}</h3>
+      <h3 aria-level={level} className={styles.title()}>
+        {title}
+      </h3>
       {description && <p className={styles.description()}>{description}</p>}
       {children && <div className={styles.action()}>{children}</div>}
     </div>
@@ -109,7 +103,7 @@ export interface SpinnerProps extends NativeProps<'span'> {
 export function Spinner({ size, label, className, ...props }: SpinnerProps) {
   const messages = useMessages();
   return (
-    <span role="status" className="inline-flex" {...props}>
+    <span {...props} role="status" className="inline-flex">
       <LoaderCircle className={spinner({ size, class: className })} aria-hidden />
       <span className="sr-only">{label ?? messages.loading}</span>
     </span>

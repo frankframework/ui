@@ -1,15 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { announce, clampIsoDate, dateFields, withRangeStart, type DateRange } from '@frankframework/ui-styles/internal';
-import { FieldPart, useFormField } from '../form-field/FormField.js';
+import { FieldPart, fieldAria, useFormField } from '../form-field/FormField.js';
+import { useFormReset } from '../form-field/useFormReset.js';
+import { focusHandlers } from '../form-field/focus-handlers.js';
 import { useMessages } from '../messages/Messages.js';
-import type { NativeProps } from '../native-props.js';
+import type { FormOwnerProps, NativeProps } from '../native-props.js';
 import { DatePicker } from './DatePicker.js';
+import { useControlled } from '../use-controlled.js';
 
 export type { DateRange };
 
-export interface DateRangePickerProps extends NativeProps<'div', 'onChange' | 'defaultValue'> {
+export interface DateRangePickerProps extends NativeProps<'div', 'onChange' | 'defaultValue'>, FormOwnerProps {
   /** The first and last day (ISO), both included; null while there is none. */
   value?: DateRange;
   defaultValue?: DateRange;
@@ -50,34 +53,40 @@ export function DateRangePicker({
   disabled,
   startName,
   endName,
+  form,
   className,
   'aria-label': ariaLabel = '',
   ...props
 }: DateRangePickerProps) {
   const field = useFormField();
   const messages = useMessages();
-  const [own, setOwn] = useState(defaultValue);
-  const value = valueProp ?? own;
+  const [value, update] = useControlled(valueProp, defaultValue, onChange);
   const styles = dateFields();
   const label = field?.label ?? ariaLabel;
-  const shared = { firstDay, disabled, range: value };
+  const shared = { firstDay, disabled, form, range: value };
 
-  const update = (range: DateRange) => {
-    setOwn(range);
-    onChange?.(range);
-  };
+  const row = useRef<HTMLDivElement>(null);
+  const [resets, setResets] = useState(0);
+  useFormReset(row, form, () => {
+    // New fields: without the wrong text that one may hold.
+    setResets(resets + 1);
+    // A value of the app is left to the app.
+    if (valueProp === undefined && (value.start !== defaultValue.start || value.end !== defaultValue.end))
+      update(defaultValue);
+  });
 
   return (
     <div
       {...props}
+      {...focusHandlers(props)}
       id={field?.controlId ?? props.id}
       role="group"
       aria-label={field ? undefined : ariaLabel || undefined}
-      aria-labelledby={field?.labelId}
+      aria-labelledby={fieldAria(field, props)['aria-labelledby']}
       aria-disabled={disabled || undefined}
       className={styles.root({ class: className })}
     >
-      <div className={styles.row()}>
+      <div key={resets} ref={row} className={styles.row()}>
         <div className={styles.date()}>
           <FieldPart label={messages.fieldPart(label, messages.startPart)}>
             <DatePicker

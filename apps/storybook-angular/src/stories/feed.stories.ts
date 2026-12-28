@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
-import { FfFeed, FfFeedItem, type FeedEntry } from '@frankframework/ui-angular';
+import { FfFeed, FfFeedItem } from '@frankframework/ui-angular';
 import { activity } from '../../../storybook-shared/data';
 
 const meta: Meta = {
@@ -13,7 +13,7 @@ const meta: Meta = {
       props: {
         items,
         total: activity.length,
-        title: (event: FeedEntry) => String(event['title']),
+        title: (event: (typeof activity)[number]) => event.title,
         more: () => items.set(activity.slice(0, items().length + 3)),
       },
       template: `<ff-feed aria-label="Activity" class="max-w-md" [items]="items()" [total]="total" [itemLabel]="title" (loadMore)="more()">

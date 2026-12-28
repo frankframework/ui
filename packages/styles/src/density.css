@@ -47,6 +47,9 @@
 
   /* Font for headings (font-heading). Apps load the font files themselves. */
   --ff-font-heading: var(--ff-density-font-heading); /* Inter */
+
+  /* No tint; also in a compact part of a comfortable page. */
+  --ff-surface-tint: initial;
 }
 
 [data-density='comfortable'] {

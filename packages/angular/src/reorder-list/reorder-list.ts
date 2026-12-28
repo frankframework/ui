@@ -14,11 +14,15 @@ import {
   TemplateRef,
   viewChild,
   DestroyRef,
+  effect,
 } from '@angular/core';
 import { LucideGripVertical } from '@lucide/angular';
 import {
   announce,
-  moveItem,
+  placeAt,
+  placeItem,
+  sameOrder,
+  type Place,
   reorderIndexAt,
   reorderKeyAction,
   reorderList,
@@ -35,20 +39,30 @@ export interface ReorderItem {
  * Row content of a reorder list. Default: the label.
  *
  * ```html
- * <ng-template ff-reorder-item let-item>{{ item.label }} <ff-tag>{{ item.kind }}</ff-tag></ng-template>
+ * <ng-template ff-reorder-item [itemOf]="pipes()" let-item>{{ item.label }} <ff-tag>{{ item.kind }}</ff-tag></ng-template>
  * ```
  */
 @Directive({ selector: 'ng-template[ff-reorder-item]' })
-export class FfReorderItem {
-  readonly template = inject<TemplateRef<{ $implicit: ReorderItem }>>(TemplateRef);
+export class FfReorderItem<T extends ReorderItem> {
+  /** The list's items, for the type of `let-item` only. */
+  readonly itemOf = input<readonly T[]>();
+  readonly template = inject<TemplateRef<{ $implicit: T }>>(TemplateRef);
+
+  /** Tells the template compiler the type of `let-item`. */
+  static ngTemplateContextGuard<T extends ReorderItem>(
+    _item: FfReorderItem<T>,
+    _context: unknown,
+  ): _context is { $implicit: T } {
+    return true;
+  }
 }
 
 let nextId = 0;
 
 /**
  * A list to put in order. Drag a row by its handle; or with the keyboard: Space or Enter on the handle picks the
- * row up, Up and Down (Home, End) move it, Space or Enter drops it and Escape or Tab puts it back. Every step is
- * announced. Our own code in both frameworks, on the shared model in @frankframework/ui-styles (ADR 0003).
+ * row up, Up and Down (Home, End) move it, Space or Enter drops it; Escape, or leaving it, puts it back. Every step
+ * is announced. When `items` changes meanwhile, the row goes into the list as it is then. Our own code in both frameworks, on the shared model in @frankframework/ui-styles (ADR 0003).
  *
  * ```html
  * <ff-reorder-list aria-label="Pipeline" [items]="pipes()" (reorder)="pipes.set($event)" />
@@ -70,6 +84,7 @@ let nextId = 0;
             [attr.aria-pressed]="drag()?.id === item.id"
             [class]="styles.handle()"
             (keydown)="onKeydown($event, item)"
+            (blur)="onBlur($event, item)"
             (pointerdown)="onPointerDown($event, item)"
           >
             <svg lucideGripVertical aria-hidden="true"></svg>
@@ -86,81 +101,98 @@ let nextId = 0;
     </ul>
   `,
 })
-export class FfReorderList {
+export class FfReorderList<T extends ReorderItem> {
   readonly ariaLabel = input.required<string>({ alias: 'aria-label' });
-  readonly items = input.required<readonly ReorderItem[]>();
+  readonly items = input.required<readonly T[]>();
   /** The new order, after a drop. The app updates `items`. */
-  readonly reorder = output<ReorderItem[]>();
+  readonly reorder = output<T[]>();
 
   protected readonly id = `ff-reorder-list-${nextId++}`;
   protected readonly styles = reorderList();
   protected readonly messages = inject(FF_MESSAGES);
-  protected readonly itemTemplate = contentChild(FfReorderItem);
+  protected readonly itemTemplate = contentChild<FfReorderItem<T>>(FfReorderItem);
   private readonly list = viewChild.required<ElementRef<HTMLUListElement>>('list');
   private readonly changeDetector = inject(ChangeDetectorRef);
 
-  protected readonly drag = signal<{ id: string; original: readonly ReorderItem[]; pointer: boolean } | null>(null);
+  /** The row that is picked up, and where it goes; null while it has not moved. */
+  protected readonly drag = signal<{ id: string; place: Place | null; pointer: boolean } | null>(null);
   /**
-   * The order while dragging, and after a drop until the app passes the new `items` in: showing the old order in
-   * between would move the row twice and lose focus.
+   * The order after a drop, until the app passes the new `items` in: showing the old order in between would move the
+   * row twice and lose focus.
    */
-  private readonly preview = linkedSignal<readonly ReorderItem[], readonly ReorderItem[] | null>({
+  private readonly dropped = linkedSignal<readonly T[], readonly T[] | null>({
     source: this.items,
     computation: () => null,
   });
-  protected readonly shown = computed(() => this.preview() ?? this.items());
+  /** While dragging: the items as they are now, with the row in its place. They can change meanwhile. */
+  protected readonly shown = computed(() => {
+    const drag = this.drag();
+    return drag ? placeItem(this.order(), drag.id, drag.place) : this.order();
+  });
+  private readonly order = computed(() => this.dropped() ?? this.items());
 
+  private moving = false;
   /** The listeners of a pointer drag, removed when it ends or when the list goes away during it. */
   private listeners?: AbortController;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.listeners?.abort());
+    // The row that is moved went away: nothing to drop any more.
+    effect(() => {
+      const drag = this.drag();
+      if (!drag || this.items().some((item) => item.id === drag.id)) return;
+      this.listeners?.abort();
+      this.drag.set(null);
+    });
   }
 
-  private position(order: readonly ReorderItem[], id: string): number {
+  private position(order: readonly T[], id: string): number {
     return order.findIndex((item) => item.id === id) + 1;
   }
 
   private focusHandle(id: string): void {
-    // Render first: the row moved in the DOM, which can take focus from its handle.
+    // Render first: the row moved in the DOM, which can take focus from its handle. That is not leaving it.
+    this.moving = true;
     this.changeDetector.detectChanges();
+    this.moving = false;
     this.list()
       .nativeElement.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"] button`)
       ?.focus();
   }
 
-  private pickUp(item: ReorderItem, pointer: boolean): void {
+  private pickUp(item: T, pointer: boolean): void {
     const shown = this.shown();
-    this.drag.set({ id: item.id, original: shown, pointer });
-    this.preview.set(shown);
+    this.drag.set({ id: item.id, place: null, pointer });
     announce(this.messages().reorderPickedUp(item.label, this.position(shown, item.id), shown.length), 'assertive');
     this.changeDetector.detectChanges();
   }
 
-  private move(item: ReorderItem, to: number): void {
+  private move(item: T, to: number): void {
     const shown = this.shown();
     const from = this.position(shown, item.id) - 1;
-    if (to === from) return;
-    const next = moveItem(shown, from, to);
-    this.preview.set(next);
-    announce(this.messages().reorderMoved(item.label, to + 1, next.length), 'assertive');
+    const drag = this.drag();
+    if (!drag || from < 0 || to === from) return;
+    const rest = shown.filter((other) => other.id !== item.id);
+    this.drag.set({ ...drag, place: placeAt(rest, to) });
+    announce(this.messages().reorderMoved(item.label, to + 1, shown.length), 'assertive');
     this.focusHandle(item.id);
   }
 
-  private end(item: ReorderItem, commit: boolean): void {
-    const drag = this.drag();
-    if (!drag) return;
-    const order = commit ? this.shown() : drag.original;
+  private end(item: T, commit: boolean, refocus = true): void {
+    if (!this.drag()) return;
+    const items = this.order();
+    const order = commit ? this.shown() : items;
     this.drag.set(null);
-    this.preview.set(commit ? order : null);
+    if (commit) this.dropped.set(order);
     const at = this.position(order, item.id);
     const { reorderDropped, reorderCancelled } = this.messages();
     announce((commit ? reorderDropped : reorderCancelled)(item.label, at, order.length), 'assertive');
-    if (commit && order.some((other, index) => other.id !== this.items()[index]?.id)) this.reorder.emit([...order]);
-    this.focusHandle(item.id);
+    if (!sameOrder(order, items)) this.reorder.emit([...order]);
+    // Not when the focus has gone on (Tab, a click somewhere else).
+    if (refocus) this.focusHandle(item.id);
   }
 
-  protected onKeydown(event: KeyboardEvent, item: ReorderItem): void {
+  protected onKeydown(event: KeyboardEvent, item: T): void {
     if (hasModifier(event)) return;
     const shown = this.shown();
     const grabbed = this.drag()?.id === item.id;
@@ -173,7 +205,15 @@ export class FfReorderList {
     else this.end(item, action.type === 'drop');
   }
 
-  protected onPointerDown(event: PointerEvent, item: ReorderItem): void {
+  /** Picked up with a key and then left: as Escape, or the row would hang in the air. */
+  protected onBlur(event: FocusEvent, item: T): void {
+    const drag = this.drag();
+    if (drag?.id !== item.id || drag.pointer || this.moving) return;
+    // Another window got the focus: then the handle is still the active element.
+    if (document.activeElement !== event.currentTarget) this.end(item, false, false);
+  }
+
+  protected onPointerDown(event: PointerEvent, item: T): void {
     if (event.button !== 0 || this.drag()) return;
     event.preventDefault();
     (event.currentTarget as HTMLElement).focus();

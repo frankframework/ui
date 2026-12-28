@@ -26,7 +26,7 @@ Toasts: wrap the app in `<ToastProvider>`, then `useToast().show({ title: 'Saved
 import { Button, FormField, TextInput } from '@frankframework/ui-react';
 
 <FormField label="Name" required error={nameError}>
-  <TextInput value={name} onChange={(event) => setName(event.target.value)} />
+  <TextInput value={name} onChange={setName} />
 </FormField>
 <Button type="submit">Save</Button>
 ```
@@ -35,13 +35,30 @@ Every component passes native attributes (`id`, `data-*`, `aria-*`) on to its el
 and uncontrolled; `name` submits the value with a native form and `ref` focuses the control. Each component's source
 starts with a usage example.
 
+`onChange` always gives the value, never the event: a text (`''` when empty), a number or date (`null` when empty), or
+`true`/`false`. With react-hook-form, use its `Controller`: `{...register('name')}` passes a handler that wants the event.
+
+```tsx
+<Controller name="name" control={control} render={({ field }) => <TextInput {...field} />} />
+```
+
+For a Checkbox or Toggle, give the value as `checked`:
+
+```tsx
+<Controller
+  name="active"
+  control={control}
+  render={({ field: { value, ...field } }) => <Toggle {...field} checked={value} />}
+/>
+```
+
 ### Theme
 
 `useTheme()` follows the system's dark mode and remembers what the user picks. To prevent a light flash while a dark
 page loads, put the script in the `<head>`, before the styles:
 
 ```tsx
-import { themeScript } from '@frankframework/ui-styles';
+import { themeScript } from '@frankframework/ui-react';
 
 <script dangerouslySetInnerHTML={{ __html: themeScript }} />;
 ```

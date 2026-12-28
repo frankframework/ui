@@ -6,7 +6,7 @@ export const dutch = {
   nextPage: 'Volgende pagina',
   pageOf: (page: number, pages: number) => `Pagina ${page} van ${pages}`,
   rowsOf: (from: number, to: number, total: number) => `${from}–${to} van ${total}`,
-  chooseDate: 'Datum kiezen',
+  chooseDate: (label: string) => (label ? `Datum kiezen: ${label}` : 'Datum kiezen'),
   close: 'Sluiten',
   search: 'Zoeken',
   statuses: { healthy: 'Gezond' },

@@ -1,5 +1,5 @@
-import { booleanAttribute, Component, computed, input } from '@angular/core';
-import { card } from '@frankframework/ui-styles/internal';
+import { booleanAttribute, Component, computed, input, numberAttribute } from '@angular/core';
+import { mergeClasses, card } from '@frankframework/ui-styles/internal';
 
 /**
  * A titled block of content. Spec: design-system/components/card.md
@@ -24,14 +24,14 @@ import { card } from '@frankframework/ui-styles/internal';
 @Component({
   selector: 'ff-card',
   host: {
-    '[class]': 'styles().root()',
+    '[class]': 'hostClasses()',
     // `title` is an input here, not the browser's tooltip on the whole element.
     '[attr.title]': 'null',
   },
   template: `
     <div [class]="styles().header()">
       <div [class]="styles().titles()">
-        <h3 [class]="styles().title()">{{ title() }}</h3>
+        <h3 [attr.aria-level]="level()" [class]="styles().title()">{{ title() }}</h3>
         @if (description()) {
           <p [class]="styles().description()">{{ description() }}</p>
         }
@@ -46,7 +46,13 @@ import { card } from '@frankframework/ui-styles/internal';
   `,
 })
 export class FfCard {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   readonly title = input.required<string>();
+  /** Heading level of the title (2 … 6). Pick the one that fits the page's outline. Default: 3. */
+  readonly level = input(undefined, { transform: numberAttribute });
   /** Small grey text next to the title, like "Updated 9 Oct 2026". */
   readonly meta = input<string>();
   /** A line below the title. */

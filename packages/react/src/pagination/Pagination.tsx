@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { pageRange, pagination } from '@frankframework/ui-styles/internal';
 import { IconButton } from '../icon-button/IconButton.js';
 import { useMessages } from '../messages/Messages.js';
 import type { NativeProps } from '../native-props.js';
+import { useControlled } from '../use-controlled.js';
 
 export interface PaginationProps extends NativeProps<'nav'> {
   /** The current page, counted from 1 (controlled). Past the last page, the last one shows. */
@@ -39,18 +39,20 @@ export function Pagination({
   ...props
 }: PaginationProps) {
   const messages = useMessages();
-  const [ownPage, setOwnPage] = useState(defaultPage);
-  const { from, to, current, pages } = pageRange(page ?? ownPage, pageSize, total);
+  const [wanted, setPage] = useControlled(page, defaultPage, onPageChange);
+  const { from, to, current, pages } = pageRange(wanted, pageSize, total);
   const styles = pagination();
 
   function go(next: number) {
-    if (next < 1 || next > pages) return;
-    setOwnPage(next);
-    onPageChange?.(next);
+    if (next >= 1 && next <= pages) setPage(next);
   }
 
   return (
-    <nav aria-label={label ?? messages.pagination} className={styles.root({ class: className })} {...props}>
+    <nav
+      {...props}
+      aria-label={label ?? props['aria-label'] ?? messages.pagination}
+      className={styles.root({ class: className })}
+    >
       <p className={styles.range()} aria-live="polite">
         {messages.rowsOf(from, to, total)}
       </p>

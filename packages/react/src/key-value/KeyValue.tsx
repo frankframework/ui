@@ -13,7 +13,7 @@ import type { NativeProps } from '../native-props.js';
  * ```
  */
 export function KeyValueList({ className, ...props }: ComponentProps<'dl'>) {
-  return <dl className={keyValueList().root({ class: className })} {...props} />;
+  return <dl {...props} className={keyValueList().root({ class: className })} />;
 }
 
 export interface KeyValueProps extends NativeProps<'div'> {
@@ -29,7 +29,7 @@ export interface KeyValueProps extends NativeProps<'div'> {
 export function KeyValue({ label, mono, className, children, ...props }: KeyValueProps) {
   const styles = keyValueList({ mono });
   return (
-    <div className={styles.row({ class: className })} {...props}>
+    <div {...props} className={styles.row({ class: className })}>
       <dt className={styles.key()}>{label}</dt>
       <dd className={styles.value()}>{children}</dd>
     </div>

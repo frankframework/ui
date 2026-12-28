@@ -49,3 +49,14 @@ test('recipes use the theme, not raw sizes and colours', () => {
   );
   assert.deepEqual(found, []);
 });
+
+test('no recipe turns off the focus ring it asks for', () => {
+  // In Tailwind 4 `outline-none` also sets the style that `outline-2` uses, so on one element the ring never shows.
+  const off = (classes) => classes.includes('outline-none') && classes.some((name) => /(^|:)outline-2$/.test(name));
+  const found = recipes.flatMap(([name, recipe]) =>
+    Object.entries({ base: recipe.base, ...recipe.slots })
+      .filter(([, value]) => off(classesOf(value)))
+      .map(([slot]) => `${name}.${slot}`),
+  );
+  assert.deepEqual(found, []);
+});

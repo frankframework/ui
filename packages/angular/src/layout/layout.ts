@@ -1,5 +1,6 @@
-import { booleanAttribute, Component, computed, Directive, input } from '@angular/core';
+import { booleanAttribute, Component, computed, Directive, input, numberAttribute } from '@angular/core';
 import {
+  mergeClasses,
   container,
   divider,
   grid,
@@ -27,9 +28,13 @@ import {
  */
 @Directive({
   selector: '[ff-container]',
-  host: { '[class]': 'classes()' },
+  host: { '[class]': 'hostClasses()' },
 })
 export class FfContainer {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes(), this.hostClass()));
+
   /** `narrow` (48rem, for text to read), `default` (80rem), `wide` (96rem) or `full`. */
   readonly size = input<ContainerSize>('default');
 
@@ -46,9 +51,13 @@ export class FfContainer {
  */
 @Directive({
   selector: '[ff-stack]',
-  host: { '[class]': 'classes()' },
+  host: { '[class]': 'hostClasses()' },
 })
 export class FfStack {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes(), this.hostClass()));
+
   readonly direction = input<StackDirection>('vertical');
   /** `none`, `xs` 4, `sm` 8, `md` 16, `lg` 24, `xl` 32, or `section` (24 or 40, by density). */
   readonly gap = input<LayoutGap>('md');
@@ -83,9 +92,13 @@ function gridColumns(value: GridColumns | `${GridColumns}`): GridColumns {
  */
 @Directive({
   selector: '[ff-grid]',
-  host: { '[class]': 'classes()', '[style.--ff-grid-min]': 'minColumnWidth()' },
+  host: { '[class]': 'hostClasses()', '[style.--ff-grid-min]': 'minColumnWidth()' },
 })
 export class FfGrid {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes(), this.hostClass()));
+
   readonly columns = input<GridColumns, GridColumns | `${GridColumns}`>('auto', { transform: gridColumns });
   readonly gap = input<LayoutGap>('md');
   /** With `auto` columns: the narrowest a column may get (default 16rem). */
@@ -104,9 +117,13 @@ export class FfGrid {
  */
 @Directive({
   selector: '[ff-panel]',
-  host: { '[class]': 'classes()' },
+  host: { '[class]': 'hostClasses()' },
 })
 export class FfPanel {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes(), this.hostClass()));
+
   /** `none`, `sm` 12, `md` 20 × 16, `lg` 24. */
   readonly padding = input<PanelPadding>('md');
   readonly background = input<LayoutBackground>('surface');
@@ -125,11 +142,15 @@ export class FfPanel {
 @Directive({
   selector: 'hr[ff-divider]',
   host: {
-    '[class]': 'classes()',
+    '[class]': 'hostClasses()',
     '[attr.aria-orientation]': "orientation() === 'vertical' ? 'vertical' : null",
   },
 })
 export class FfDivider {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes(), this.hostClass()));
+
   readonly orientation = input<DividerOrientation>('horizontal');
 
   protected readonly classes = computed(() => divider({ orientation: this.orientation() }));
@@ -152,7 +173,7 @@ export class FfDivider {
 @Component({
   selector: 'ff-page-section, section[ff-page-section]',
   host: {
-    '[class]': 'styles().root()',
+    '[class]': 'hostClasses()',
     // `title` is an input here, not the browser's tooltip on the whole element.
     '[attr.title]': 'null',
   },
@@ -161,7 +182,7 @@ export class FfDivider {
       @if (title() || description()) {
         <div [class]="styles().titles()">
           @if (title()) {
-            <h2 [class]="styles().title()">{{ title() }}</h2>
+            <h2 [attr.aria-level]="level()" [class]="styles().title()">{{ title() }}</h2>
           }
           @if (description()) {
             <p [class]="styles().description()">{{ description() }}</p>
@@ -174,8 +195,14 @@ export class FfDivider {
   `,
 })
 export class FfPageSection {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   readonly title = input<string>();
   readonly description = input<string>();
+  /** Heading level of the title (2 … 6). Pick the one that fits the page's outline. Default: 2. */
+  readonly level = input(undefined, { transform: numberAttribute });
   readonly background = input<LayoutBackground | 'none'>('none');
 
   protected readonly styles = computed(() => pageSection({ background: this.background() }));

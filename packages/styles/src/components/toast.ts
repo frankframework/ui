@@ -12,6 +12,8 @@ export const toast = tv({
     body: 'flex min-w-0 flex-1 flex-col gap-0.5',
     title: 'text-body-strong text-primary',
     message: 'text-body-small text-secondary',
+    /** A button below the text, its label in line with it. Not in the design yet: extrapolated (#35). */
+    action: '-ml-inset-sm self-start',
   },
   variants: {
     status: {

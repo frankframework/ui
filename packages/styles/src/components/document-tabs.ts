@@ -9,13 +9,17 @@ export const documentTabs = tv({
   slots: {
     root: 'flex min-h-0 flex-col',
     bar: 'relative flex shrink-0 border-b border-default bg-canvas',
-    list: 'flex min-w-0 [scrollbar-width:none] overflow-x-auto overscroll-x-contain [&::-webkit-scrollbar]:hidden',
+    list: [
+      'flex min-w-0 [scrollbar-width:none] overflow-x-auto overscroll-x-contain [&::-webkit-scrollbar]:hidden',
+      // Firefox puts what scrolls in the Tab order.
+      'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+    ],
     // Shadows at an edge where more tabs are scrolled out of view.
     fade: 'pointer-events-none absolute inset-y-0 z-10 w-4 from-(--ff-color-text-primary)/15 to-transparent transition-opacity',
     tab: [
       'group relative -mb-px flex h-10 max-w-60 shrink-0 cursor-pointer items-center gap-2 pr-1.5 pl-3 select-none',
       'border-t-2 border-r border-b border-t-transparent border-r-default border-b-default',
-      'text-body text-secondary outline-none hover:bg-hover hover:text-primary',
+      'text-body text-secondary hover:bg-hover hover:text-primary',
       'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
       '[&_svg]:size-icon-sm [&_svg]:shrink-0',
     ],
@@ -26,7 +30,7 @@ export const documentTabs = tv({
       'hover:bg-(--ff-color-border-default) hover:text-primary',
     ],
     panel:
-      'min-h-0 flex-1 overflow-auto bg-surface outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+      'min-h-0 flex-1 overflow-auto bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
   },
   variants: {
     selected: {

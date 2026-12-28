@@ -11,7 +11,7 @@ export const splitView = tv({
     start: 'min-h-0 min-w-0 shrink-0 basis-(--ff-split-size) overflow-auto',
     end: 'min-h-0 min-w-0 flex-1 overflow-auto',
     separator: [
-      'relative z-10 shrink-0 bg-(--ff-color-border-default) outline-none',
+      'relative z-10 shrink-0 bg-(--ff-color-border-default)',
       'before:absolute before:content-[""] hover:bg-action data-dragging:bg-action',
       'focus-visible:bg-action focus-visible:outline-2 focus-visible:outline-focus',
     ],

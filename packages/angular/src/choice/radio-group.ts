@@ -1,17 +1,12 @@
-import { Component, computed, Directive, forwardRef, input, model, inject } from '@angular/core';
+import { Component, computed, Directive, forwardRef, input, inject } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
-import { radio, radioGroup, segmentedControl } from '@frankframework/ui-styles/internal';
+import { mergeClasses, radio, radioGroup, segmentedControl } from '@frankframework/ui-styles/internal';
 import type { SelectOption } from '../select/select';
-import { FormControlBase } from '../forms/form-control';
+import { RadioValue } from '../forms/radio-value';
 import { FfFieldControl } from '../form-field/field-control';
 import { FfFormField } from '../form-field/form-field';
 
-let nextName = 0;
-
-/**
- * State shared by FfRadioGroup and FfSegmentedControl: native radios with a shared name (the browser then
- * moves between them with the arrow keys), a `value` model and the Angular forms connection.
- */
+/** What a radio group and a segmented control have in common: the options, and the form field around them. */
 @Directive({
   host: {
     role: 'radiogroup',
@@ -19,26 +14,13 @@ let nextName = 0;
     '[attr.aria-labelledby]': 'field?.labelId',
   },
 })
-abstract class RadioControl extends FormControlBase<string | null> {
+abstract class RadioControl extends RadioValue<string> {
   /** The choices: `{ value, label, disabled? }`, the same shape as select options. */
   readonly options = input.required<SelectOption[]>();
-  /** Selected value. Two-way bindable: `[(value)]`. */
-  readonly value = model<string | null>(null);
   /** Accessible name of the group, needed outside a form field. */
   readonly ariaLabel = input<string>(undefined, { alias: 'aria-label' });
-  /** Native `name` of the radios. Default: a generated one. */
-  readonly name = input(`ff-radio-${nextName++}`);
 
   protected readonly field = inject(FfFormField, { optional: true });
-
-  protected select(option: SelectOption): void {
-    this.value.set(option.value);
-    this.onChange(option.value);
-  }
-
-  writeValue(value: string | null): void {
-    this.value.set(value);
-  }
 }
 
 /**
@@ -53,7 +35,7 @@ abstract class RadioControl extends FormControlBase<string | null> {
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FfRadioGroup), multi: true }],
   hostDirectives: [{ directive: FfFieldControl, inputs: ['id', 'aria-describedby', 'aria-invalid'] }],
   host: {
-    '[class]': 'classes()',
+    '[class]': 'hostClasses()',
     '[attr.aria-orientation]': 'orientation()',
   },
   template: `
@@ -66,7 +48,7 @@ abstract class RadioControl extends FormControlBase<string | null> {
           [value]="option.value"
           [checked]="option.value === value()"
           [disabled]="isDisabled() || !!option.disabled"
-          (change)="select(option)"
+          (change)="select(option.value, $any($event.target))"
           (blur)="onTouched()"
         />
         <span [class]="styles.box()" aria-hidden="true"></span>
@@ -76,6 +58,10 @@ abstract class RadioControl extends FormControlBase<string | null> {
   `,
 })
 export class FfRadioGroup extends RadioControl {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes(), this.hostClass()));
+
   /** Default: `vertical`. */
   readonly orientation = input<'horizontal' | 'vertical'>('vertical');
 
@@ -95,7 +81,7 @@ export class FfRadioGroup extends RadioControl {
   selector: 'ff-segmented-control',
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FfSegmentedControl), multi: true }],
   hostDirectives: [{ directive: FfFieldControl, inputs: ['id', 'aria-describedby', 'aria-invalid'] }],
-  host: { '[class]': 'styles.root()' },
+  host: { '[class]': 'hostClasses()' },
   template: `
     @for (option of options(); track option.value) {
       <label [class]="styles.segment()">
@@ -106,7 +92,7 @@ export class FfRadioGroup extends RadioControl {
           [value]="option.value"
           [checked]="option.value === value()"
           [disabled]="isDisabled() || !!option.disabled"
-          (change)="select(option)"
+          (change)="select(option.value, $any($event.target))"
           (blur)="onTouched()"
         />
         {{ option.label }}
@@ -115,5 +101,9 @@ export class FfRadioGroup extends RadioControl {
   `,
 })
 export class FfSegmentedControl extends RadioControl {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.root(), this.hostClass()));
+
   protected readonly styles = segmentedControl();
 }

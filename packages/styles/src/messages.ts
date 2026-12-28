@@ -33,7 +33,8 @@ export const defaultMessages = {
   // Calendar and date picker
   previousMonth: 'Previous month',
   nextMonth: 'Next month',
-  chooseDate: 'Choose date',
+  /** The button that opens the calendar, and the calendar itself. `label` is the name of the field, or empty. */
+  chooseDate: (label: string) => (label ? `Choose date: ${label}` : 'Choose date'),
   /** The format to type; the order (year, month, day) and the dashes are fixed. */
   datePlaceholder: 'YYYY-MM-DD',
   dateNotADate: 'Not a date. Type it like 2026-12-21.',
@@ -84,6 +85,10 @@ export const defaultMessages = {
     'at-limit': 'At limit',
   } as Record<MeterLevel, string>,
 
+  // Data grid
+  /** In place of the rows when there are none. */
+  noRows: 'Nothing to show',
+
   // Feed
   loadingMore: 'Loading more…',
   allLoaded: (total: number) => `All ${total} loaded`,
@@ -97,6 +102,7 @@ export const defaultMessages = {
   replaceFile: 'Replace',
   removeFile: 'Remove',
   fileNotAccepted: 'File type not supported.',
+  oneFileOnly: 'Only one file at a time: the first one is used.',
 
   // Filters and pagination
   filters: 'Filters',
@@ -119,6 +125,8 @@ export const defaultMessages = {
   showOptions: 'Show options',
   decrease: (label: string) => `Decrease ${label}`.trim(),
   increase: (label: string) => `Increase ${label}`.trim(),
+  /** What a number field is, for a screen reader: more than a text field. */
+  numberField: 'Number field',
   /** Said when a number field is emptied. */
   emptyNumber: 'Empty',
   minimum: 'Minimum',

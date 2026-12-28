@@ -1,5 +1,10 @@
 import { Component, computed, input } from '@angular/core';
-import { iconButton, type IconButtonSize, type IconButtonVariant } from '@frankframework/ui-styles/internal';
+import {
+  mergeClasses,
+  iconButton,
+  type IconButtonSize,
+  type IconButtonVariant,
+} from '@frankframework/ui-styles/internal';
 
 /**
  * A square button with only an icon. Spec: design-system/components/icon-button.md
@@ -12,12 +17,16 @@ import { iconButton, type IconButtonSize, type IconButtonVariant } from '@frankf
   selector: 'button[ff-icon-button]',
   template: '<ng-content />',
   host: {
-    '[class]': 'classes()',
+    '[class]': 'hostClasses()',
     '[attr.type]': 'type()',
     '[attr.aria-label]': 'label()',
   },
 })
 export class FfIconButton {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes(), this.hostClass()));
+
   /** What the button does, for screen readers (it has no visible text). */
   readonly label = input.required<string>();
   /** Visual style. Default: `ghost`. */

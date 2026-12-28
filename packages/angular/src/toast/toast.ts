@@ -15,6 +15,7 @@ import {
 import { Dialog } from '@angular/cdk/dialog';
 import { LucideCircleCheck, LucideCircleX, LucideInfo, LucideTriangleExclamationPoint, LucideX } from '@lucide/angular';
 import {
+  mergeClasses,
   connectToaster,
   iconButton,
   toast,
@@ -24,6 +25,7 @@ import {
   type ToastOptions,
   type ToastStatus,
 } from '@frankframework/ui-styles/internal';
+import { FfButton } from '../button/button';
 import { FF_MESSAGES } from '../messages/messages';
 
 /**
@@ -32,9 +34,9 @@ import { FF_MESSAGES } from '../messages/messages';
  */
 @Component({
   selector: 'ff-toast',
-  imports: [LucideCircleCheck, LucideCircleX, LucideInfo, LucideTriangleExclamationPoint, LucideX],
+  imports: [FfButton, LucideCircleCheck, LucideCircleX, LucideInfo, LucideTriangleExclamationPoint, LucideX],
   host: {
-    '[class]': 'styles().root()',
+    '[class]': 'hostClasses()',
     // `title` is an input here, not the browser's tooltip on the whole element.
     '[attr.title]': 'null',
     // Errors interrupt (alert); the rest wait for a pause (the toaster is a polite live region).
@@ -60,6 +62,11 @@ import { FF_MESSAGES } from '../messages/messages';
       @if (message()) {
         <p [class]="styles().message()">{{ message() }}</p>
       }
+      @if (actionLabel()) {
+        <button type="button" ff-button variant="ghost" size="sm" [class]="styles().action()" (click)="action.emit()">
+          {{ actionLabel() }}
+        </button>
+      }
     </div>
     @if (closable()) {
       <button type="button" [attr.aria-label]="messages().close" [class]="closeClasses" (click)="closed.emit()">
@@ -69,6 +76,10 @@ import { FF_MESSAGES } from '../messages/messages';
   `,
 })
 export class FfToast {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   /** Default: `info`. */
   readonly status = input<ToastStatus>('info');
   readonly title = input.required<string>();
@@ -76,6 +87,9 @@ export class FfToast {
   /** Shows the close button. */
   readonly closable = input(true, { transform: booleanAttribute });
   readonly closed = output();
+  /** Shows a button with this text, like Undo. */
+  readonly actionLabel = input<string>();
+  readonly action = output();
 
   protected readonly messages = inject(FF_MESSAGES);
   protected readonly closeClasses = iconButton({ size: 'sm' });
@@ -91,6 +105,7 @@ export type { ToastOptions };
  * ```ts
  * private readonly toasts = inject(FfToasts);
  * this.toasts.show({ status: 'success', title: 'Configuration applied' });
+ * this.toasts.show({ title: 'Secret deleted', action: { label: 'Undo', onAction: () => this.restore() } });
  * ```
  */
 @Injectable({ providedIn: 'root' })
@@ -131,7 +146,7 @@ export class FfToasts implements OnDestroy {
   selector: 'ff-toaster',
   imports: [FfToast],
   host: {
-    '[class]': 'classes',
+    '[class]': 'hostClasses()',
     '[attr.aria-label]': 'messages().notifications',
     'aria-live': 'polite',
     role: 'region',
@@ -144,12 +159,18 @@ export class FfToasts implements OnDestroy {
         [status]="item.status ?? 'info'"
         [title]="item.title"
         [message]="item.message"
+        [actionLabel]="item.action?.label"
+        (action)="toasts.dismiss(item.id); item.action!.onAction()"
         (closed)="toasts.dismiss(item.id)"
       />
     }
   `,
 })
 export class FfToaster {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   protected readonly messages = inject(FF_MESSAGES);
   protected readonly toasts = inject(FfToasts);
   protected readonly classes = toaster();

@@ -1,5 +1,6 @@
 import { Component, computed, input, inject } from '@angular/core';
 import {
+  mergeClasses,
   fileTypeTag,
   statusBadge,
   statuses,
@@ -20,13 +21,17 @@ import { FF_MESSAGES } from '../messages/messages';
  */
 @Component({
   selector: 'ff-status-badge',
-  host: { '[class]': 'styles().root()' },
+  host: { '[class]': 'hostClasses()' },
   template: `
     <span [class]="styles().glyph()" aria-hidden="true">{{ info().glyph }}</span>
     <span [class]="styles().label()">{{ label() ?? messages().statuses[status()] }}</span>
   `,
 })
 export class FfStatusBadge {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   readonly status = input.required<Status>();
   /** Default: `sm`. `md` adds a border. */
   readonly size = input<StatusBadgeSize>('sm');
@@ -47,10 +52,14 @@ export class FfStatusBadge {
  */
 @Component({
   selector: 'ff-tag',
-  host: { '[class]': 'classes()' },
+  host: { '[class]': 'hostClasses()' },
   template: '<ng-content />',
 })
 export class FfTag {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes(), this.hostClass()));
+
   /** Default: `neutral`. */
   readonly tone = input<TagTone>('neutral');
   protected readonly classes = computed(() => tag({ tone: this.tone() }));
@@ -59,9 +68,13 @@ export class FfTag {
 /** The type of a file, like JAR or PEM. Spec: design-system/components/file-type-tag.md */
 @Component({
   selector: 'ff-file-type-tag',
-  host: { '[class]': 'classes' },
+  host: { '[class]': 'hostClasses()' },
   template: '<ng-content />',
 })
 export class FfFileTypeTag {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   protected readonly classes = fileTypeTag();
 }

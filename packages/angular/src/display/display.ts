@@ -1,6 +1,7 @@
 import { Component, computed, Directive, input, signal } from '@angular/core';
 import { LucideArrowDown, LucideArrowRight, LucideArrowUp } from '@lucide/angular';
 import {
+  mergeClasses,
   avatar,
   countBadge,
   countText,
@@ -27,7 +28,7 @@ export class FfSkeleton {
   /** A line of text, a circle or a block. Default: `text`. Set another size with a class. */
   readonly shape = input<SkeletonShape>('text');
   /** Classes on the element replace those of the shape (`w-40` over `w-full`). */
-  // eslint-disable-next-line @angular-eslint/no-input-rename
+
   readonly extra = input('', { alias: 'class' });
   protected readonly classes = computed(() => skeleton({ shape: this.shape(), class: this.extra() }));
 }
@@ -42,7 +43,7 @@ export class FfSkeleton {
  */
 @Component({
   selector: 'ff-avatar',
-  host: { role: 'img', '[class]': 'styles().root()', '[attr.aria-label]': 'name()' },
+  host: { role: 'img', '[class]': 'hostClasses()', '[attr.aria-label]': 'name()' },
   template: `@if (src() && src() !== failed()) {
       <img [src]="src()" alt="" [class]="styles().image()" (error)="failed.set(src())" />
     } @else {
@@ -50,6 +51,10 @@ export class FfSkeleton {
     }`,
 })
 export class FfAvatar {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   /** The person: their initials show when there is no picture, and screen readers hear the name. */
   readonly name = input.required<string>();
   /** Address of the picture. When it does not load, the initials show. */
@@ -71,11 +76,15 @@ export class FfAvatar {
  */
 @Component({
   selector: 'ff-count-badge',
-  host: { '[class]': 'classes()' },
+  host: { '[class]': 'hostClasses()' },
   template: `<span aria-hidden="true">{{ text() }}</span
     ><span class="sr-only">{{ label() }}</span>`,
 })
 export class FfCountBadge {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes(), this.hostClass()));
+
   readonly count = input.required<number>();
   /** What is counted, for screen readers, like "3 unread messages". */
   readonly label = input.required<string>();
@@ -98,7 +107,7 @@ export class FfCountBadge {
 @Component({
   selector: 'ff-stat',
   imports: [LucideArrowDown, LucideArrowRight, LucideArrowUp],
-  host: { '[class]': 'styles().root()' },
+  host: { '[class]': 'hostClasses()' },
   template: `
     <span [class]="styles().label()">{{ label() }}</span>
     <span [class]="styles().value()"
@@ -126,6 +135,10 @@ export class FfCountBadge {
   `,
 })
 export class FfStat {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   readonly label = input.required<string>();
   /** The number, already formatted. */
   readonly value = input.required<string | number>();

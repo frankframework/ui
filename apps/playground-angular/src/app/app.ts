@@ -148,7 +148,6 @@ import {
   FfTimeField,
   FfFeed,
   FfFeedItem,
-  type FeedEntry,
 } from '@frankframework/ui-angular';
 import { CodeSection } from './sections/code-section';
 import { DisplaySection } from './sections/display-section';
@@ -373,12 +372,12 @@ export class App {
   protected readonly tagTones: TagTone[] = ['neutral', 'success', 'warning', 'error', 'info', 'indigo', 'brand'];
   protected readonly issues: BannerIssue[] = [
     {
-      severity: 'error',
+      status: 'error',
       title: 'Certificate expired',
       detail: 'The Acceptance certificate for ipaas-dat expired yesterday.',
     },
-    { severity: 'warning', title: 'Replicas not ready', detail: 'Two of three replicas on Test are not ready.' },
-    { severity: 'warning', title: 'RAM near limit', detail: 'Production uses 88% of its memory.' },
+    { status: 'warning', title: 'Replicas not ready', detail: 'Two of three replicas on Test are not ready.' },
+    { status: 'warning', title: 'RAM near limit', detail: 'Production uses 88% of its memory.' },
   ];
 
   protected readonly secrets: Secret[] = [
@@ -433,6 +432,10 @@ export class App {
     { key: 'name', label: 'Name', sortable: true, kind: 'mono' },
     { key: 'value', label: 'Value', editable: true },
     { key: 'source', label: 'Source', sortable: true, kind: 'muted' },
+  ];
+  protected readonly denseRows = [
+    { id: 'pool', name: 'pool.size', value: '10', source: 'Test' },
+    { id: 'cache', name: 'cache.enabled', value: 'true', source: 'Test' },
   ];
   protected readonly properties = signal([
     { id: 'timeout', name: 'jdbc.timeout', value: '30', source: 'Application' },
@@ -502,7 +505,7 @@ export class App {
     { id: 'a8', title: 'Orders 1.4.1 deployed to Test', when: 'Yesterday 15:02' },
   ];
   protected readonly activity = signal(this.allActivity.slice(0, 5));
-  protected readonly activityTitle = (event: FeedEntry) => String(event['title']);
+  protected readonly activityTitle = (event: { title: string }) => event.title;
 
   protected readonly statusFilters: TagItem[] = [
     { id: 'healthy', label: 'Healthy' },
@@ -531,7 +534,7 @@ export class App {
   protected readonly environmentOrder = environmentOrder;
   protected readonly copyEnvironments: DtapEnvironment[] = ['test', 'acc', 'prod'];
   protected readonly envChipSizes: EnvChipSize[] = ['sm', 'md'];
-  protected readonly environment = signal<DtapEnvironment | undefined>('test');
+  protected readonly environment = signal<DtapEnvironment | null>('test');
 
   protected readonly certificateOpen = signal(false);
   protected readonly restartOpen = signal(false);
@@ -541,6 +544,11 @@ export class App {
 
   protected chose(action: string): void {
     this.toasts.show({ status: 'info', title: `Chose: ${action}` });
+  }
+
+  protected deleteSecret(): void {
+    const onAction = () => this.toasts.show({ status: 'success', title: 'Secret restored' });
+    this.toasts.show({ title: 'Secret deleted', action: { label: 'Undo', onAction } });
   }
 
   protected showToast(status: ToastStatus): void {

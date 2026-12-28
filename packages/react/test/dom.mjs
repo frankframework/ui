@@ -26,3 +26,4 @@ globalThis.ResizeObserver = window.ResizeObserver = class {
   disconnect = nothing;
 };
 window.Element.prototype.scrollIntoView = nothing;
+window.Element.prototype.scrollTo = nothing;

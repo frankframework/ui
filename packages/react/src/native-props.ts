@@ -34,3 +34,12 @@ export type AriaNativeProps<Target = HTMLDivElement> = Pick<
   | 'onPointerLeave'
   | 'onWheel'
 >;
+
+/** The ids of elements that name or describe a control, for the components on React Aria: it does pass these on. */
+export type AriaLabelling = Pick<HTMLAttributes<HTMLElement>, 'aria-labelledby' | 'aria-describedby'>;
+
+/** For the form controls that are not an `<input>` themselves. */
+export interface FormOwnerProps {
+  /** The id of the form it belongs to, when it is not inside that form. */
+  form?: string;
+}

@@ -42,6 +42,11 @@ export default defineConfig([
         'error',
         { type: ['element', 'attribute'], prefix: ['ff', 'app'], style: 'kebab-case' },
       ],
+      // An input for a native attribute keeps the attribute's name.
+      '@angular-eslint/no-input-rename': [
+        'error',
+        { allowedNames: ['class', 'aria-label', 'aria-describedby', 'aria-invalid'] },
+      ],
       // Same style for directives, so every selector reads alike: input[ff-input].
       '@angular-eslint/directive-selector': [
         'error',

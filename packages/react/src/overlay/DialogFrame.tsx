@@ -19,6 +19,7 @@ export interface DialogFrameProps extends AriaNativeProps {
    * lose what was typed. Escape and the close button always work.
    */
   dismissable?: boolean;
+  /** Classes for the panel. */
   className?: string;
   children?: ReactNode;
 }

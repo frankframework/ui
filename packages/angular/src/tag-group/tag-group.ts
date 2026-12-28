@@ -17,7 +17,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { LucideX } from '@lucide/angular';
-import { tagGroup, hasModifier } from '@frankframework/ui-styles/internal';
+import { mergeClasses, domId, tagGroup, hasModifier } from '@frankframework/ui-styles/internal';
 import { FF_MESSAGES } from '../messages/messages';
 
 export interface TagItem {
@@ -42,7 +42,7 @@ let nextId = 0;
 @Component({
   selector: 'ff-tag-group',
   imports: [LucideX],
-  host: { '[class]': 'styles().root()' },
+  host: { '[class]': 'hostClasses()' },
   template: `
     <span [id]="id + '-label'" [class]="styles().label()">{{ label() }}</span>
     @if (items().length) {
@@ -59,7 +59,7 @@ let nextId = 0;
           <div
             #row
             role="row"
-            [id]="id + '-row-' + item.id"
+            [id]="partId('row', item)"
             [attr.data-id]="item.id"
             [attr.aria-label]="item.label"
             [attr.aria-selected]="selectable() ? isSelected(item.id) : null"
@@ -79,9 +79,9 @@ let nextId = 0;
                 <button
                   type="button"
                   tabindex="-1"
-                  [id]="id + '-remove-' + item.id"
+                  [id]="partId('remove', item)"
                   [attr.aria-label]="messages().removeTag"
-                  [attr.aria-labelledby]="id + '-remove-' + item.id + ' ' + id + '-row-' + item.id"
+                  [attr.aria-labelledby]="partId('remove', item) + ' ' + partId('row', item)"
                   [disabled]="item.disabled"
                   [class]="styles().remove()"
                   (click)="$event.stopPropagation(); removeItems([item.id])"
@@ -113,6 +113,10 @@ let nextId = 0;
   `,
 })
 export class FfTagGroup {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   /** Shown above the tags, and their name for screen readers. */
   readonly label = input.required<string>();
   readonly items = input.required<readonly TagItem[]>();
@@ -131,7 +135,12 @@ export class FfTagGroup {
   protected readonly selectable = computed(() => this.selectionMode() !== 'none');
   protected readonly styles = computed(() => tagGroup({ selectable: this.selectable() }));
   /** The tag that has, or last had, focus: the Tab stop. Undefined until a tag got focus. */
-  protected readonly focusedId = signal<string | undefined>(undefined);
+  private readonly lastFocused = signal<string | undefined>(undefined);
+  /** Not a tag that is gone: the group would have no Tab stop left. */
+  protected readonly focusedId = computed(() => {
+    const id = this.lastFocused();
+    return this.items().some((item) => item.id === id && !item.disabled) ? id : undefined;
+  });
   protected readonly focusVisibleId = signal<string | undefined>(undefined);
   private readonly modality = inject(InputModalityDetector);
   private readonly changeDetector = inject(ChangeDetectorRef);
@@ -143,10 +152,15 @@ export class FfTagGroup {
 
   /** Keyboard focus is marked like React Aria does (data-focus-visible), as in menus. */
   protected onRowFocus(id: string): void {
-    this.focusedId.set(id);
+    this.lastFocused.set(id);
     this.focusVisibleId.set(this.modality.mostRecentModality === 'keyboard' ? id : undefined);
     // Move the Tab stop now: a Tab right after a click must come back here, as in React.
     this.changeDetector.detectChanges();
+  }
+
+  /** A DOM id, encoded: `aria-labelledby` splits at spaces, and an id can have one. */
+  protected partId(part: 'row' | 'remove', item: TagItem): string {
+    return `${this.id}-${part}-${domId(item.id)}`;
   }
 
   protected isSelected(id: string): boolean {
@@ -169,7 +183,7 @@ export class FfTagGroup {
   }
 
   private focus(id: string): void {
-    this.focusedId.set(id);
+    this.lastFocused.set(id);
     this.rows()
       .find((row) => row.nativeElement.dataset['id'] === id)
       ?.nativeElement.focus();
@@ -184,7 +198,7 @@ export class FfTagGroup {
   }
 
   protected toggle(id: string): void {
-    this.focusedId.set(id);
+    this.lastFocused.set(id);
     if (!this.selectable()) return;
     if (this.isSelected(id)) this.selected.set(this.selected().filter((other) => other !== id));
     else this.selected.set(this.selectionMode() === 'single' ? [id] : [...this.selected(), id]);

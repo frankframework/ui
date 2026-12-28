@@ -24,7 +24,7 @@ export const pane = tv({
     root: 'flex min-h-0 shrink-0',
     panel: 'flex min-h-0 w-(--ff-pane-size) min-w-0 flex-col overflow-auto bg-surface',
     separator: [
-      'relative z-10 w-px shrink-0 cursor-col-resize bg-(--ff-color-border-default) outline-none',
+      'relative z-10 w-px shrink-0 cursor-col-resize bg-(--ff-color-border-default)',
       'before:absolute before:-inset-x-1 before:inset-y-0 before:content-[""]',
       'hover:bg-action focus-visible:bg-action focus-visible:outline-2 focus-visible:outline-focus data-dragging:bg-action',
     ],

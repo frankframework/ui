@@ -1,5 +1,5 @@
-import { Directive } from '@angular/core';
-import { textarea, textInput, timeField } from '@frankframework/ui-styles/internal';
+import { Directive, computed, input } from '@angular/core';
+import { mergeClasses, textarea, textInput, timeField } from '@frankframework/ui-styles/internal';
 import { FfFieldControl } from '../form-field/field-control';
 
 /*
@@ -16,9 +16,13 @@ import { FfFieldControl } from '../form-field/field-control';
  */
 @Directive({
   selector: 'input[ff-input]',
-  host: { '[class]': 'classes' },
+  host: { '[class]': 'hostClasses()' },
 })
 export class FfTextInput extends FfFieldControl {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   protected readonly classes = textInput();
 }
 
@@ -31,9 +35,13 @@ export class FfTextInput extends FfFieldControl {
  */
 @Directive({
   selector: 'textarea[ff-textarea]',
-  host: { '[class]': 'classes' },
+  host: { '[class]': 'hostClasses()' },
 })
 export class FfTextarea extends FfFieldControl {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   protected readonly classes = textarea();
 }
 
@@ -47,8 +55,12 @@ export class FfTextarea extends FfFieldControl {
  */
 @Directive({
   selector: 'input[type=time][ff-time-field]',
-  host: { '[class]': 'classes' },
+  host: { '[class]': 'hostClasses()' },
 })
 export class FfTimeField extends FfFieldControl {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   protected readonly classes = timeField();
 }

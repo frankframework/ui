@@ -20,6 +20,8 @@
   --ff-color-text-muted: var(--ff-color-neutral-600);
   /* Danger button on hover (bg-error-strong). Penpot has no token; this is the light error text colour. */
   --ff-color-status-error-hover: var(--ff-color-error-700);
+  /* Error icons (text-error-solid). */
+  --ff-color-status-error-icon: var(--ff-color-status-error-solid);
 }
 
 [data-theme='dark'] {
@@ -35,5 +37,7 @@
   --ff-color-action-pressed: var(--ff-color-indigo-800);
   /* White on the danger button: error-500 gives 3.8, 600 gives 4.8. */
   --ff-color-status-error-solid: var(--ff-color-error-600);
+  /* Error icons: that 600 gives 2.1 on the dark error background, 400 gives 3.6. */
+  --ff-color-status-error-icon: var(--ff-color-error-400);
   --ff-color-status-error-hover: var(--ff-color-error-700);
 }

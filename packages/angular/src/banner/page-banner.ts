@@ -1,6 +1,7 @@
 import { Component, computed, input, inject } from '@angular/core';
 import { LucideCircleCheck, LucideCircleX, LucideInfo, LucideTriangleExclamationPoint } from '@lucide/angular';
 import {
+  mergeClasses,
   pageBanner,
   pageBannerGrouped,
   type BannerIssueSeverity,
@@ -13,20 +14,20 @@ import { FF_MESSAGES } from '../messages/messages';
  * Errors and warnings are announced by screen readers when they appear (role="alert").
  *
  * ```html
- * <ff-page-banner tone="error" title="Certificate expired">Renew it before the next deployment.</ff-page-banner>
+ * <ff-page-banner status="error" title="Certificate expired">Renew it before the next deployment.</ff-page-banner>
  * ```
  */
 @Component({
   selector: 'ff-page-banner',
   imports: [LucideCircleCheck, LucideCircleX, LucideInfo, LucideTriangleExclamationPoint],
   host: {
-    '[class]': 'styles().root()',
+    '[class]': 'hostClasses()',
     // `title` is an input here, not the browser's tooltip on the whole element.
     '[attr.title]': 'null',
-    '[attr.role]': "tone() === 'error' || tone() === 'warning' ? 'alert' : 'status'",
+    '[attr.role]': "status() === 'error' || status() === 'warning' ? 'alert' : 'status'",
   },
   template: `
-    @switch (tone()) {
+    @switch (status()) {
       @case ('warning') {
         <svg lucideTriangleExclamationPoint [class]="styles().icon()" aria-hidden="true"></svg>
       }
@@ -47,21 +48,25 @@ import { FF_MESSAGES } from '../messages/messages';
   `,
 })
 export class FfPageBanner {
-  /** Default: `info`. */
-  readonly tone = input<BannerTone>('info');
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
+  /** What it is about: the icon, the colour and whether it is announced at once. Default: `info`. */
+  readonly status = input<BannerTone>('info');
   readonly title = input.required<string>();
 
-  protected readonly styles = computed(() => pageBanner({ tone: this.tone() }));
+  protected readonly styles = computed(() => pageBanner({ tone: this.status() }));
 }
 
 export interface BannerIssue {
-  severity: BannerIssueSeverity;
+  status: BannerIssueSeverity;
   title: string;
   detail?: string;
 }
 
 /**
- * Several issues in one banner, each with its own severity.
+ * Several issues in one banner, each with its own status.
  * Spec: design-system/components/page-banner-grouped.md
  *
  * ```html
@@ -72,7 +77,7 @@ export interface BannerIssue {
   selector: 'ff-page-banner-grouped',
   imports: [LucideCircleX, LucideTriangleExclamationPoint],
   host: {
-    '[class]': 'styles().root()',
+    '[class]': 'hostClasses()',
     role: 'alert',
     // `title` is an input here, not the browser's tooltip on the whole element.
     '[attr.title]': 'null',
@@ -90,7 +95,7 @@ export interface BannerIssue {
     <ul [class]="styles().issues()">
       @for (issue of issues(); track $index) {
         <li [class]="styles().issue()">
-          @if (issue.severity === 'error') {
+          @if (issue.status === 'error') {
             <svg lucideCircleX [class]="styles().issueIcon({ severity: 'error' })" aria-hidden="true"></svg>
           } @else {
             <svg
@@ -101,7 +106,7 @@ export interface BannerIssue {
           }
           <span [class]="styles().issueTitle()">
             <span class="sr-only">{{
-              issue.severity === 'error' ? messages().errorPrefix : messages().warningPrefix
+              issue.status === 'error' ? messages().errorPrefix : messages().warningPrefix
             }}</span>{{ issue.title }}
           </span>
           @if (issue.detail) {
@@ -113,13 +118,17 @@ export interface BannerIssue {
   `,
 })
 export class FfPageBannerGrouped {
-  /** Default: `error`. Use the most severe issue's tone. */
-  readonly tone = input<'error' | 'warning'>('error');
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
+  /** Default: `error`. Use that of the most severe issue. */
+  readonly status = input<'error' | 'warning'>('error');
   readonly title = input.required<string>();
   /** Short count on the right, like "1 error · 2 warnings". */
   readonly summary = input<string>();
   readonly issues = input.required<BannerIssue[]>();
 
   protected readonly messages = inject(FF_MESSAGES);
-  protected readonly styles = computed(() => pageBannerGrouped({ tone: this.tone() }));
+  protected readonly styles = computed(() => pageBannerGrouped({ tone: this.status() }));
 }

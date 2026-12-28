@@ -24,5 +24,5 @@ export interface DrawerProps extends DialogFrameProps {
  * ```
  */
 export function Drawer({ side, size, dismissable = true, ...props }: DrawerProps) {
-  return <DialogFrame {...props} dismissable={dismissable} styles={drawer({ side, size })} />;
+  return <DialogFrame {...props} role="dialog" dismissable={dismissable} styles={drawer({ side, size })} />;
 }

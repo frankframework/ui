@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
   envChip,
   envChipLabel,
@@ -13,6 +13,8 @@ import {
   type Environment,
   type Status,
 } from '@frankframework/ui-styles/internal';
+import { useRadios } from '../choice/use-radios.js';
+import { focusHandlers } from '../form-field/focus-handlers.js';
 import { useMessages } from '../messages/Messages.js';
 import type { NativeProps } from '../native-props.js';
 import { StatusBadge } from '../status/StatusBadge.js';
@@ -39,7 +41,7 @@ export function EnvChip({ environment, size, className, ...props }: EnvChipProps
   const messages = useMessages();
   const styles = envChip({ environment, size });
   return (
-    <span className={styles.root({ class: className })} {...props}>
+    <span {...props} className={styles.root({ class: className })}>
       <span className={styles.dot()} aria-hidden="true" />
       <span className={styles.label()} aria-hidden="true">
         {envChipLabel(environment, messages)}
@@ -58,13 +60,13 @@ export interface EnvStripeProps extends NativeProps<'span'> {
  * bar. Decoration: show the environment's name elsewhere too. Spec: design-system/components/env-stripe.md
  */
 export function EnvStripe({ environment, className, ...props }: EnvStripeProps) {
-  return <span className={envStripe({ environment, class: className })} aria-hidden="true" {...props} />;
+  return <span {...props} className={envStripe({ environment, class: className })} aria-hidden="true" />;
 }
 
 export interface EnvSwitcherProps extends NativeProps<'div', 'onChange' | 'defaultValue'> {
-  /** The selected environment (controlled). */
-  value?: Environment;
-  defaultValue?: Environment;
+  /** The selected environment (controlled); null for none. */
+  value?: Environment | null;
+  defaultValue?: Environment | null;
   onChange?: (environment: Environment) => void;
   /** The environments to choose from. Default: all four, in DTAP order. */
   environments?: Environment[];
@@ -90,33 +92,23 @@ export function EnvSwitcher({
   ...props
 }: EnvSwitcherProps) {
   const messages = useMessages();
-  const name = useId();
-  const [ownValue, setOwnValue] = useState(defaultValue);
-  const current = value ?? ownValue;
+  const options = shown.map((environment) => ({ value: environment, label: messages.environmentsShort[environment] }));
+  const radios = useRadios({ options, value, defaultValue, onChange });
   return (
     <div
-      role="radiogroup"
-      aria-label={label ?? messages.environment}
-      className={envSwitcher().root({ class: className })}
       {...props}
+      {...focusHandlers(props)}
+      role="radiogroup"
+      aria-label={label ?? props['aria-label'] ?? messages.environment}
+      className={envSwitcher().root({ class: className })}
     >
-      {shown.map((environment) => {
-        const styles = envSwitcher({ environment });
+      {radios.map(({ option, input }) => {
+        const styles = envSwitcher({ environment: option.value });
         return (
-          <label key={environment} className={styles.segment()}>
-            <input
-              type="radio"
-              className={styles.input()}
-              name={name}
-              value={environment}
-              checked={environment === current}
-              onChange={() => {
-                setOwnValue(environment);
-                onChange?.(environment);
-              }}
-            />
+          <label key={option.value} className={styles.segment()}>
+            <input {...input} className={styles.input()} />
             <span className={styles.dot()} aria-hidden="true" />
-            {messages.environmentsShort[environment]}
+            {option.label}
           </label>
         );
       })}
@@ -155,7 +147,7 @@ export function EnvSummary({ environment, status, href, className, children, ref
     </>
   );
   return href !== undefined ? (
-    <a ref={ref} href={href} className={styles.root({ class: className })} {...props}>
+    <a {...props} ref={ref} href={href} className={styles.root({ class: className })}>
       {content}
     </a>
   ) : (
@@ -177,7 +169,7 @@ export interface EnvVersionProps extends NativeProps<'div'> {
 export function EnvVersion({ label, className, children, ...props }: EnvVersionProps) {
   const styles = envSummary();
   return (
-    <div className={styles.version({ class: className })} {...props}>
+    <div {...props} className={styles.version({ class: className })}>
       <dt className={styles.key()}>{label}</dt>
       <dd className={styles.value()}>{children}</dd>
     </div>

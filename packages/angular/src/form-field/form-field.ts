@@ -1,6 +1,6 @@
 import { booleanAttribute, Component, computed, input, effect, inject, untracked } from '@angular/core';
 import { LucideCircleExclamationPoint } from '@lucide/angular';
-import { announce, formField } from '@frankframework/ui-styles/internal';
+import { mergeClasses, announce, formField } from '@frankframework/ui-styles/internal';
 import { FF_MESSAGES } from '../messages/messages';
 
 let nextId = 0;
@@ -22,10 +22,14 @@ let nextId = 0;
 @Component({
   selector: 'ff-form-field',
   imports: [LucideCircleExclamationPoint],
-  host: { '[class]': 'styles().root()' },
+  host: { '[class]': 'hostClasses()' },
   templateUrl: './form-field.html',
 })
 export class FfFormField {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   readonly label = input.required<string>();
   /** Help text below the control. Replaced by `error` when there is one. */
   readonly help = input<string>();

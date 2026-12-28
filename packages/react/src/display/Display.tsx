@@ -33,7 +33,7 @@ export interface SkeletonProps extends NativeProps<'span'> {
  * ```
  */
 export function Skeleton({ shape, className, ...props }: SkeletonProps) {
-  return <span aria-hidden="true" className={skeleton({ shape, class: className })} {...props} />;
+  return <span {...props} aria-hidden="true" className={skeleton({ shape, class: className })} />;
 }
 
 export interface AvatarProps extends NativeProps<'span'> {
@@ -56,7 +56,7 @@ export function Avatar({ name, src, size, className, ...props }: AvatarProps) {
   const [failed, setFailed] = useState<string>();
   const styles = avatar({ size });
   return (
-    <span role="img" aria-label={name} className={styles.root({ class: className })} {...props}>
+    <span {...props} role="img" aria-label={name} className={styles.root({ class: className })}>
       {src && src !== failed ? (
         <img src={src} alt="" className={styles.image()} onError={() => setFailed(src)} />
       ) : (
@@ -85,7 +85,7 @@ export interface CountBadgeProps extends NativeProps<'span'> {
  */
 export function CountBadge({ count, label, max = 99, tone, className, ...props }: CountBadgeProps) {
   return (
-    <span className={countBadge({ tone, class: className })} {...props}>
+    <span {...props} className={countBadge({ tone, class: className })}>
       <span aria-hidden="true">{countText(count, max)}</span>
       <span className="sr-only">{label}</span>
     </span>
@@ -119,7 +119,7 @@ export function Stat({ label, value, unit, change, trend, tone, className, ...pr
   const styles = stat({ tone });
   const Icon = trend && trendIcons[trend];
   return (
-    <div className={styles.root({ class: className })} {...props}>
+    <div {...props} className={styles.root({ class: className })}>
       <span className={styles.label()}>{label}</span>
       <span className={styles.value()}>
         {value}

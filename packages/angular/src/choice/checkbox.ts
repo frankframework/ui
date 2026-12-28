@@ -13,10 +13,22 @@ abstract class CheckedControl extends FormControlBase<boolean> {
   readonly checked = model(false);
   /** Native `name`, for forms that are submitted the classic way. */
   readonly name = input<string>();
+  /** Native `value`: what a form submits while it is checked. Default: `on`. */
+  readonly value = input<string>();
+  /** The browser does not submit the form while it is not checked. */
+  readonly required = input(false, { transform: booleanAttribute });
+  /** On the input itself, for a `<label for>` elsewhere. */
+  readonly id = input<string>();
+  /** Accessible name, for when there is no text in it: in a table, for example. */
+  readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
 
-  protected change(checked: boolean): void {
-    this.checked.set(checked);
-    this.onChange(checked);
+  readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: 'aria-describedby' });
+
+  protected change(input: HTMLInputElement): void {
+    this.checked.set(input.checked);
+    this.onChange(input.checked);
+    // The app may have taken it back: then no signal changed, and the browser still shows the click.
+    input.checked = this.checked();
   }
 
   writeValue(checked: boolean | null): void {
@@ -37,17 +49,22 @@ abstract class CheckedControl extends FormControlBase<boolean> {
   imports: [LucideCheck, LucideMinus],
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FfCheckbox), multi: true }],
   // Without it the element is inline and adds line height around the label.
-  host: { class: 'inline-flex' },
+  host: { class: 'inline-flex', '[attr.id]': 'null', '[attr.aria-label]': 'null', '[attr.aria-describedby]': 'null' },
   template: `
     <label [class]="styles.root()">
       <input
         type="checkbox"
         [class]="styles.input()"
-        [name]="name()"
+        [attr.id]="id()"
+        [attr.name]="name()"
+        [attr.value]="value()"
+        [required]="required()"
+        [attr.aria-label]="ariaLabel()"
+        [attr.aria-describedby]="ariaDescribedBy()"
         [checked]="checked()"
         [indeterminate]="indeterminate()"
         [disabled]="isDisabled()"
-        (change)="change($any($event.target).checked)"
+        (change)="change($any($event.target))"
         (blur)="onTouched()"
       />
       <span [class]="styles.box()" aria-hidden="true">
@@ -75,17 +92,22 @@ export class FfCheckbox extends CheckedControl {
 @Component({
   selector: 'ff-toggle',
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FfToggle), multi: true }],
-  host: { class: 'inline-flex' },
+  host: { class: 'inline-flex', '[attr.id]': 'null', '[attr.aria-label]': 'null', '[attr.aria-describedby]': 'null' },
   template: `
     <label [class]="styles.root()">
       <input
         type="checkbox"
         role="switch"
         [class]="styles.input()"
-        [name]="name()"
+        [attr.id]="id()"
+        [attr.name]="name()"
+        [attr.value]="value()"
+        [required]="required()"
+        [attr.aria-label]="ariaLabel()"
+        [attr.aria-describedby]="ariaDescribedBy()"
         [checked]="checked()"
         [disabled]="isDisabled()"
-        (change)="change($any($event.target).checked)"
+        (change)="change($any($event.target))"
         (blur)="onTouched()"
       />
       <span [class]="styles.track()" aria-hidden="true">

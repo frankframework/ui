@@ -21,6 +21,6 @@ export interface IconButtonProps extends Omit<ComponentProps<'button'>, 'aria-la
  */
 export function IconButton({ label, variant, size, className, type = 'button', ...props }: IconButtonProps) {
   return (
-    <button type={type} aria-label={label} className={iconButton({ variant, size, class: className })} {...props} />
+    <button {...props} type={type} aria-label={label} className={iconButton({ variant, size, class: className })} />
   );
 }

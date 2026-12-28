@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Button, FormField, Modal, Select, TextInput } from '@frankframework/ui-react';
+import { Button, FormField, Modal, Select, TextInput, type ModalProps } from '@frankframework/ui-react';
+import { modal } from '@frankframework/ui-styles/internal';
+import { choose, text } from '../../../storybook-shared/controls';
 import { environments } from './data';
 
 /** A form in a modal, opened from a button. */
-function AddCertificate() {
+function AddCertificate({ title, subtitle, layout }: Pick<ModalProps, 'title' | 'subtitle' | 'layout'>) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -14,8 +16,9 @@ function AddCertificate() {
       <Modal
         open={open}
         onOpenChange={setOpen}
-        title="Add certificate"
-        subtitle="Upload a certificate for one environment. It is used for outgoing connections."
+        title={title}
+        subtitle={subtitle}
+        layout={layout}
         footer={
           <>
             <Button variant="secondary" onClick={() => setOpen(false)}>
@@ -70,12 +73,19 @@ function DeleteVersion() {
 const meta: Meta<typeof Modal> = {
   title: 'React/Menus & dialogs/Modal',
   component: Modal,
+  argTypes: { title: text(), subtitle: text(), layout: choose(modal.variants.layout) },
+  args: {
+    title: 'Add certificate',
+    subtitle: 'Upload a certificate for one environment. It is used for outgoing connections.',
+    layout: 'form',
+  },
 };
 
 export default meta;
 type Story = StoryObj<typeof Modal>;
 
-// The modals open from their button, so they have no controls.
-export const Default: Story = { render: () => <AddCertificate /> };
+export const Default: Story = {
+  render: ({ title, subtitle, layout }) => <AddCertificate title={title} subtitle={subtitle} layout={layout} />,
+};
 
 export const Destructive: Story = { render: () => <DeleteVersion /> };

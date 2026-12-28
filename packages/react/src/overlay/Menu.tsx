@@ -25,6 +25,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Check, ChevronRight } from 'lucide-react';
 import { menu, submenuOffset } from '@frankframework/ui-styles/internal';
+import type { AriaNativeProps } from '../native-props.js';
 import { asDomElement } from './as-dom-element.js';
 
 /** The menu's onAction, for the items in its submenus: React Aria only calls it for the menu's own items. */
@@ -75,7 +76,7 @@ export function DropdownMenu({ trigger, onAction, children, ...aria }: DropdownM
   );
 }
 
-export interface MenuItemProps {
+export interface MenuItemProps extends Omit<AriaNativeProps, 'id' | 'onClick'> {
   /** Passed to the menu's onAction. */
   id: string;
   /** A Lucide icon before the label. */
@@ -86,19 +87,31 @@ export interface MenuItemProps {
   /** The keys that do the same, like "Ctrl+S". Only shows them: the app handles the keys. */
   shortcut?: string;
   onAction?: () => void;
+  className?: string;
   children: ReactNode;
 }
 
 /** One action in a DropdownMenu. Spec: design-system/components/menu-item.md */
-export function MenuItem({ id, icon, destructive, disabled, shortcut, onAction, children }: MenuItemProps) {
+export function MenuItem({
+  id,
+  icon,
+  destructive,
+  disabled,
+  shortcut,
+  onAction,
+  className,
+  children,
+  ...props
+}: MenuItemProps) {
   const styles = menu({ destructive });
   return (
     <AriaMenuItem
+      {...props}
       id={id}
       isDisabled={disabled}
       onAction={onAction}
       textValue={typeof children === 'string' ? children : undefined}
-      className={styles.item()}
+      className={styles.item({ class: className })}
     >
       {({ selectionMode, isSelected, hasSubmenu }) => (
         <>
@@ -117,7 +130,7 @@ export function MenuItem({ id, icon, destructive, disabled, shortcut, onAction, 
   );
 }
 
-export interface SubmenuProps extends Pick<MenuItemProps, 'id' | 'icon' | 'disabled'> {
+export interface SubmenuProps extends Omit<MenuItemProps, 'destructive' | 'shortcut' | 'onAction' | 'children'> {
   /** The text of the item that opens the submenu. */
   label: string;
   /** MenuItem, MenuGroup, Submenu and MenuSeparator elements. Choosing one calls the outer menu's onAction. */
@@ -148,9 +161,10 @@ export function Submenu({ label, children, ...item }: SubmenuProps) {
   );
 }
 
-interface MenuGroupBase {
+interface MenuGroupBase extends AriaNativeProps<HTMLElement> {
   /** A heading above the items. */
   label: string;
+  className?: string;
   /** MenuItem elements. */
   children: ReactNode;
 }
@@ -177,9 +191,19 @@ export type MenuGroupProps = MenuGroupBase &
  * </MenuGroup>
  * ```
  */
-export function MenuGroup({ label, selectionMode, selected, onSelectedChange, children }: MenuGroupProps) {
+export function MenuGroup({
+  label,
+  selectionMode,
+  selected,
+  onSelectedChange,
+  className,
+  children,
+  ...props
+}: MenuGroupProps) {
   return (
     <AriaMenuSection
+      {...props}
+      className={className}
       selectionMode={selectionMode ?? 'none'}
       selectedKeys={selected}
       disallowEmptySelection={selectionMode === 'single'}
@@ -192,8 +216,8 @@ export function MenuGroup({ label, selectionMode, selected, onSelectedChange, ch
 }
 
 /** A line between groups of menu items. */
-export function MenuSeparator() {
-  return <Separator className={menu().separator()} />;
+export function MenuSeparator({ className, ...props }: AriaNativeProps<HTMLElement> & { className?: string }) {
+  return <Separator {...props} className={menu().separator({ class: className })} />;
 }
 
 export interface ContextMenuProps {
@@ -222,6 +246,9 @@ export function ContextMenu({ menu: items, onAction, children, ...aria }: Contex
   const anchor = useRef<HTMLDivElement>(null);
   const styles = menu();
   const open = (event: MouseEvent) => {
+    // Another one inside this area has opened, or the app did something of its own. Or it comes from a dialog that is
+    // rendered inside the area, but is elsewhere on the page.
+    if (event.defaultPrevented || !event.currentTarget.contains(event.target as Node)) return;
     event.preventDefault();
     setPoint({ x: event.clientX, y: event.clientY });
   };

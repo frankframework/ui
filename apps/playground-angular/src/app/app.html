@@ -259,18 +259,18 @@
       <h2 class="font-heading text-title-section">Page banner</h2>
       <p class="text-body text-secondary">
         A message about the whole page, below the page header. Errors and warnings are announced to screen readers when
-        they appear. The grouped banner lists several issues, each with its own severity.
+        they appear. The grouped banner lists several issues, each with its own status.
       </p>
     </header>
     <div id="banners" class="flex w-[800px] flex-col gap-3 p-1">
-      <ff-page-banner tone="warning" title="Needs attention">
+      <ff-page-banner status="warning" title="Needs attention">
         Two replicas are not ready and RAM is near its limit.
       </ff-page-banner>
-      <ff-page-banner tone="error" title="Certificate expired">Renew it before the next deployment.</ff-page-banner>
-      <ff-page-banner tone="info" title="Maintenance window"
+      <ff-page-banner status="error" title="Certificate expired">Renew it before the next deployment.</ff-page-banner>
+      <ff-page-banner status="info" title="Maintenance window"
         >Saturday 02:00–04:00, deployments are paused.</ff-page-banner
       >
-      <ff-page-banner tone="success" title="Configuration applied"
+      <ff-page-banner status="success" title="Configuration applied"
         >Version 1.1.0 is now running on Test.</ff-page-banner
       >
       <ff-page-banner-grouped title="3 issues need attention" summary="1 error · 2 warnings" [issues]="issues" />
@@ -290,10 +290,12 @@
       <ff-toast status="error" title="Deployment failed" message="The image could not be pulled." />
       <ff-toast status="warning" title="Certificate expires soon" message="In 12 days, on Acceptance." />
       <ff-toast status="info" title="New version available" />
+      <ff-toast status="info" title="Secret deleted" message="db-password, on Test." actionLabel="Undo" />
     </div>
     <div class="flex gap-3">
       <button ff-button variant="secondary" (click)="showToast('success')">Show a success toast</button>
       <button ff-button variant="secondary" (click)="showToast('error')">Show an error toast</button>
+      <button ff-button variant="secondary" (click)="deleteSecret()">Delete a secret, with undo</button>
       <button ff-button variant="secondary" (click)="announce('Draft saved')">Announce, without a toast</button>
     </div>
   </section>
@@ -516,6 +518,14 @@
           [sort]="{ column: 'name', direction: 'ascending' }"
           (cellChange)="changeProperty($event)"
         />
+      </div>
+      <p class="text-body text-secondary">
+        Without rows it says so, or that it is loading. Dense rows are for long lists.
+      </p>
+      <div id="grid-states" class="flex flex-col gap-4">
+        <ff-data-grid aria-label="No match" [columns]="propertyColumns" [rows]="[]" emptyText="No property matches" />
+        <ff-data-grid aria-label="Loading" [columns]="propertyColumns" [rows]="[]" loading />
+        <ff-data-grid aria-label="Dense" [columns]="propertyColumns" [rows]="denseRows" dense />
       </div>
     </div>
   </section>

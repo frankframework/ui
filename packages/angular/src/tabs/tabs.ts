@@ -10,7 +10,7 @@ import {
   input,
   model,
 } from '@angular/core';
-import { tabs, hasModifier } from '@frankframework/ui-styles/internal';
+import { mergeClasses, domId, tabs, hasModifier } from '@frankframework/ui-styles/internal';
 
 let nextId = 0;
 
@@ -34,13 +34,17 @@ let nextId = 0;
  */
 @Directive({
   selector: '[ff-tabs]',
-  host: { '[class]': 'classes' },
+  host: { '[class]': 'hostClasses()' },
 })
 export class FfTabs {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   /** Value of the selected tab. Default: the first tab that is not disabled. */
   readonly selected = model<string>();
 
-  readonly id = `ff-tabs-${nextId++}`;
+  private readonly id = `ff-tabs-${nextId++}`;
   private readonly tabs = contentChildren<FfTab>(
     forwardRef(() => FfTab),
     { descendants: true },
@@ -55,6 +59,15 @@ export class FfTabs {
   );
 
   private readonly changeDetector = inject(ChangeDetectorRef);
+
+  // Encoded: a list of ids is split at spaces, and a value can have one.
+  tabId(value: string): string {
+    return `${this.id}-tab-${domId(value)}`;
+  }
+
+  panelId(value: string): string {
+    return `${this.id}-panel-${domId(value)}`;
+  }
 
   /** Moves to the next enabled tab (wrapping), the previous one, or the first or last one, and selects it. */
   move(from: FfTab, to: 'next' | 'previous' | 'first' | 'last'): void {
@@ -79,9 +92,13 @@ export class FfTabs {
 /** The row of tabs. Needs a name (`aria-label`). */
 @Directive({
   selector: '[ff-tab-list]',
-  host: { role: 'tablist', '[class]': 'classes' },
+  host: { role: 'tablist', '[class]': 'hostClasses()' },
 })
 export class FfTabList {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   protected readonly classes = tabs().list();
 }
 
@@ -97,10 +114,12 @@ const keys: Record<string, 'next' | 'previous' | 'first' | 'last'> = {
   selector: '[ff-tab]',
   host: {
     role: 'tab',
-    '[id]': 'tabs.id + "-tab-" + value()',
-    '[class]': 'classes()',
+    // In a form a button submits, unless it says otherwise.
+    type: 'button',
+    '[id]': 'tabs.tabId(value())',
+    '[class]': 'hostClasses()',
     '[attr.aria-selected]': 'selected()',
-    '[attr.aria-controls]': 'selected() ? tabs.id + "-panel-" + value() : null',
+    '[attr.aria-controls]': 'selected() ? tabs.panelId(value()) : null',
     '[attr.aria-disabled]': 'disabled() || null',
     // Only the selected tab is in the tab order; the arrow keys reach the others.
     '[attr.tabindex]': 'selected() ? 0 : -1',
@@ -111,6 +130,10 @@ const keys: Record<string, 'next' | 'previous' | 'first' | 'last'> = {
   },
 })
 export class FfTab {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes(), this.hostClass()));
+
   readonly value = input.required<string>();
   readonly disabled = input(false, { transform: booleanAttribute });
 
@@ -141,13 +164,17 @@ export class FfTab {
   host: {
     role: 'tabpanel',
     tabindex: '0',
-    '[id]': 'tabs.id + "-panel-" + value()',
-    '[attr.aria-labelledby]': 'tabs.id + "-tab-" + value()',
+    '[id]': 'tabs.panelId(value())',
+    '[attr.aria-labelledby]': 'tabs.tabId(value())',
     '[hidden]': 'tabs.current() !== value()',
-    '[class]': 'classes',
+    '[class]': 'hostClasses()',
   },
 })
 export class FfTabPanel {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   readonly value = input.required<string>();
 
   protected readonly tabs = inject(FfTabs);

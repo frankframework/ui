@@ -1,8 +1,6 @@
-'use client';
-
-import { useId } from 'react';
 import { progressBar, type ProgressTone } from '@frankframework/ui-styles/internal';
 import type { NativeProps } from '../native-props.js';
+import { clampPercent, Gauge } from './Gauge.js';
 
 export type { ProgressTone };
 
@@ -25,30 +23,15 @@ export interface ProgressBarProps extends NativeProps<'div'> {
  * <ProgressBar label="Uploading configuration" value={45} />
  * ```
  */
-export function ProgressBar({ label, value, valueText, tone, className, ...props }: ProgressBarProps) {
-  const labelId = useId();
-  const percent = value === undefined ? undefined : Math.min(100, Math.max(0, value));
-  const text = valueText ?? (percent === undefined ? undefined : `${Math.round(percent)}%`);
-  const styles = progressBar({ tone, indeterminate: percent === undefined });
+export function ProgressBar({ value, valueText, tone, ...props }: ProgressBarProps) {
+  const percent = value === undefined ? undefined : clampPercent(value);
   return (
-    <div className={styles.root({ class: className })} {...props}>
-      <div className={styles.header()}>
-        <span id={labelId} className={styles.label()}>
-          {label}
-        </span>
-        {text && <span className={styles.value()}>{text}</span>}
-      </div>
-      <div
-        role="progressbar"
-        aria-labelledby={labelId}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        aria-valuetext={text}
-        className={styles.track()}
-      >
-        <div className={styles.fill()} style={percent === undefined ? undefined : { width: `${percent}%` }} />
-      </div>
-    </div>
+    <Gauge
+      {...props}
+      role="progressbar"
+      percent={percent}
+      text={valueText ?? (percent === undefined ? undefined : `${Math.round(percent)}%`)}
+      styles={progressBar({ tone, indeterminate: percent === undefined })}
+    />
   );
 }

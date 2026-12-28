@@ -106,7 +106,7 @@ export function PaneLayout({ storageKey, className, children, ...props }: PaneLa
   );
   return (
     <LayoutContext.Provider value={{ storageKey, panes, register }}>
-      <div className={paneLayout().root({ class: className })} {...props}>
+      <div {...props} className={paneLayout().root({ class: className })}>
         {children}
       </div>
     </LayoutContext.Provider>
@@ -115,7 +115,7 @@ export function PaneLayout({ storageKey, className, children, ...props }: PaneLa
 
 /** The main area between the panes; it takes the width they leave. */
 export function PaneMain({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={paneLayout().main({ class: className })} {...props} />;
+  return <div {...props} className={paneLayout().main({ class: className })} />;
 }
 
 export interface PaneProps extends NativeProps<'section', 'id' | 'ref'> {
@@ -379,6 +379,8 @@ export function Pane({
 export interface PaneHeaderProps extends NativeProps<'div', 'title'> {
   /** The pane's title. */
   title: string;
+  /** Heading level of the title (2 … 6). Pick the one that fits the page's outline. Default: 2. */
+  level?: number;
   /** Buttons at the other end. */
   actions?: ReactNode;
 }
@@ -387,7 +389,7 @@ export interface PaneHeaderProps extends NativeProps<'div', 'title'> {
  * The top of a pane: its title, and the collapse button at the page's edge. That is where the strip's open
  * button shows when the pane is closed, so the control stays in one place.
  */
-export function PaneHeader({ title, actions, className, ...props }: PaneHeaderProps) {
+export function PaneHeader({ title, level, actions, className, ...props }: PaneHeaderProps) {
   const messages = useMessages();
   const context = useContext(PaneContext);
   if (!context) throw new Error('PaneHeader must be inside a Pane');
@@ -395,7 +397,7 @@ export function PaneHeader({ title, actions, className, ...props }: PaneHeaderPr
   const styles = paneHeader({ side });
   const Collapse = side === 'start' ? PanelLeftClose : PanelRightClose;
   return (
-    <div className={styles.root({ class: className })} {...props}>
+    <div {...props} className={styles.root({ class: className })}>
       <button
         ref={registerCollapse}
         type="button"
@@ -407,7 +409,9 @@ export function PaneHeader({ title, actions, className, ...props }: PaneHeaderPr
       >
         <Collapse aria-hidden="true" />
       </button>
-      <h2 className={styles.title()}>{title}</h2>
+      <h2 aria-level={level} className={styles.title()}>
+        {title}
+      </h2>
       <div className={styles.actions()}>{actions}</div>
     </div>
   );
@@ -421,7 +425,7 @@ export interface PaneToggleProps extends NativeProps<'button'> {
  * Shows and hides a pane of the `PaneLayout` around it, from elsewhere on the page (a toolbar). Needed for a
  * pane with `collapsed="hidden"`, which leaves no strip.
  */
-export function PaneToggle({ side, className, ...props }: PaneToggleProps) {
+export function PaneToggle({ side, className, onClick, ...props }: PaneToggleProps) {
   const messages = useMessages();
   const handle = useContext(LayoutContext)?.panes[side];
   if (!handle) return null;
@@ -429,13 +433,16 @@ export function PaneToggle({ side, className, ...props }: PaneToggleProps) {
     side === 'start' ? (handle.open ? PanelLeftClose : PanelLeftOpen) : handle.open ? PanelRightClose : PanelRightOpen;
   return (
     <button
+      {...props}
       type="button"
       aria-label={handle.open ? messages.hidePane(handle.label) : messages.showPane(handle.label)}
       aria-expanded={handle.open}
       aria-controls={handle.panelId}
       className={iconButton({ variant: 'ghost', size: 'md', class: className })}
-      onClick={() => handle.setOpen(!handle.open)}
-      {...props}
+      onClick={(event) => {
+        onClick?.(event);
+        handle.setOpen(!handle.open);
+      }}
     >
       <Icon aria-hidden="true" />
     </button>

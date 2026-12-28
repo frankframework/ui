@@ -1,5 +1,6 @@
-import { Component, computed, ElementRef, inject, input, model } from '@angular/core';
+import { forwardRef, Component, computed, ElementRef, inject, input } from '@angular/core';
 import {
+  mergeClasses,
   envChip,
   envChipLabel,
   environmentOrder,
@@ -12,12 +13,12 @@ import {
   type Status,
 } from '@frankframework/ui-styles/internal';
 import { FfStatusBadge } from '../status/status-badge';
+import { NG_VALUE_ACCESSOR } from '@angular/forms';
+import { RadioValue } from '../forms/radio-value';
 import { FF_MESSAGES } from '../messages/messages';
 
 /** The environments (`dev`, `test`, `acc`, `prod`) with their short and full names, and their DTAP order. */
 export { environmentOrder, environments };
-
-let nextName = 0;
 
 /**
  * Which environment something is about. Spec: design-system/components/env-chip.md
@@ -29,7 +30,7 @@ let nextName = 0;
  */
 @Component({
   selector: 'ff-env-chip',
-  host: { '[class]': 'styles().root()' },
+  host: { '[class]': 'hostClasses()' },
   template: `
     <span [class]="styles().dot()" aria-hidden="true"></span>
     <span [class]="styles().label()" aria-hidden="true">{{ label() }}</span>
@@ -37,6 +38,10 @@ let nextName = 0;
   `,
 })
 export class FfEnvChip {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   readonly environment = input.required<Environment>();
   /** Default: `sm`. */
   readonly size = input<EnvChipSize>('sm');
@@ -57,17 +62,21 @@ export class FfEnvChip {
  */
 @Component({
   selector: 'ff-env-stripe',
-  host: { '[class]': 'classes()', 'aria-hidden': 'true' },
+  host: { '[class]': 'hostClasses()', 'aria-hidden': 'true' },
   template: '',
 })
 export class FfEnvStripe {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes(), this.hostClass()));
+
   readonly environment = input.required<Environment>();
 
   protected readonly classes = computed(() => envStripe({ environment: this.environment() }));
 }
 
 /**
- * Switch between environments. A radio group: arrow keys move the selection.
+ * Switch between environments. A radio group: arrow keys move the selection. Works with `[(value)]` and Angular forms.
  * Spec: design-system/components/env-switcher.md
  *
  * ```html
@@ -76,17 +85,20 @@ export class FfEnvStripe {
  */
 @Component({
   selector: 'ff-env-switcher',
-  host: { '[class]': 'styles.root()', role: 'radiogroup', '[attr.aria-label]': 'label() ?? messages().environment' },
+  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FfEnvSwitcher), multi: true }],
+  host: { '[class]': 'hostClasses()', role: 'radiogroup', '[attr.aria-label]': 'label() ?? messages().environment' },
   template: `
     @for (environment of environments(); track environment) {
       <label [class]="segmentStyles(environment).segment()">
         <input
           type="radio"
           [class]="styles.input()"
-          [name]="name"
+          [name]="name()"
+          [disabled]="isDisabled()"
           [value]="environment"
           [checked]="environment === value()"
-          (change)="value.set(environment)"
+          (change)="select(environment, $any($event.target))"
+          (blur)="onTouched()"
         />
         <span [class]="segmentStyles(environment).dot()" aria-hidden="true"></span>
         {{ messages().environmentsShort[environment] }}
@@ -94,16 +106,17 @@ export class FfEnvStripe {
     }
   `,
 })
-export class FfEnvSwitcher {
-  /** The selected environment. Two-way bindable: `[(value)]`. */
-  readonly value = model<Environment>();
+export class FfEnvSwitcher extends RadioValue<Environment> {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.root(), this.hostClass()));
+
   /** The environments to choose from. Default: all four, in DTAP order. */
   readonly environments = input<Environment[]>(environmentOrder);
   /** Name of the group. Default: "Environment". */
   readonly label = input<string>();
 
   protected readonly messages = inject(FF_MESSAGES);
-  protected readonly name = `ff-env-${nextName++}`;
   protected readonly styles = envSwitcher();
   protected segmentStyles(environment: Environment) {
     return envSwitcher({ environment });
@@ -124,7 +137,7 @@ export class FfEnvSwitcher {
 @Component({
   selector: 'a[ff-env-summary], div[ff-env-summary]',
   imports: [FfStatusBadge],
-  host: { '[class]': 'styles.root()' },
+  host: { '[class]': 'hostClasses()' },
   template: `
     <div [class]="styles.head()">
       <h3 [class]="styles.name()">{{ name() }}</h3>
@@ -134,6 +147,10 @@ export class FfEnvSwitcher {
   `,
 })
 export class FfEnvSummary {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.root(), this.hostClass()));
+
   readonly environment = input.required<Environment>();
   readonly status = input.required<Status>();
 
@@ -147,13 +164,17 @@ export class FfEnvSummary {
 /** A version in an env summary: the label is the key, the content the value. */
 @Component({
   selector: 'div[ff-env-version]',
-  host: { '[class]': 'styles.version()' },
+  host: { '[class]': 'hostClasses()' },
   template: `
     <dt [class]="styles.key()">{{ label() }}</dt>
     <dd [class]="styles.value()"><ng-content /></dd>
   `,
 })
 export class FfEnvVersion {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.version(), this.hostClass()));
+
   readonly label = input.required<string>();
 
   protected readonly styles = envSummary();

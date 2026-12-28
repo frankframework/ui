@@ -52,6 +52,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+export const WithAction: Story = {
+  args: { status: 'info', title: 'Secret deleted', message: undefined, actionLabel: 'Undo', onAction: noop },
+};
+
 export const Statuses: Story = {
   render: () => (
     <div className="flex flex-col gap-4">

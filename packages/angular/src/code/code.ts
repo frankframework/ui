@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { LucideCheck, LucideCopy, LucideExternalLink } from '@lucide/angular';
 import {
+  mergeClasses,
   announce,
   code,
   codeBlock,
@@ -25,8 +26,12 @@ import {
 import { FF_MESSAGES } from '../messages/messages';
 
 /** A name, value or command inside a sentence. */
-@Directive({ selector: 'code[ff-code]', host: { '[class]': 'classes' } })
+@Directive({ selector: 'code[ff-code]', host: { '[class]': 'hostClasses()' } })
 export class FfCode {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   protected readonly classes = code();
 }
 
@@ -37,8 +42,12 @@ export class FfCode {
  * <kbd ff-kbd>Ctrl</kbd> + <kbd ff-kbd>K</kbd>
  * ```
  */
-@Directive({ selector: 'kbd[ff-kbd]', host: { '[class]': 'classes' } })
+@Directive({ selector: 'kbd[ff-kbd]', host: { '[class]': 'hostClasses()' } })
 export class FfKbd {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   protected readonly classes = kbd();
 }
 
@@ -55,7 +64,13 @@ export class FfKbd {
   imports: [LucideCheck, LucideCopy],
   host: { class: 'inline-flex shrink-0' },
   template: `
-    <button type="button" [attr.aria-label]="label() ?? messages().copy" [class]="classes()" (click)="copy()">
+    <button
+      type="button"
+      [attr.aria-label]="label() ?? messages().copy"
+      [disabled]="disabled()"
+      [class]="classes()"
+      (click)="copy()"
+    >
       @if (done()) {
         <svg lucideCheck aria-hidden="true"></svg>
       } @else {
@@ -73,6 +88,7 @@ export class FfCopyButton {
   readonly variant = input<IconButtonVariant>('ghost');
   /** Default: `md`. */
   readonly size = input<IconButtonSize>('md');
+  readonly disabled = input(false, { transform: booleanAttribute });
   /** After copying; `false` when the browser did not allow it. */
   readonly copied = output<boolean>();
 
@@ -113,7 +129,7 @@ export class FfCopyButton {
   selector: 'ff-code-block',
   imports: [FfCopyButton],
   host: {
-    '[class]': 'styles().root()',
+    '[class]': 'hostClasses()',
     '[attr.aria-label]': 'null',
     // `title` is an input here, not the browser's tooltip on the whole element.
     '[attr.title]': 'null',
@@ -142,6 +158,10 @@ export class FfCopyButton {
   `,
 })
 export class FfCodeBlock {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   /** The code: what shows, and what the button copies. */
   readonly code = input.required<string>();
   /** Shown above the code, like a file name. */
@@ -171,7 +191,7 @@ export class FfCodeBlock {
   selector: 'a[ff-link]',
   imports: [LucideExternalLink],
   host: {
-    '[class]': 'classes',
+    '[class]': 'hostClasses()',
     '[attr.target]': 'external() ? "_blank" : target()',
     '[attr.rel]': 'external() ? "noreferrer" : rel()',
   },
@@ -181,6 +201,10 @@ export class FfCodeBlock {
     }`,
 })
 export class FfLink {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   /** Opens in a new tab, with an icon that shows it; screen readers hear it. */
   readonly external = input(false, { transform: booleanAttribute });
   readonly target = input<string>();

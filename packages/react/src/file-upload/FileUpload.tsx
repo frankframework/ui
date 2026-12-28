@@ -24,7 +24,7 @@ export interface FileDropAreaProps extends NativeProps<'div'> {
   disabled?: boolean;
   /** Called with the dropped or chosen files. */
   onFiles: (files: File[]) => void;
-  /** Called with dropped files that `accept` does not allow. */
+  /** Called with dropped files that `accept` does not allow, and without `multiple` with those after the first. */
   onReject?: (files: File[]) => void;
 }
 
@@ -46,6 +46,10 @@ export function FileDropArea({
   onFiles,
   onReject,
   className,
+  onDragEnter,
+  onDragOver,
+  onDragLeave,
+  onDrop,
   ...props
 }: FileDropAreaProps) {
   const messages = useMessages();
@@ -60,29 +64,35 @@ export function FileDropArea({
   function emit(list: FileList | null) {
     const all = Array.from(list ?? []);
     if (!all.length) return;
-    const files = all.filter((file) => acceptsFile(file, accept));
+    const fitting = all.filter((file) => acceptsFile(file, accept));
+    const files = multiple ? fitting : fitting.slice(0, 1);
     const others = all.filter((file) => !files.includes(file));
-    setRefused(others.length > 0);
+    // The message is about the type, so not when there were just too many.
+    setRefused(fitting.length < all.length);
     if (others.length) onReject?.(others);
-    if (files.length) onFiles(multiple ? files : files.slice(0, 1));
+    if (files.length) onFiles(files);
   }
 
   // Also when disabled: a drop that nobody cancels makes the browser open the file, and the app is gone.
   const drag = {
-    onDragEnter: (event: DragEvent) => {
+    onDragEnter: (event: DragEvent<HTMLDivElement>) => {
+      onDragEnter?.(event);
       event.preventDefault();
       depth.current++;
       setDragOver(!disabled);
     },
-    onDragOver: (event: DragEvent) => {
+    onDragOver: (event: DragEvent<HTMLDivElement>) => {
+      onDragOver?.(event);
       event.preventDefault();
       if (disabled) event.dataTransfer.dropEffect = 'none';
     },
-    onDragLeave: () => {
+    onDragLeave: (event: DragEvent<HTMLDivElement>) => {
+      onDragLeave?.(event);
       depth.current--;
       if (depth.current === 0) setDragOver(false);
     },
-    onDrop: (event: DragEvent) => {
+    onDrop: (event: DragEvent<HTMLDivElement>) => {
+      onDrop?.(event);
       event.preventDefault();
       depth.current = 0;
       setDragOver(false);
@@ -91,7 +101,7 @@ export function FileDropArea({
   };
 
   return (
-    <div className={styles.root({ class: className })} {...props} {...drag}>
+    <div {...props} className={styles.root({ class: className })} {...drag}>
       <div className={styles.content()}>
         <span className={styles.chip()} aria-hidden="true">
           <CloudUpload />
@@ -139,7 +149,7 @@ export function FileRow({ name, meta, state, statusLabel, actionLabel, onAction,
   const messages = useMessages();
   const styles = fileRow({ invalid: state === 'invalid' });
   return (
-    <div className={styles.root({ class: className })} {...props}>
+    <div {...props} className={styles.root({ class: className })}>
       <div className={styles.file()}>
         <FileTypeTag>{fileExtension(name)}</FileTypeTag>
         <div className={styles.info()}>

@@ -25,8 +25,10 @@ function ActivityFeed() {
 
 const meta = {
   title: 'React/Data display/Feed',
-  component: ActivityFeed,
-} satisfies Meta<typeof ActivityFeed>;
+  component: Feed,
+  args: { 'aria-label': 'Activity', items: activity, itemLabel: (event) => event.title, renderItem: () => null },
+  render: () => <ActivityFeed />,
+} satisfies Meta<typeof Feed<(typeof activity)[number]>>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

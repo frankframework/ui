@@ -101,7 +101,7 @@ export function Composition() {
       </div>
 
       <div id="grid" className="flex flex-col gap-2">
-        <Toggle checked={filtered} onChange={(event) => setFiltered(event.target.checked)}>
+        <Toggle checked={filtered} onChange={setFiltered}>
           Only the first two
         </Toggle>
         <DataGrid

@@ -1,21 +1,19 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { DataGrid, type DataGridColumn } from '@frankframework/ui-react';
+import { DataGrid, type DataGridColumn, type DataGridProps } from '@frankframework/ui-react';
+import { flag } from '../../../storybook-shared/controls';
 import { logMessageColumns, logMessages, type LogMessage } from '../../../playground-shared/messages';
 import { properties, propertyColumns } from '../../../storybook-shared/data';
 
 type Property = (typeof properties)[number];
 const columns = propertyColumns as unknown as DataGridColumn<Property>[];
 
-function Grid({ selectionMode }: { selectionMode: 'none' | 'multiple' }) {
-  const [rows, setRows] = useState(properties);
+function Grid(props: DataGridProps<Property>) {
+  const [rows, setRows] = useState(props.rows);
   return (
     <DataGrid
-      aria-label="Properties"
-      columns={columns}
+      {...props}
       rows={rows}
-      selectionMode={selectionMode}
-      defaultSort={{ column: 'name', direction: 'ascending' }}
       onCellChange={(id, column, value) => setRows(rows.map((r) => (r.id === id ? { ...r, [column]: value } : r)))}
     />
   );
@@ -23,9 +21,18 @@ function Grid({ selectionMode }: { selectionMode: 'none' | 'multiple' }) {
 
 const meta = {
   title: 'React/Data display/Data grid',
-  component: Grid,
-  args: { selectionMode: 'none' },
-} satisfies Meta<typeof Grid>;
+  component: DataGrid,
+  argTypes: { dense: flag('Lower rows.'), loading: flag() },
+  args: {
+    'aria-label': 'Properties',
+    columns,
+    rows: properties,
+    defaultSort: { column: 'name', direction: 'ascending' },
+    dense: false,
+    loading: false,
+  },
+  render: (args) => <Grid {...args} />,
+} satisfies Meta<typeof DataGrid<Property>>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -33,6 +40,8 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const Selectable: Story = { args: { selectionMode: 'multiple' } };
+
+export const Empty: Story = { args: { rows: [] } };
 
 const messageColumns: DataGridColumn<LogMessage>[] = [...logMessageColumns];
 const manyMessages = logMessages(10_000);

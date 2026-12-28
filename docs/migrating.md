@@ -21,6 +21,38 @@ night the behaviour is also tested in Firefox and WebKit (Safari's engine).
   version. The DOM and the class names inside a component are not public either: use its options, or `className` /
   `class` on its outer element.
 
+## Changes before 1.0
+
+From `0.x` to the version with [ADR 0004](adr/0004-api-rules.md). TypeScript finds nearly all of these.
+
+**React**
+
+| Before                                                           | After                                                                             |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `<TextInput onChange={(e) => setX(e.target.value)} />`           | `<TextInput onChange={setX} />`; also `Textarea`, `PasswordInput` and `TimeField` |
+| `<Checkbox onChange={(e) => setX(e.target.checked)} />`          | `<Checkbox onChange={setX} />`; also `Toggle`                                     |
+| `<TextInput {...register('x')} />` (React Hook Form)             | `<Controller>`, see [the React README](../packages/react/README.md)               |
+| `<TextInput value={3} />`                                        | Text only: `String(3)`, or a `NumberField`                                        |
+| An empty `NumberField` is `NaN`                                  | It is `null`                                                                      |
+| `<PageBanner tone="error">`, `<PageBannerGrouped tone>`          | `status`                                                                          |
+| `{ severity: 'error', title }` in a grouped banner               | `{ status: 'error', title }`                                                      |
+| `onPress` on `Link`, `NavItem`, `SidebarBack` and `RailItem`     | `onClick`                                                                         |
+| A prop could replace a component's `role` or state               | It cannot any more                                                                |
+| `onFocus` and `onBlur` also fired between the parts of a control | Only when the focus enters or leaves the whole control                            |
+
+**Angular**
+
+| Before                                                           | After                                                                                    |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `<ff-page-banner tone="error">`, `<ff-page-banner-grouped tone>` | `status`                                                                                 |
+| `{ severity: 'error', title }` in a grouped banner               | `{ status: 'error', title }`                                                             |
+| `undefined` for no environment in `ff-env-switcher`              | `null`                                                                                   |
+| `class="p-0"` on a component worked by chance                    | It always wins. Look at places where a class of yours did nothing: it does something now |
+| `FeedEntry` accepted any field                                   | It only has `id`. Use your own type; `[itemOf]` gives it to the template                 |
+
+**Both:** a stored date outside `min` and `max` is no longer emptied. The field shows the error, and an Angular form is
+invalid (`ffDate`) until the user changes it.
+
 ## Steps
 
 1. **Install** the package and import the styles ([README](../README.md#getting-started)). What changes at once depends on

@@ -2,7 +2,7 @@
 
 import { createContext, use, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { CircleCheck, CircleX, Info, TriangleExclamationPoint, X, type LucideIcon } from 'lucide-react';
+import { X } from 'lucide-react';
 import {
   connectToaster,
   iconButton,
@@ -12,23 +12,21 @@ import {
   type ToastOptions,
   type ToastStatus,
 } from '@frankframework/ui-styles/internal';
+import { Button } from '../button/Button.js';
+import { statusIcons } from '../feedback/status-icons.js';
 import { useMessages } from '../messages/Messages.js';
 import type { NativeProps } from '../native-props.js';
 
 export type { ToastOptions, ToastStatus };
-
-const icons: Record<ToastStatus, LucideIcon> = {
-  success: CircleCheck,
-  error: CircleX,
-  warning: TriangleExclamationPoint,
-  info: Info,
-};
 
 export interface ToastProps extends NativeProps<'div', 'title'> {
   /** Default: `info`. */
   status?: ToastStatus;
   title: string;
   message?: string;
+  /** Shows a button with this text, like Undo. */
+  actionLabel?: string;
+  onAction?: () => void;
   /** Shows the close button. */
   onClose?: () => void;
 }
@@ -37,17 +35,31 @@ export interface ToastProps extends NativeProps<'div', 'title'> {
  * One toast. Usually shown through `useToast()`; render it directly only for a static example.
  * Spec: design-system/components/toast.md
  */
-export function Toast({ status = 'info', title, message, onClose, className, ...props }: ToastProps) {
+export function Toast({
+  status = 'info',
+  title,
+  message,
+  actionLabel,
+  onAction,
+  onClose,
+  className,
+  ...props
+}: ToastProps) {
   const messages = useMessages();
   const styles = toast({ status });
-  const Icon = icons[status];
+  const Icon = statusIcons[status];
   return (
     // Errors interrupt (alert); the rest wait for a pause (the toaster is a polite live region).
-    <div role={status === 'error' ? 'alert' : undefined} className={styles.root({ class: className })} {...props}>
+    <div {...props} role={status === 'error' ? 'alert' : props.role} className={styles.root({ class: className })}>
       <Icon className={styles.icon()} aria-hidden />
       <div className={styles.body()}>
         <p className={styles.title()}>{title}</p>
         {message && <p className={styles.message()}>{message}</p>}
+        {actionLabel && (
+          <Button variant="ghost" size="sm" className={styles.action()} onClick={onAction}>
+            {actionLabel}
+          </Button>
+        )}
       </div>
       {onClose && (
         <button type="button" aria-label={messages.close} className={iconButton({ size: 'sm' })} onClick={onClose}>
@@ -76,6 +88,7 @@ const ToastContext = createContext<ToastApi | null>(null);
  * // in a component:
  * const toast = useToast();
  * toast.show({ status: 'success', title: 'Configuration applied' });
+ * toast.show({ title: 'Secret deleted', action: { label: 'Undo', onAction: restore } });
  * ```
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -110,8 +123,19 @@ function Toaster({ queue }: { queue: ToastQueue }) {
       data-react-aria-top-layer="true"
       className={toaster()}
     >
-      {toasts.map(({ id, status, title, message }) => (
-        <Toast key={id} status={status} title={title} message={message} onClose={() => queue.dismiss(id)} />
+      {toasts.map(({ id, status, title, message, action }) => (
+        <Toast
+          key={id}
+          status={status}
+          title={title}
+          message={message}
+          actionLabel={action?.label}
+          onAction={() => {
+            queue.dismiss(id);
+            action?.onAction();
+          }}
+          onClose={() => queue.dismiss(id)}
+        />
       ))}
     </section>
   );

@@ -1,6 +1,6 @@
 import { booleanAttribute, Component, computed, input, output, signal, inject } from '@angular/core';
 import { LucideCheck, LucideCloudUpload } from '@lucide/angular';
-import { acceptsFile, fileDropArea, fileExtension, fileRow } from '@frankframework/ui-styles/internal';
+import { mergeClasses, acceptsFile, fileDropArea, fileExtension, fileRow } from '@frankframework/ui-styles/internal';
 import { FfButton } from '../button/button';
 import { FfFileTypeTag, FfTag } from '../status/status-badge';
 import { FF_MESSAGES } from '../messages/messages';
@@ -17,7 +17,7 @@ import { FF_MESSAGES } from '../messages/messages';
   selector: 'ff-file-drop-area',
   imports: [LucideCloudUpload],
   host: {
-    '[class]': 'styles().root()',
+    '[class]': 'hostClasses()',
     '(dragenter)': 'dragEnter($event)',
     '(dragover)': 'dragOver($event)',
     '(dragleave)': 'dragLeave()',
@@ -40,6 +40,10 @@ import { FF_MESSAGES } from '../messages/messages';
   `,
 })
 export class FfFileDropArea {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   /** Default: `large`. `compact` is one row. */
   readonly size = input<'large' | 'compact'>('large');
   /**
@@ -55,17 +59,18 @@ export class FfFileDropArea {
   readonly disabled = input(false, { transform: booleanAttribute });
   /** The dropped or chosen files. */
   readonly files = output<File[]>();
-  /** Dropped files that `accept` does not allow. */
+  /** Files that `accept` does not allow, and the others when more than one is dropped without `multiple`. */
   readonly rejected = output<File[]>();
 
   protected readonly messages = inject(FF_MESSAGES);
   // dragenter/dragleave also fire for every child, so count them.
   private depth = 0;
   private readonly over = signal(false);
-  private readonly refused = signal(false);
-  protected readonly shownError = computed(
-    () => this.error() ?? (this.refused() ? this.messages().fileNotAccepted : undefined),
-  );
+  private readonly refused = signal<'fileNotAccepted' | 'oneFileOnly' | undefined>(undefined);
+  protected readonly shownError = computed(() => {
+    const refused = this.refused();
+    return this.error() ?? (refused && this.messages()[refused]);
+  });
   protected readonly styles = computed(() =>
     fileDropArea({ size: this.size(), dragOver: this.over(), invalid: !!this.shownError() }),
   );
@@ -103,11 +108,12 @@ export class FfFileDropArea {
   private emit(list: FileList | null): void {
     const all = Array.from(list ?? []);
     if (!all.length) return;
-    const files = all.filter((file) => acceptsFile(file, this.accept()));
+    const accepted = all.filter((file) => acceptsFile(file, this.accept()));
+    const files = this.multiple() ? accepted : accepted.slice(0, 1);
     const others = all.filter((file) => !files.includes(file));
-    this.refused.set(others.length > 0);
+    this.refused.set(accepted.length < all.length ? 'fileNotAccepted' : others.length > 0 ? 'oneFileOnly' : undefined);
     if (others.length) this.rejected.emit(others);
-    if (files.length) this.files.emit(this.multiple() ? files : files.slice(0, 1));
+    if (files.length) this.files.emit(files);
   }
 }
 
@@ -121,7 +127,7 @@ export class FfFileDropArea {
 @Component({
   selector: 'ff-file-row',
   imports: [FfButton, FfFileTypeTag, FfTag, LucideCheck],
-  host: { '[class]': 'styles().root()' },
+  host: { '[class]': 'hostClasses()' },
   template: `
     <div [class]="styles().file()">
       <ff-file-type-tag>{{ extension() }}</ff-file-type-tag>
@@ -149,6 +155,10 @@ export class FfFileDropArea {
   `,
 })
 export class FfFileRow {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   /** File name; its extension becomes the type tag. */
   readonly name = input.required<string>();
   /** Size or date, like "24.3 MB" or "Uploaded 7 Aug 2026". */

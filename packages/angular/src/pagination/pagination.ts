@@ -1,6 +1,6 @@
 import { Component, computed, input, model, inject } from '@angular/core';
 import { LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
-import { pageRange, pagination } from '@frankframework/ui-styles/internal';
+import { mergeClasses, pageRange, pagination } from '@frankframework/ui-styles/internal';
 import { FfIconButton } from '../icon-button/icon-button';
 import { FF_MESSAGES } from '../messages/messages';
 
@@ -15,7 +15,7 @@ import { FF_MESSAGES } from '../messages/messages';
 @Component({
   selector: 'ff-pagination',
   imports: [FfIconButton, LucideChevronLeft, LucideChevronRight],
-  host: { '[class]': 'styles.root()', role: 'navigation', '[attr.aria-label]': 'label() ?? messages().pagination' },
+  host: { '[class]': 'hostClasses()', role: 'navigation', '[attr.aria-label]': 'label() ?? messages().pagination' },
   template: `
     <p [class]="styles.range()" aria-live="polite">
       {{ messages().rowsOf(range().from, range().to, total()) }}
@@ -44,6 +44,10 @@ import { FF_MESSAGES } from '../messages/messages';
   `,
 })
 export class FfPagination {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.root(), this.hostClass()));
+
   /** The current page, counted from 1. Past the last page, the last one shows. */
   readonly page = model(1);
   /** Rows per page. */

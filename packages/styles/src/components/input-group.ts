@@ -1,4 +1,5 @@
 import { tv } from '../tv.js';
+import { textBoxAround } from './text-field.js';
 
 /**
  * Input group: something before or after a text input, inside its box: an icon, a unit, a button. No design yet: the
@@ -9,10 +10,12 @@ import { tv } from '../tv.js';
 export const inputGroup = tv({
   slots: {
     root: [
-      'flex h-control-md w-full cursor-text items-center overflow-hidden rounded-md border border-control bg-surface',
-      'focus-within:border-action has-[input[aria-invalid=true]]:not-focus-within:border-error-solid',
+      ...textBoxAround,
+      'flex h-control-md w-full cursor-text items-center overflow-hidden',
+      'has-[input[aria-invalid=true]:not(:focus)]:border-error-solid',
       'has-[input:disabled]:cursor-not-allowed has-[input:disabled]:border-default has-[input:disabled]:bg-subtle',
       '[&_input]:h-full [&_input]:min-w-0 [&_input]:flex-1 [&_input]:rounded-none [&_input]:border-0 [&_input]:bg-transparent',
+      '[&_input]:outline-none',
       // Closer to what is next to it than the box's own padding: they belong together.
       '[&_input]:pr-inset-sm [&_input:has(+span:not(:empty))]:pr-2 [&>span:not(:empty)+input]:pl-2',
     ],

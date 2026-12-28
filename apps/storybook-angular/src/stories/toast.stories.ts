@@ -37,6 +37,7 @@ interface Args {
   title: string;
   message: string;
   closable: boolean;
+  actionLabel?: string;
 }
 
 const meta: Meta<Args> = {
@@ -57,7 +58,7 @@ const meta: Meta<Args> = {
   },
   render: (args) => ({
     props: args,
-    template: `<ff-toast [status]="status" [title]="title" [message]="message" [closable]="closable" />`,
+    template: `<ff-toast [status]="status" [title]="title" [message]="message" [closable]="closable" [actionLabel]="actionLabel" />`,
   }),
 };
 
@@ -65,6 +66,10 @@ export default meta;
 type Story = StoryObj<Args>;
 
 export const Default: Story = {};
+
+export const WithAction: Story = {
+  args: { status: 'info', title: 'Secret deleted', message: undefined, actionLabel: 'Undo' },
+};
 
 export const Statuses: Story = {
   render: () => ({

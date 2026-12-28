@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { booleanAttribute, Component, computed, Directive, inject, input, model, numberAttribute } from '@angular/core';
 import { LucideChevronRight } from '@lucide/angular';
-import { accordion, disclosure } from '@frankframework/ui-styles/internal';
+import { mergeClasses, accordion, disclosure } from '@frankframework/ui-styles/internal';
 
 let nextId = 0;
 
@@ -17,9 +17,13 @@ let nextId = 0;
  */
 @Directive({
   selector: 'ff-accordion',
-  host: { '[class]': 'classes' },
+  host: { '[class]': 'hostClasses()' },
 })
 export class FfAccordion {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   /** More than one open at a time. Default: opening one closes the others. */
   readonly multiple = input(false, { transform: booleanAttribute });
   /** The `value`s of the open disclosures. */
@@ -47,7 +51,7 @@ export class FfAccordion {
   selector: 'ff-disclosure',
   imports: [LucideChevronRight, NgTemplateOutlet],
   host: {
-    '[class]': 'styles().root()',
+    '[class]': 'hostClasses()',
     '[attr.data-expanded]': 'open() || null',
     // `title` is an input: without this Angular also writes it to the element, a tooltip over the whole thing.
     '[attr.title]': 'null',
@@ -98,6 +102,10 @@ export class FfAccordion {
   `,
 })
 export class FfDisclosure {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   readonly title = input.required<string>();
   /** Heading level of the title (2 … 6). Pick the one that fits the page's outline. Default: 3. */
   readonly level = input(3, { transform: numberAttribute });

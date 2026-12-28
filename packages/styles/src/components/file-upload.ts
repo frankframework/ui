@@ -10,7 +10,8 @@ export const fileDropArea = tv({
     chip: 'flex h-6 shrink-0 items-center justify-center rounded-full bg-action-subtle text-action [&_svg]:size-3.5',
     line: 'flex flex-wrap items-center gap-1 text-body text-primary',
     browse: [
-      'cursor-pointer rounded-sm text-body-strong text-link hover:underline',
+      // A little more than the text to click on: 24 high (WCAG 2.5.8).
+      'relative cursor-pointer rounded-sm text-body-strong text-link after:absolute after:inset-x-0 after:-inset-y-1 hover:underline',
       'focus-visible:outline-2 focus-visible:outline-focus',
     ],
     hint: 'text-body-small text-muted',

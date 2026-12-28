@@ -29,6 +29,7 @@ export const sections = [
   'toolbars',
   'trees',
   'data-grids',
+  'grid-states',
   'number-fields',
   'sliders',
   'split-views',

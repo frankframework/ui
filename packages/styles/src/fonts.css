@@ -1,7 +1,7 @@
 /*
  * Frank!Framework UI: fonts, self-hosted (no requests to Google Fonts).
  *
- *   @import "@frankframework/ui-styles/fonts.css';
+ *   @import "@frankframework/ui-styles/fonts.css";
  *
  * Import it once in the app's global stylesheet, next to tailwind.css or ui.css. Your bundler copies the
  * font files into the build. Only the weights the design uses are loaded, and browsers download a font

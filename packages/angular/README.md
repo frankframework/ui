@@ -38,13 +38,24 @@ import { FfButton, FfFormField, FfTextInput } from '@frankframework/ui-angular';
 Form controls work with Angular forms (`formControlName`, `ngModel`) and with two-way binding (`[(value)]`,
 `[(checked)]`). Each component's source starts with a usage example.
 
-A date picker with a wrong or out-of-range date has the value `null` and the validation error `ffDate`:
+A date picker in which a wrong or out-of-range date is typed has the value `null` and the validation error `ffDate`. A
+date from the form that is out of range keeps its value and gets the same error:
 
 ```html
 <ff-form-field label="Start" [error]="start.hasError('ffDate') ? 'Not a date' : ''">
   <ff-date-picker [formControl]="start" />
 </ff-form-field>
 ```
+
+### Your own classes
+
+A class on a component replaces the one of the component for the same thing, so no `!important`:
+
+```html
+<ff-card title="Versions" class="rounded-none">…</ff-card> <ff-modal title="Log" panelClass="w-200">…</ff-modal>
+```
+
+Modal, drawer, popover (`popoverClass`) and command palette show in an overlay; the element itself is empty.
 
 ### Typed data grid cells
 
@@ -55,6 +66,8 @@ A date picker with a wrong or out-of-range date has the value `null` and the val
   <ng-template ff-data-grid-cell="name" [cellOf]="rows" let-row>{{ row.name }}</ng-template>
 </ff-data-grid>
 ```
+
+The templates of a feed, tree and reorder list have the same, as `[itemOf]`.
 
 ### Texts in another language
 

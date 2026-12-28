@@ -22,6 +22,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { LucideX } from '@lucide/angular';
 import {
+  mergeClasses,
   announce,
   documentTabFallback,
   documentTabDragThreshold,
@@ -31,6 +32,10 @@ import {
   documentTabScrollBy,
   documentTabs,
   moveItem,
+  placeAt,
+  placeItem,
+  sameOrder,
+  type Place,
   reorderIndexAt,
   domId,
 } from '@frankframework/ui-styles/internal';
@@ -79,7 +84,7 @@ export class FfDocumentTabIcon {
 @Component({
   selector: 'ff-document-tabs',
   imports: [NgTemplateOutlet, FfTooltip, LucideX],
-  host: { '[class]': 'styles.root()' },
+  host: { '[class]': 'hostClasses()' },
   template: `
     <div [class]="styles.bar()">
       <div aria-hidden="true" [class]="fadeBefore()"></div>
@@ -97,9 +102,7 @@ export class FfDocumentTabIcon {
             role="tab"
             [attr.aria-selected]="tab.id === current()"
             [attr.aria-controls]="tab.id === current() ? id + '-panel' : null"
-            [attr.aria-keyshortcuts]="
-              reorderable() ? 'Delete Control+Shift+ArrowLeft Control+Shift+ArrowRight' : 'Delete'
-            "
+            [attr.aria-keyshortcuts]="shortcuts()"
             [attr.tabindex]="tab.id === current() ? 0 : -1"
             [class]="tabStyles(tab.id === current(), tab.id === dragId()).tab()"
             [ff-tooltip]="tab.description ?? ''"
@@ -115,13 +118,15 @@ export class FfDocumentTabIcon {
               <ng-container [ngTemplateOutlet]="icon.template" [ngTemplateOutletContext]="{ $implicit: tab }" />
             }
             <span [class]="tabStyles(tab.id === current()).label()">{{ tab.label }}</span>
-            <span
-              aria-hidden="true"
-              data-tab-close=""
-              [class]="tabStyles(tab.id === current()).close()"
-              (click)="$event.stopPropagation(); tabClose.emit(tab.id)"
-              ><svg lucideX></svg
-            ></span>
+            @if (closable()) {
+              <span
+                aria-hidden="true"
+                data-tab-close=""
+                [class]="tabStyles(tab.id === current()).close()"
+                (click)="$event.stopPropagation(); close(tab.id)"
+                ><svg lucideX></svg
+              ></span>
+            }
           </div>
         }
       </div>
@@ -141,6 +146,10 @@ export class FfDocumentTabIcon {
   `,
 })
 export class FfDocumentTabs {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.root(), this.hostClass()));
+
   /** What the tabs are ("Open files"). */
   readonly label = input.required<string>();
   /** The open documents, in order. */
@@ -152,17 +161,28 @@ export class FfDocumentTabs {
    * next one is selected.
    */
   readonly tabClose = output<string>();
+  /** Set to false for tabs that cannot close: no close button, and Delete and the middle button do nothing. */
+  readonly closable = input(true, { transform: booleanAttribute });
   /** Tabs can be put in another order: drag one with the mouse, or Ctrl or Cmd with Shift and Left or Right. */
   readonly reorderable = input(false, { transform: booleanAttribute });
   /** The new order, after a drop or a key. The app updates `tabs`. */
   readonly reorder = output<DocumentTab[]>();
 
+  protected readonly shortcuts = computed(
+    () =>
+      [this.closable() && 'Delete', this.reorderable() && 'Control+Shift+ArrowLeft Control+Shift+ArrowRight']
+        .filter(Boolean)
+        .join(' ') || null,
+  );
   protected readonly messages = inject(FF_MESSAGES);
   protected readonly id = `ff-document-tabs-${nextId++}`;
-  /** The order while a tab is dragged; the app only hears of it on a drop. */
-  private readonly preview = signal<readonly DocumentTab[] | null>(null);
-  protected readonly dragId = signal<string | null>(null);
-  protected readonly shown = computed(() => this.preview() ?? this.tabs());
+  /** The tab that is dragged and where it goes; the app only hears of it on a drop. */
+  private readonly dragged = signal<{ id: string; place: Place | null } | null>(null);
+  protected readonly dragId = computed(() => this.dragged()?.id ?? null);
+  protected readonly shown = computed(() => {
+    const dragged = this.dragged();
+    return dragged ? placeItem(this.tabs(), dragged.id, dragged.place) : this.tabs();
+  });
   protected readonly styles = documentTabs();
   protected readonly icon = contentChild(FfDocumentTabIcon);
   /** What is open and selected. When the selected tab is gone, a neighbour takes its place. */
@@ -250,7 +270,11 @@ export class FfDocumentTabs {
   }
 
   protected onAuxClick(event: MouseEvent, tab: string): void {
-    if (event.button === 1) this.tabClose.emit(tab);
+    if (event.button === 1) this.close(tab);
+  }
+
+  protected close(tab: string): void {
+    if (this.closable()) this.tabClose.emit(tab);
   }
 
   protected onKeydown(event: KeyboardEvent, tab: string): void {
@@ -263,7 +287,7 @@ export class FfDocumentTabs {
     if (!action) return;
     event.preventDefault();
     if ('close' in action) {
-      this.tabClose.emit(action.close);
+      this.close(action.close);
     } else if ('move' in action) {
       this.moveTo(action.move, action.to);
     } else {
@@ -293,8 +317,7 @@ export class FfDocumentTabs {
     if (!this.reorderable() || event.button !== 0 || event.pointerType === 'touch' || this.drag) return;
     if (target.closest('[data-tab-close]')) return;
     const startX = event.clientX;
-    const original = this.tabs();
-    let order: readonly DocumentTab[] = original;
+    let place: Place | null = null;
     let started = false;
     const listeners = new AbortController();
     this.drag = listeners;
@@ -305,26 +328,31 @@ export class FfDocumentTabs {
         if (Math.abs(move.clientX - startX) < documentTabDragThreshold) return;
         started = true;
         this.select(tab.id);
-        this.dragId.set(tab.id);
-        this.preview.set(order);
+        this.dragged.set({ id: tab.id, place });
       }
       strip.scrollLeft += documentTabScrollBy(move.clientX, strip.getBoundingClientRect());
       const middles = [...strip.querySelectorAll('[role="tab"]')].map((element) => {
         const rect = element.getBoundingClientRect();
         return rect.left + rect.width / 2;
       });
+      // The tabs as they are now: they can change during the drag.
+      const order = placeItem(this.tabs(), tab.id, place);
       const from = order.findIndex((item) => item.id === tab.id);
       const to = reorderIndexAt(move.clientX, middles, from);
-      if (to === from) return;
-      order = moveItem(order, from, to);
-      this.preview.set(order);
+      if (from < 0 || to === from) return;
+      place = placeAt(
+        order.filter((item) => item.id !== tab.id),
+        to,
+      );
+      this.dragged.set({ id: tab.id, place });
     };
     const stop = (commit: boolean) => () => {
       listeners.abort();
       this.drag = undefined;
-      this.dragId.set(null);
-      this.preview.set(null);
-      if (!started || !commit || order.every((item, index) => item.id === original[index]?.id)) return;
+      this.dragged.set(null);
+      const tabs = this.tabs();
+      const order = placeItem(tabs, tab.id, place);
+      if (!commit || sameOrder(order, tabs)) return;
       this.reorder.emit([...order]);
       const position = order.findIndex((item) => item.id === tab.id) + 1;
       announce(this.messages().reorderDropped(tab.label, position, order.length), 'assertive');

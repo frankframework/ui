@@ -7,6 +7,7 @@ interface Args {
   accept: string;
   hint: string;
   error: string;
+  multiple: boolean;
   disabled: boolean;
 }
 
@@ -18,6 +19,7 @@ const meta: Meta<Args> = {
     accept: text('File types the browse dialog offers.'),
     hint: text(),
     error: text(),
+    multiple: flag(),
     disabled: flag(),
   },
   args: {
@@ -25,12 +27,13 @@ const meta: Meta<Args> = {
     accept: '.pem,.crt,.cer,.p12,.pfx',
     hint: 'Supports .pem, .crt, .cer, .p12 and .pfx files',
     error: '',
+    multiple: false,
     disabled: false,
   },
   render: (args) => ({
     props: args,
     template: `
-      <ff-file-drop-area class="w-120" [size]="size" [accept]="accept" [hint]="hint" [error]="error || null" [disabled]="disabled" />`,
+      <ff-file-drop-area class="w-120" [size]="size" [accept]="accept" [hint]="hint" [error]="error || null" [multiple]="multiple" [disabled]="disabled" />`,
   }),
 };
 

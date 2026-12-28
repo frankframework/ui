@@ -3,7 +3,7 @@
 import { createContext, use, useEffect, useId, useRef, type MouseEvent, type ReactNode } from 'react';
 import { CircleExclamationPoint } from 'lucide-react';
 import { announce, formField } from '@frankframework/ui-styles/internal';
-import type { NativeProps } from '../native-props.js';
+import type { AriaLabelling, NativeProps } from '../native-props.js';
 import { useMessages } from '../messages/Messages.js';
 
 interface FieldContextValue {
@@ -13,6 +13,8 @@ interface FieldContextValue {
   describedBy: string | undefined;
   invalid: boolean;
   required: boolean;
+  /** The control is one of two in another control, which then takes care of the form. */
+  isPart?: boolean;
 }
 
 const FieldContext = createContext<FieldContextValue | null>(null);
@@ -38,7 +40,7 @@ export interface FormFieldProps extends NativeProps<'div'> {
  *
  * ```tsx
  * <FormField label="Name" required help="Lowercase letters, numbers and dashes." error={nameError}>
- *   <TextInput value={name} onChange={(event) => setName(event.target.value)} />
+ *   <TextInput value={name} onChange={setName} />
  * </FormField>
  * ```
  *
@@ -64,7 +66,7 @@ export function FormField({ label, help, error, required = false, className, chi
   }, [error, label, messages]);
 
   return (
-    <div className={styles.root({ class: className })} {...props}>
+    <div {...props} className={styles.root({ class: className })}>
       <div className={styles.labelRow()}>
         {/* Labels are not focusable; the keyboard reaches the control itself. */}
         {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */}
@@ -116,9 +118,10 @@ export function FieldPart({ label, problemId, children }: { label: string; probl
     label,
     controlId: `${id}-part`,
     labelId: `${id}-part-label`,
-    describedBy: [field?.describedBy, problemId].filter(Boolean).join(' ') || undefined,
+    describedBy: ids(field?.describedBy, problemId),
     invalid: !!field?.invalid || !!problemId,
     required: !!field?.required,
+    isPart: true,
   };
   return (
     <FieldContext value={part}>
@@ -146,10 +149,26 @@ export function useFieldControlProps<P extends FieldControlProps>(props: P): P {
   return {
     ...props,
     id: field.controlId,
-    'aria-describedby': [field.describedBy, props['aria-describedby']].filter(Boolean).join(' ') || undefined,
+    'aria-describedby': ids(field.describedBy, props['aria-describedby']),
     'aria-invalid': field.invalid || isTrue(props['aria-invalid']) || undefined,
     'aria-required': field.required || props['aria-required'],
   };
+}
+
+/**
+ * `aria-labelledby` and `aria-describedby` for a control that wires itself up: those of the field first, then the app's
+ * own. Internal.
+ */
+export function fieldAria(field: FieldContextValue | null, own: AriaLabelling): AriaLabelling {
+  return {
+    'aria-labelledby': ids(field?.labelId, own['aria-labelledby']),
+    'aria-describedby': ids(field?.describedBy, own['aria-describedby']),
+  };
+}
+
+/** Ids for an ARIA attribute, or `undefined` when there are none. */
+function ids(...parts: (string | undefined)[]): string | undefined {
+  return parts.filter(Boolean).join(' ') || undefined;
 }
 
 interface FieldControlProps {

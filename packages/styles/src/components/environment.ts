@@ -70,11 +70,12 @@ export const envStripe = tv({
  */
 export const envSwitcher = tv({
   slots: {
-    root: 'inline-flex items-center gap-0.5 rounded-md bg-subtle p-0.5',
+    root: 'inline-flex items-center gap-0.5 rounded-md bg-subtle p-0.5 inset-ring inset-ring-(color:--ff-color-border-strong)',
     segment: [
       'group/env flex h-control-sm cursor-pointer items-center gap-1.5 rounded-sm border border-transparent px-3 select-none',
       'text-label whitespace-nowrap text-muted hover:text-secondary',
       'has-focus-visible:outline-2 has-focus-visible:outline-focus',
+      'has-disabled:cursor-not-allowed has-disabled:text-muted',
     ],
     dot: 'size-1.5 shrink-0 rounded-full bg-track',
     input: 'sr-only',

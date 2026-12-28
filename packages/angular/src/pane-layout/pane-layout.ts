@@ -11,6 +11,7 @@ import {
   OnInit,
   signal,
   viewChild,
+  numberAttribute,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -20,6 +21,7 @@ import {
   LucidePanelRightOpen,
 } from '@lucide/angular';
 import {
+  mergeClasses,
   browserStorage,
   iconButton,
   pane,
@@ -69,10 +71,14 @@ let nextId = 0;
  */
 @Component({
   selector: 'ff-pane-layout',
-  host: { '[class]': 'styles.root()' },
+  host: { '[class]': 'hostClasses()' },
   template: '<ng-content />',
 })
 export class FfPaneLayout {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.root(), this.hostClass()));
+
   /** Remembers each pane's width and whether it is open, in localStorage under this name ("studio"). */
   readonly storageKey = input<string>();
 
@@ -85,10 +91,14 @@ export class FfPaneLayout {
 /** The main area between the panes; it takes the width they leave. */
 @Component({
   selector: 'ff-pane-main',
-  host: { '[class]': 'styles.main()' },
+  host: { '[class]': 'hostClasses()' },
   template: '<ng-content />',
 })
 export class FfPaneMain {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles.main(), this.hostClass()));
+
   protected readonly styles = paneLayout();
 }
 
@@ -100,7 +110,7 @@ type Drag = { from: 'separator'; startSize: number } | { from: 'strip'; startX: 
   selector: 'ff-pane',
   imports: [NgTemplateOutlet, LucidePanelLeftOpen, LucidePanelRightOpen],
   host: {
-    '[class]': 'styles().root()',
+    '[class]': 'hostClasses()',
     '[attr.data-side]': 'side()',
     '[attr.data-open]': 'open()',
     '[style.--ff-pane-size]': "size() + 'px'",
@@ -167,6 +177,10 @@ type Drag = { from: 'separator'; startSize: number } | { from: 'strip'; startX: 
   `,
 })
 export class FfPane implements OnInit {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   /** `start`: left. `end`: right. */
   readonly side = input.required<PaneSide>();
   /** Name of the pane: its landmark, its separator and its strip ("Adapters"). */
@@ -316,7 +330,7 @@ export class FfPane implements OnInit {
 @Component({
   selector: 'ff-pane-header',
   imports: [LucidePanelLeftClose, LucidePanelRightClose],
-  host: { '[class]': 'styles().root()' },
+  host: { '[class]': 'hostClasses()' },
   template: `
     <button
       #collapse
@@ -333,14 +347,20 @@ export class FfPane implements OnInit {
         <svg lucidePanelRightClose aria-hidden="true"></svg>
       }
     </button>
-    <h2 [class]="styles().title()">{{ title() }}</h2>
+    <h2 [attr.aria-level]="level()" [class]="styles().title()">{{ title() }}</h2>
     <div [class]="styles().actions()"><ng-content select="[pane-action]" /></div>
   `,
 })
 export class FfPaneHeader {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   /** The pane's title. */
   readonly title = input.required<string>();
 
+  /** Heading level of the title (2 … 6). Pick the one that fits the page's outline. Default: 2. */
+  readonly level = input(undefined, { transform: numberAttribute });
   protected readonly messages = inject(FF_MESSAGES);
   protected readonly pane = inject(FfPane);
   protected readonly styles = computed(() => paneHeader({ side: this.pane.side() }));

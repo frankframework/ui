@@ -145,7 +145,10 @@ Work through these in order. Use Button and Select as examples.
   land on the host by themselves.
 - **No text in a component** that a user sees or hears: add it to `messages.ts` in the styles package, so apps can
   translate it.
-- **Prop names**: `variant` for the visual kind, `size` for `sm` / `md` / `lg`.
+- **Prop names**: `variant` for the visual kind, `size` for `sm` / `md` / `lg`. `onChange` gives the value; the rest is in
+  [ADR 0004](docs/adr/0004-api-rules.md).
+- **The app's class wins.** React: `styles.root({ class: className })`. Angular: the `class` input with `mergeClasses`, as
+  in any component; `test/classes.test.mjs` fails when a component has no such input.
 - **No browser globals at import or construction time** (`window`, `document`), so server rendering stays possible.
 - **Never set a font size on `html`**: Tailwind sizes are in rem and would all shrink.
 - **Readable over clever**: someone should be able to change a colour or a padding without reading the whole file.
@@ -169,6 +172,64 @@ Work through these in order. Use Button and Select as examples.
   overlay in a test, call `fitWindowToPage` (no scrolling) and `alignToWholePixel` on the trigger.
 - **Values without a design** (extrapolated): say so in a comment, and add them to the WUIDS list
   ([#35](https://github.com/frankframework/ui/issues/35)) so the design team can confirm them.
+
+## What we learned
+
+Mistakes that were in the library, in both frameworks or for a long time, because no test could see them.
+
+**Tests**
+
+- **Parity proves equal, not right.** About 20 kinds of controls had no focus ring, in both frameworks, and every parity
+  test passed. Also write down what is right: "has an outline of 2px", "keeps the value".
+- **Write the failing test first** for a bug, and see it fail. A test that searches for something and finds nothing to
+  check also passes: assert that it found some.
+- **Every form control goes through the contract test** (`forms.test.mjs`, `form-contract.test.mjs`): it shows, changes,
+  disables, resets and submits its value. Both read the exports, so a new control that is not in them fails.
+
+**Styles**
+
+- **`outline-none` turns off `focus-visible:outline-2` on the same element** in Tailwind 4 (it sets
+  `--tw-outline-style`). Leave it out where a ring is set.
+- **A state selector on a group also matches what is inside it.** A label turned grey because one button in the field was
+  disabled. Name the element: `input:disabled`, not `:disabled`.
+- **Do not share a colour name between a filled background and an icon.** They need a different contrast.
+- A target is at least 24 by 24 px; `after:absolute after:-inset-1` makes it larger without moving anything.
+
+**State**
+
+- **Never change a value the user did not touch.** A stored date outside the limits was emptied by showing it. Show the
+  problem and keep the value.
+- **Compute, do not store.** Whether a date is wrong follows from its text and the limits; kept apart it goes out of date
+  when the limits change.
+- **Remember ids, not indexes,** for anything that lives longer than one render: the row being edited, the item being
+  dragged, the active command. The list changes in the meantime.
+
+**Angular**
+
+- **`writeValue` must not call `onChange`,** and must not make the form dirty.
+- **Close overlays in `onDestroy`.** The CDK keeps a dialog open, and the page inert, when the component that opened it
+  goes away.
+- **An Angular Aria listbox reports `[]`** when the chosen option is chosen again, and also when a filter hides it. Look at
+  which of the two it is.
+- **Plain fields that a subscription changes do not render** without zones. Use signals.
+- Call `onValidatorChange` only when the result differs: each call emits `valueChanges`.
+- **The app may refuse a change.** After `onChange`, put the native input back to the value the app holds. (React does that
+  itself for a controlled input.)
+- Ids from app data go through `domId()`: a space in an id breaks `aria-controls`.
+
+**React**
+
+- **`{...props}` comes first, then what the component needs,** and handlers of both run. The other way around, an app
+  removes the role or the state by accident.
+- **Events from a portal bubble through the React tree.** A context menu in a dialog also reached the menu around it. Check
+  that `event.target` is inside the element.
+- **An `IntersectionObserver` only reports changes.** After a short page the end is still in view and nothing happens; make
+  a new observer after each load.
+- A value the app may or may not hold: `useControlled`, not a new copy of it.
+- **Rows of a data grid render only when they change** (a test counts them). Do not pass a new function or object to a row on
+  every render.
+- **The first component costs an app about 29 KB gzipped:** nearly all of it is `tailwind-variants` with the class merger,
+  once per app. That is what lets the app's classes win. Another merger would have to know our theme names too (`tv.ts`).
 
 ## Commits and pull requests
 

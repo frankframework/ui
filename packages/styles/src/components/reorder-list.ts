@@ -13,7 +13,7 @@ export const reorderList = tv({
       'data-grabbed:z-10 data-grabbed:border-action data-grabbed:shadow-overlay',
     ],
     handle: [
-      'flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-muted outline-none',
+      'flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-muted',
       'hover:bg-hover hover:text-primary [&_svg]:size-icon-md',
       'focus-visible:outline-2 focus-visible:outline-focus',
       'aria-pressed:cursor-grabbing aria-pressed:text-link',

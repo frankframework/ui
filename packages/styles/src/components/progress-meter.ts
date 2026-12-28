@@ -11,7 +11,7 @@ export const progressMeter = tv({
     header: 'flex items-center justify-between gap-4',
     label: 'text-body-strong text-primary',
     value: 'text-body-small text-secondary',
-    track: 'h-2 overflow-hidden rounded-full bg-subtle forced-colors:border',
+    track: 'h-2 overflow-hidden rounded-full bg-track-quiet forced-colors:border',
     fill: 'h-full rounded-full transition-[width] forced-colors:border-4',
     level: 'text-body-small-strong',
   },

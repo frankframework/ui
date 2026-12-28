@@ -203,6 +203,11 @@ const propertyColumns: DataGridColumn<Property>[] = [
   { key: 'source', label: 'Source', sortable: true, kind: 'muted' },
 ];
 
+const denseRows: Property[] = [
+  { id: 'pool', name: 'pool.size', value: '10', source: 'Test' },
+  { id: 'cache', name: 'cache.enabled', value: 'true', source: 'Test' },
+];
+
 const initialProperties: Property[] = [
   { id: 'timeout', name: 'jdbc.timeout', value: '30', source: 'Application' },
   { id: 'retries', name: 'http.retries', value: '3', source: 'Environment' },
@@ -318,12 +323,12 @@ const badgeSizes: StatusBadgeSize[] = ['sm', 'md'];
 const tagTones: TagTone[] = ['neutral', 'success', 'warning', 'error', 'info', 'indigo', 'brand'];
 const issues: BannerIssue[] = [
   {
-    severity: 'error',
+    status: 'error',
     title: 'Certificate expired',
     detail: 'The Acceptance certificate for ipaas-dat expired yesterday.',
   },
-  { severity: 'warning', title: 'Replicas not ready', detail: 'Two of three replicas on Test are not ready.' },
-  { severity: 'warning', title: 'RAM near limit', detail: 'Production uses 88% of its memory.' },
+  { status: 'warning', title: 'Replicas not ready', detail: 'Two of three replicas on Test are not ready.' },
+  { status: 'warning', title: 'RAM near limit', detail: 'Production uses 88% of its memory.' },
 ];
 
 type Environment = 'test' | 'acceptance' | 'production';
@@ -432,6 +437,11 @@ export function App() {
     if (status === 'error')
       toast.show({ status, title: 'Deployment failed', message: 'The image could not be pulled.' });
     else toast.show({ status, title: 'Configuration applied', message: 'Version 1.1.0 is now running on Test.' });
+  }
+
+  function deleteSecret() {
+    const onAction = () => toast.show({ status: 'success', title: 'Secret restored' });
+    toast.show({ title: 'Secret deleted', action: { label: 'Undo', onAction } });
   }
 
   function received(files: File[]) {
@@ -742,16 +752,16 @@ export function App() {
           </p>
         </header>
         <div id="banners" className="flex w-[800px] flex-col gap-3 p-1">
-          <PageBanner tone="warning" title="Needs attention">
+          <PageBanner status="warning" title="Needs attention">
             Two replicas are not ready and RAM is near its limit.
           </PageBanner>
-          <PageBanner tone="error" title="Certificate expired">
+          <PageBanner status="error" title="Certificate expired">
             Renew it before the next deployment.
           </PageBanner>
-          <PageBanner tone="info" title="Maintenance window">
+          <PageBanner status="info" title="Maintenance window">
             Saturday 02:00–04:00, deployments are paused.
           </PageBanner>
-          <PageBanner tone="success" title="Configuration applied">
+          <PageBanner status="success" title="Configuration applied">
             Version 1.1.0 is now running on Test.
           </PageBanner>
           <PageBannerGrouped title="3 issues need attention" summary="1 error · 2 warnings" issues={issues} />
@@ -786,6 +796,14 @@ export function App() {
             onClose={staticExample}
           />
           <Toast status="info" title="New version available" onClose={staticExample} />
+          <Toast
+            status="info"
+            title="Secret deleted"
+            message="db-password, on Test."
+            actionLabel="Undo"
+            onAction={staticExample}
+            onClose={staticExample}
+          />
         </div>
         <div className="flex gap-3">
           <Button variant="secondary" onClick={() => showToast('success')}>
@@ -793,6 +811,9 @@ export function App() {
           </Button>
           <Button variant="secondary" onClick={() => showToast('error')}>
             Show an error toast
+          </Button>
+          <Button variant="secondary" onClick={deleteSecret}>
+            Delete a secret, with undo
           </Button>
           <Button variant="secondary" onClick={() => announce('Draft saved')}>
             Announce, without a toast
@@ -1059,6 +1080,14 @@ export function App() {
                 setProperties(properties.map((p) => (p.id === id ? { ...p, [column]: value } : p)))
               }
             />
+          </div>
+          <p className="text-body text-secondary">
+            Without rows it says so, or that it is loading. Dense rows are for long lists.
+          </p>
+          <div id="grid-states" className="flex flex-col gap-4">
+            <DataGrid aria-label="No match" columns={propertyColumns} rows={[]} emptyText="No property matches" />
+            <DataGrid aria-label="Loading" columns={propertyColumns} rows={[]} loading />
+            <DataGrid aria-label="Dense" columns={propertyColumns} rows={denseRows} dense />
           </div>
         </div>
       </section>

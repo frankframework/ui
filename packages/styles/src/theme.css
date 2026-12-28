@@ -133,6 +133,8 @@
   --background-color-inverse: var(--ff-color-text-primary);
   /* Skeleton: one step stronger than `subtle`, which hardly shows on the canvas. */
   --background-color-skeleton: var(--ff-color-border-default);
+  /* The empty part of a meter or progress bar: `subtle` is 1.1 on white, too little to see how much is left. */
+  --background-color-track-quiet: var(--ff-color-border-strong);
   /* Toggle track when off. */
   --background-color-track: var(--ff-color-border-control);
   --background-color-success: var(--ff-color-status-success-bg);
@@ -172,7 +174,8 @@
   --text-color-warning: var(--ff-color-status-warning-fg);
   --text-color-warning-solid: var(--ff-color-status-warning-solid);
   --text-color-error: var(--ff-color-status-error-fg);
-  --text-color-error-solid: var(--ff-color-status-error-solid);
+  /* Icons and marks. Not the colour of bg-error-solid: in the dark theme that is a button with white text on it. */
+  --text-color-error-solid: var(--ff-color-status-error-icon);
   --text-color-info: var(--ff-color-status-info-fg);
   --text-color-info-solid: var(--ff-color-status-info-solid);
 
@@ -181,7 +184,6 @@
   --text-color-env-acc: var(--ff-color-env-acc-fg);
   --text-color-env-prod-bar: var(--ff-color-env-prod-onBar);
 
-  /* ── Borders: border-* ───────────────────────────────── */
   /* Charts: `fill-chart-1`, `stroke-chart-1`, `bg-chart-1` (chart.css). */
   --color-chart-1: var(--ff-color-chart-1);
   --color-chart-2: var(--ff-color-chart-2);
@@ -195,6 +197,7 @@
   --color-chart-scale-3: var(--ff-color-chart-scale-3);
   --color-chart-scale-4: var(--ff-color-chart-scale-4);
 
+  /* ── Borders: border-* ───────────────────────────────── */
   --border-color-default: var(--ff-color-border-default);
   --border-color-strong: var(--ff-color-border-strong);
   /* The ring around a slider thumb: the surface it lies on. */

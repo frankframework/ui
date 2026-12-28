@@ -33,12 +33,12 @@ export const periods: SelectOption[] = [
 
 export const issues: BannerIssue[] = [
   {
-    severity: 'error',
+    status: 'error',
     title: 'Certificate expired',
     detail: 'The Acceptance certificate for ipaas-dat expired yesterday.',
   },
-  { severity: 'warning', title: 'Replicas not ready', detail: 'Two of three replicas on Test are not ready.' },
-  { severity: 'warning', title: 'RAM near limit', detail: 'Production uses 88% of its memory.' },
+  { status: 'warning', title: 'Replicas not ready', detail: 'Two of three replicas on Test are not ready.' },
+  { status: 'warning', title: 'RAM near limit', detail: 'Production uses 88% of its memory.' },
 ];
 
 /** For examples that only show a button. */

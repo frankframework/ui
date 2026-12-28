@@ -4,33 +4,46 @@ import { useEffect, useImperativeHandle, useRef, type ComponentProps, type React
 import { Check, Minus } from 'lucide-react';
 import { checkbox, toggle } from '@frankframework/ui-styles/internal';
 
-export interface CheckboxProps extends Omit<ComponentProps<'input'>, 'type' | 'children'> {
+export interface CheckboxProps extends Omit<ComponentProps<'input'>, 'type' | 'children' | 'onChange'> {
   /** Shows a dash: some but not all of a group is checked. */
   indeterminate?: boolean;
+  /** Called with the new state. */
+  onChange?: (checked: boolean) => void;
   /** The label. */
   children?: ReactNode;
 }
 
 /**
  * A native checkbox with its label. Spec: design-system/components/checkbox.md
- * All native props (`checked`, `defaultChecked`, `onChange`, `name`, `disabled` …) go to the `<input>`.
+ * All native props (`checked`, `defaultChecked`, `name`, `disabled` …) go to the `<input>`.
  *
  * ```tsx
- * <Checkbox checked={acceptance} onChange={(event) => setAcceptance(event.target.checked)}>Acceptance</Checkbox>
+ * <Checkbox checked={acceptance} onChange={setAcceptance}>Acceptance</Checkbox>
  * ```
  */
-export function Checkbox({ indeterminate = false, className, children, ref, ...props }: CheckboxProps) {
+export function Checkbox({ indeterminate = false, className, children, ref, onChange, ...props }: CheckboxProps) {
   const input = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => input.current!);
-  // Indeterminate is a property only, there is no HTML attribute for it.
-  useEffect(() => {
+  // Indeterminate is a property only, there is no HTML attribute for it. After every render and click: a click clears
+  // it, also when the app does not change the prop.
+  const showIndeterminate = () => {
     if (input.current) input.current.indeterminate = indeterminate;
-  }, [indeterminate]);
+  };
+  useEffect(showIndeterminate);
 
   const styles = checkbox();
   return (
     <label className={styles.root({ class: className })}>
-      <input ref={input} type="checkbox" className={styles.input()} {...props} />
+      <input
+        {...props}
+        ref={input}
+        type="checkbox"
+        className={styles.input()}
+        onChange={(event) => {
+          onChange?.(event.target.checked);
+          showIndeterminate();
+        }}
+      />
       <span className={styles.box()} aria-hidden="true">
         <Check className={styles.check()} />
         <Minus className={styles.dash()} />
@@ -40,7 +53,9 @@ export function Checkbox({ indeterminate = false, className, children, ref, ...p
   );
 }
 
-export interface ToggleProps extends Omit<ComponentProps<'input'>, 'type' | 'role' | 'children'> {
+export interface ToggleProps extends Omit<ComponentProps<'input'>, 'type' | 'role' | 'children' | 'onChange'> {
+  /** Called with the new state. */
+  onChange?: (checked: boolean) => void;
   /** The label. */
   children?: ReactNode;
 }
@@ -50,14 +65,20 @@ export interface ToggleProps extends Omit<ComponentProps<'input'>, 'type' | 'rol
  * Use it for settings that apply at once; use a Checkbox for choices that are submitted later.
  *
  * ```tsx
- * <Toggle checked={autoRestart} onChange={(event) => setAutoRestart(event.target.checked)}>Auto-restart</Toggle>
+ * <Toggle checked={autoRestart} onChange={setAutoRestart}>Auto-restart</Toggle>
  * ```
  */
-export function Toggle({ className, children, ...props }: ToggleProps) {
+export function Toggle({ className, children, onChange, ...props }: ToggleProps) {
   const styles = toggle();
   return (
     <label className={styles.root({ class: className })}>
-      <input type="checkbox" role="switch" className={styles.input()} {...props} />
+      <input
+        {...props}
+        type="checkbox"
+        role="switch"
+        className={styles.input()}
+        onChange={(event) => onChange?.(event.target.checked)}
+      />
       <span className={styles.track()} aria-hidden="true">
         <span className={styles.knob()} />
       </span>

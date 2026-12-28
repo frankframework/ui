@@ -21,7 +21,7 @@ import {
   signal,
 } from '@angular/core';
 import { LucideCheck, LucideChevronRight } from '@lucide/angular';
-import { menu, submenuOffset } from '@frankframework/ui-styles/internal';
+import { mergeClasses, menu, submenuOffset } from '@frankframework/ui-styles/internal';
 
 /**
  * Opens a dropdown menu. Behaviour from the Angular CDK menu: arrow keys, typeahead, Escape and focus return.
@@ -103,9 +103,13 @@ export class FfContextMenu {
     { provide: CDK_MENU, useExisting: FfMenu },
     PARENT_OR_NEW_INLINE_MENU_STACK_PROVIDER('vertical'),
   ],
-  host: { '[class]': 'classes' },
+  host: { '[class]': 'hostClasses()' },
 })
 export class FfMenu extends CdkMenu implements AfterContentInit {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   protected readonly classes = menu().root();
 
   override ngAfterContentInit(): void {
@@ -188,7 +192,7 @@ export class FfSubmenu {
     { directive: CdkMenuItem, inputs: ['cdkMenuItemDisabled: disabled'], outputs: ['cdkMenuItemTriggered: triggered'] },
   ],
   host: {
-    '[class]': 'styles().item()',
+    '[class]': 'hostClasses()',
     type: 'button',
     '[attr.role]': 'role()',
     '[attr.aria-checked]': 'selectionMode() ? isSelected() : null',
@@ -216,6 +220,10 @@ export class FfSubmenu {
   `,
 })
 export class FfMenuItem {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().item(), this.hostClass()));
+
   private readonly group = inject(FfMenuGroup, { optional: true });
   protected readonly submenu = inject(FfSubmenu, { optional: true, self: true });
   /** Keyboard focus, marked like React Aria does: opening the menu with a click also focuses the first item. */
@@ -260,8 +268,12 @@ export class FfMenuItem {
 /** A line between groups of menu items. */
 @Directive({
   selector: '[ff-menu-separator]',
-  host: { role: 'separator', '[class]': 'classes' },
+  host: { role: 'separator', '[class]': 'hostClasses()' },
 })
 export class FfMenuSeparator {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   protected readonly classes = menu().separator();
 }

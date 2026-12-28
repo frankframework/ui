@@ -1,6 +1,8 @@
 import { booleanAttribute, Component, computed, ElementRef, inject, input } from '@angular/core';
 import { LucideLoaderCircle } from '@lucide/angular';
-import { button, spinner, type ButtonSize, type ButtonVariant } from '@frankframework/ui-styles/internal';
+import { mergeClasses, button, spinner, type ButtonSize, type ButtonVariant } from '@frankframework/ui-styles/internal';
+
+const pressKeys = ['Enter', ' ', 'ArrowDown', 'ArrowUp'];
 
 /**
  * A native `<button>` (or `<a>`) with the design-system styles.
@@ -22,13 +24,17 @@ import { button, spinner, type ButtonSize, type ButtonVariant } from '@frankfram
     <ng-content />
   `,
   host: {
-    '[class]': 'classes()',
+    '[class]': 'hostClasses()',
     '[attr.type]': 'type()',
     '[attr.aria-disabled]': 'loading() || null',
     '[attr.aria-busy]': 'loading() || null',
   },
 })
 export class FfButton {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes(), this.hostClass()));
+
   /** Visual style. Default: `primary`. */
   readonly variant = input<ButtonVariant>('primary');
   /** Height and padding. Default: `md`. */
@@ -41,17 +47,16 @@ export class FfButton {
   protected readonly spinnerClasses = spinner();
 
   constructor() {
-    // While loading, clicks (also Enter and Space) stop here: a capture listener runs before the element's
-    // own (click) handlers, and preventDefault stops a submit button from submitting.
-    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.addEventListener(
-      'click',
-      (event) => {
-        if (!this.loading()) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      },
-      { capture: true },
-    );
+    // While loading, clicks and the keys that press or open (a menu trigger opens on the arrows) stop here: a capture
+    // listener runs before the element's own handlers, and preventDefault stops a submit button from submitting.
+    // Other keys go on: Tab must leave it, and Escape close the dialog around it.
+    const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const stop = (event: Event) => {
+      if (!this.loading() || (event instanceof KeyboardEvent && !pressKeys.includes(event.key))) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    for (const type of ['click', 'keydown']) element.addEventListener(type, stop, { capture: true });
   }
   protected readonly classes = computed(() =>
     button({ variant: this.variant(), size: this.size(), loading: this.loading() }),

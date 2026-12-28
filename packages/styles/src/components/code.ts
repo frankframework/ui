@@ -25,7 +25,7 @@ export const codeBlock = tv({
     title: 'min-w-0 truncate text-body-small-strong text-secondary',
     body: 'relative flex min-h-0 flex-1',
     pre: [
-      'min-w-0 flex-1 overflow-auto px-3 py-2.5 font-mono text-mono text-primary outline-none',
+      'min-w-0 flex-1 overflow-auto px-3 py-2.5 font-mono text-mono text-primary',
       'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
     ],
     // Without a title the button floats over the code, on the block's own background to stay readable.

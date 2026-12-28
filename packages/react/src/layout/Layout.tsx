@@ -52,7 +52,7 @@ export interface ContainerProps extends LayoutProps {
  * ```
  */
 export function Container({ as: Element = 'div', size, className, ...props }: ContainerProps) {
-  return <Element className={container({ size, class: className })} {...props} />;
+  return <Element {...props} className={container({ size, class: className })} />;
 }
 
 export interface StackProps extends LayoutProps {
@@ -83,7 +83,7 @@ export function Stack({
   ...props
 }: StackProps) {
   const classes = stack({ direction, gap, align: alignItems, justify: justifyContent, wrap, class: className });
-  return <Element className={classes} {...props} />;
+  return <Element {...props} className={classes} />;
 }
 
 export interface GridProps extends LayoutProps {
@@ -105,7 +105,7 @@ export interface GridProps extends LayoutProps {
  */
 export function Grid({ as: Element = 'div', columns, gap, minColumnWidth, className, style, ...props }: GridProps) {
   const styles = minColumnWidth ? ({ ...style, '--ff-grid-min': minColumnWidth } as CSSProperties) : style;
-  return <Element className={grid({ columns, gap, class: className })} style={styles} {...props} />;
+  return <Element {...props} className={grid({ columns, gap, class: className })} style={styles} />;
 }
 
 export interface PanelProps extends LayoutProps {
@@ -123,7 +123,7 @@ export interface PanelProps extends LayoutProps {
  * ```
  */
 export function Panel({ as: Element = 'div', padding, background, className, ...props }: PanelProps) {
-  return <Element className={panel({ padding, background, class: className })} {...props} />;
+  return <Element {...props} className={panel({ padding, background, class: className })} />;
 }
 
 export interface DividerProps extends ComponentProps<'hr'> {
@@ -141,15 +141,17 @@ export interface DividerProps extends ComponentProps<'hr'> {
 export function Divider({ orientation, className, ...props }: DividerProps) {
   return (
     <hr
+      {...props}
       aria-orientation={orientation === 'vertical' ? 'vertical' : undefined}
       className={divider({ orientation, class: className })}
-      {...props}
     />
   );
 }
 
 export interface PageSectionProps extends Omit<ComponentProps<'section'>, 'title'> {
   title?: string;
+  /** Heading level of the title (2 … 6). Pick the one that fits the page's outline. Default: 2. */
+  level?: number;
   description?: string;
   /** Buttons next to the title. */
   actions?: ReactNode;
@@ -168,6 +170,7 @@ export interface PageSectionProps extends Omit<ComponentProps<'section'>, 'title
  */
 export function PageSection({
   title,
+  level,
   description,
   actions,
   background,
@@ -177,12 +180,16 @@ export function PageSection({
 }: PageSectionProps) {
   const styles = pageSection({ background });
   return (
-    <section className={styles.root({ class: className })} {...props}>
+    <section {...props} className={styles.root({ class: className })}>
       {(title || description || actions) && (
         <div className={styles.header()}>
           {(title || description) && (
             <div className={styles.titles()}>
-              {title && <h2 className={styles.title()}>{title}</h2>}
+              {title && (
+                <h2 aria-level={level} className={styles.title()}>
+                  {title}
+                </h2>
+              )}
               {description && <p className={styles.description()}>{description}</p>}
             </div>
           )}

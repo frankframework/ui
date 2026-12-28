@@ -1,7 +1,13 @@
 import { booleanAttribute, Component, computed, inject, input, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { LucideCheck, LucideX } from '@lucide/angular';
-import { stepper, stepStates, type Step, type StepperOrientation } from '@frankframework/ui-styles/internal';
+import {
+  mergeClasses,
+  stepper,
+  stepStates,
+  type Step,
+  type StepperOrientation,
+} from '@frankframework/ui-styles/internal';
 import { FF_MESSAGES } from '../messages/messages';
 
 export type { Step, StepperOrientation };
@@ -17,7 +23,7 @@ export type { Step, StepperOrientation };
 @Component({
   selector: 'ol[ff-stepper]',
   imports: [NgTemplateOutlet, LucideCheck, LucideX],
-  host: { '[class]': 'classes()' },
+  host: { '[class]': 'hostClasses()' },
   template: `
     @for (item of items(); track item.step.id) {
       <li [attr.aria-current]="item.step.id === current() ? 'step' : null" [class]="item.styles.item()">
@@ -66,6 +72,10 @@ export type { Step, StepperOrientation };
   `,
 })
 export class FfStepper {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes(), this.hostClass()));
+
   readonly steps = input.required<readonly Step[]>();
   /** The id of the step someone is in; null when all are done. */
   readonly current = input.required<string | null>();

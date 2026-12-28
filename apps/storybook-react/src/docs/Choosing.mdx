@@ -1,0 +1,79 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Docs/Which component" />
+
+# Which component do I use?
+
+Some components look alike. This page says which one fits; the names are the same in Angular and React.
+
+## Choosing one or more things
+
+| You need                                          | Use                                                                 |
+| ------------------------------------------------- | ------------------------------------------------------------------- |
+| One of 2 to 5 options that everyone should see    | **Radio group**; for a view or a filter **Segmented control**       |
+| One of a list of up to about 10                   | **Select**                                                          |
+| One of a long list, found by typing               | **Combobox**                                                        |
+| More than one of a list                           | **Multi-select**; up to about 5 that should show: **Checkbox** each |
+| On or off, and it works at once                   | **Toggle**                                                          |
+| On or off, saved with the form                    | **Checkbox**                                                        |
+| An environment                                    | **Env switcher**                                                    |
+| Tags to choose or remove                          | **Tag group**. To only show them: **Tag**                           |
+| Find and run something from anywhere, by keyboard | **Command palette**                                                 |
+
+## Dates, numbers and text
+
+| You need                              | Use                                                                |
+| ------------------------------------- | ------------------------------------------------------------------ |
+| A day                                 | **Date picker**. **Calendar** only when the month must always show |
+| From one day to another               | **Date range picker**                                              |
+| A day and a time, or only a time      | **Date-time picker**, **Time field**                               |
+| An exact number                       | **Number field**                                                   |
+| A number where about right is enough  | **Slider**                                                         |
+| Text with something fixed around it   | **Input group** (a unit, an icon, a button)                        |
+| Text that filters what is on the page | **Search**, usually in a **Filter toolbar**                        |
+
+## Showing data
+
+| You need                                               | Use                                              |
+| ------------------------------------------------------ | ------------------------------------------------ |
+| Rows to read, with a link or a button here and there   | **Table**                                        |
+| Rows to select, edit or go through with the arrow keys | **Data grid**; with thousands of rows, `virtual` |
+| Names and values of one thing                          | **Key-value list**                               |
+| Things inside things                                   | **Tree**                                         |
+| What happened, and it keeps growing                    | **Feed**. A short, complete list: **Timeline**   |
+| Things to put in order                                 | **Reorder list**                                 |
+
+## Saying something
+
+| You need                                              | Use                                                                  |
+| ----------------------------------------------------- | -------------------------------------------------------------------- |
+| What was just done worked, or did not                 | **Toast**; with `action` for an Undo                                 |
+| Something about the whole page, as long as it is true | **Page banner**; several at once: **Grouped banner**                 |
+| What is wrong with one field                          | `error` on its **Form field**                                        |
+| How something is                                      | **Status badge** (healthy, failed). A plain label: **Tag**           |
+| How far something is                                  | **Progress bar**; not known: `indeterminate`, or a short **Spinner** |
+| How full something is                                 | **Progress meter**                                                   |
+| Content that is loading and has a known shape         | **Skeleton**                                                         |
+| Nothing there yet                                     | **Empty state**                                                      |
+
+## Opening something
+
+| You need                                         | Use                                                                          |
+| ------------------------------------------------ | ---------------------------------------------------------------------------- |
+| A question or short form; the rest must wait     | **Modal**; to confirm a deletion with `role="alertdialog"`                   |
+| Details or a longer form, next to where you were | **Drawer**                                                                   |
+| A few controls at a button                       | **Popover**                                                                  |
+| A list of actions                                | **Dropdown menu**; on a right-click too: **Context menu** (never only there) |
+| The name or a hint of one element                | **Tooltip**. Never something you need to know, or a link                     |
+| More of the same page                            | **Disclosure**; several: **Accordion**                                       |
+
+## Dividing the page
+
+| You need                                               | Use                                       |
+| ------------------------------------------------------ | ----------------------------------------- |
+| Views of one thing                                     | **Tabs**                                  |
+| Open documents that come, go and close                 | **Document tabs**                         |
+| Two parts that share the room, moved by the user       | **Split view** (in percent)               |
+| Side panes with their own width, next to the main part | **Pane layout** (in px; a pane can close) |
+| A block with a title                                   | **Card**. Without a title: **Panel**      |
+| A part of the page with a title                        | **Page section**                          |

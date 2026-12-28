@@ -28,6 +28,15 @@ for (const [name, url] of Object.entries(apps)) {
       await expect(region.getByRole('alert')).toHaveCount(0);
     });
 
+    test('the action of a toast runs once and closes it', async ({ page }) => {
+      await open(page, url);
+      const region = page.getByRole('region', { name: 'Notifications' });
+      await page.getByRole('button', { name: 'Delete a secret, with undo' }).click();
+      await region.getByRole('button', { name: 'Undo' }).click();
+      await expect(region.getByText('Secret deleted')).toHaveCount(0);
+      await expect(region.getByText('Secret restored')).toHaveCount(1);
+    });
+
     test('a progress meter tells its value and level', async ({ page }) => {
       await open(page, url);
       const meter = page.getByRole('meter', { name: 'Processor (CPU)' });

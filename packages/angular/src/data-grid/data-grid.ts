@@ -4,14 +4,14 @@ import {
   Component,
   computed,
   contentChildren,
-  Directive,
+  effect,
   ElementRef,
   inject,
   input,
   model,
   output,
   signal,
-  TemplateRef,
+  type TemplateRef,
   viewChild,
   booleanAttribute,
   DestroyRef,
@@ -24,6 +24,7 @@ import {
   dataGrid,
   gridKeyAction,
   gridLayout,
+  gridRowId,
   gridSegments,
   initialGridView,
   measureGridColumns,
@@ -32,67 +33,15 @@ import {
   sortGridRows,
   announce,
   type GridColumnWidths,
-  type GridSortDirection,
-  type TableCellKind,
   isComposing,
   isOnGridCell,
   toggleAllRows,
 } from '@frankframework/ui-styles/internal';
+import { FfDataGridCell, type DataGridCellChange, type DataGridColumn, type DataGridSort } from './data-grid-column';
 import { FF_MESSAGES } from '../messages/messages';
 
 export type { GridColumnWidths };
-
-export interface DataGridColumn<T> {
-  key: keyof T & string;
-  label: string;
-  /** The header sorts the rows by this column: numbers and `Date`s by value, the rest as text. */
-  sortable?: boolean;
-  /** The cells can be edited as text: Enter, F2, double-click or typing. */
-  editable?: boolean;
-  /** Text style of the cells, as in the table. */
-  kind?: TableCellKind;
-  /** Width in px. Columns without one share the room that is left. Default: as wide as what is in it. */
-  width?: number;
-  /** Narrowest the user can make it, in px. Default: 64. */
-  minWidth?: number;
-}
-
-export interface DataGridSort {
-  column: string;
-  direction: GridSortDirection;
-}
-
-export interface DataGridCellChange {
-  rowId: string;
-  column: string;
-  value: string;
-}
-
-/**
- * Custom content for the cells of one column, also controls: Tab goes to them, and their keys are theirs. Editing
- * still edits the value. With `cellOf`, the rows, the template knows the type of its row.
- *
- * ```html
- * <ng-template ff-data-grid-cell="status" [cellOf]="properties()" let-row>
- *   <ff-status-badge [status]="row.status" />
- * </ng-template>
- * ```
- */
-@Directive({ selector: 'ng-template[ff-data-grid-cell]' })
-export class FfDataGridCell<T extends object> {
-  readonly column = input.required<string>({ alias: 'ff-data-grid-cell' });
-  /** The grid's rows, for the type of `let-row` only. */
-  readonly cellOf = input<readonly T[]>();
-  readonly template = inject<TemplateRef<{ $implicit: T }>>(TemplateRef);
-
-  /** Tells the template compiler the type of `let-row`. */
-  static ngTemplateContextGuard<T extends object>(
-    _cell: FfDataGridCell<T>,
-    _context: unknown,
-  ): _context is { $implicit: T } {
-    return true;
-  }
-}
+export * from './data-grid-column';
 
 const PAGE_SIZE = 10;
 
@@ -119,185 +68,11 @@ const PAGE_SIZE = 10;
     '[attr.aria-label]': 'null',
     '(scroll)': 'measureView()',
   },
-  template: `
-    <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- keys bubble up from the focused cell -->
-    <table
-      #table
-      role="grid"
-      [attr.aria-label]="ariaLabel()"
-      [attr.aria-rowcount]="shown().length + 1"
-      [attr.aria-colcount]="cols()"
-      [attr.aria-multiselectable]="selectionMode() === 'multiple' || null"
-      [attr.aria-readonly]="anyEditable() ? null : true"
-      [class]="styles().root()"
-      [style.width]="fixed() ? layout().width : null"
-      [style.min-width]="fixed() ? layout().minWidth : null"
-      (keydown)="onKeydown($event)"
-    >
-      @if (fixed()) {
-        <colgroup>
-          @if (selectable()) {
-            <col class="w-10" />
-          }
-          @for (column of columns(); track column.key; let i = $index) {
-            <col [style.width.px]="layout().widths[i]" />
-          }
-        </colgroup>
-      }
-      <thead>
-        <tr [class]="styles().headerRow()" aria-rowindex="1">
-          @if (selectable()) {
-            <th
-              scope="col"
-              [class]="styles().headerCell({ class: styles().selectCell() })"
-              data-select-cell
-              data-row="0"
-              data-col="0"
-              [tabIndex]="tabIndex(0, 0)"
-              (focusin)="onCellFocus(0, 0)"
-            >
-              @if (selectionMode() === 'multiple') {
-                <label [class]="check.root()">
-                  <input
-                    type="checkbox"
-                    tabindex="-1"
-                    [attr.aria-label]="messages().selectAll"
-                    [class]="check.input()"
-                    [checked]="allSelected()"
-                    [indeterminate]="!allSelected() && someSelected()"
-                    (change)="toggleAll(); moveFocus(0, 0)"
-                  />
-                  <span [class]="check.box()" aria-hidden="true">
-                    <svg lucideCheck [class]="check.check()"></svg>
-                    <svg lucideMinus [class]="check.dash()"></svg>
-                  </span>
-                </label>
-              }
-            </th>
-          }
-          @for (column of columns(); track column.key; let i = $index) {
-            <th
-              scope="col"
-              [attr.aria-sort]="column.sortable ? sortOf(column) : null"
-              [attr.data-column]="column.key"
-              [class]="column.sortable ? styles().headerCell({ sortable: true }) : styles().headerCell()"
-              [attr.data-row]="0"
-              [attr.data-col]="i + offset()"
-              [tabIndex]="tabIndex(0, i + offset())"
-              (focusin)="onCellFocus(0, i + offset())"
-              (click)="sortBy(i + offset())"
-            >
-              <span [class]="styles().headerContent()">
-                {{ column.label }}
-                @if (column.sortable) {
-                  @switch (sortOf(column)) {
-                    @case ('ascending') {
-                      <svg lucideArrowUp aria-hidden="true" [class]="styles().sortIcon({ sorted: true })"></svg>
-                    }
-                    @case ('descending') {
-                      <svg lucideArrowDown aria-hidden="true" [class]="styles().sortIcon({ sorted: true })"></svg>
-                    }
-                    @default {
-                      <svg lucideArrowUpDown aria-hidden="true" [class]="styles().sortIcon({ sorted: false })"></svg>
-                    }
-                  }
-                }
-              </span>
-              @if (resizable()) {
-                <!-- For the pointer only; the keys work on the header cell. A click is not one on the header, which sorts. -->
-                <span
-                  aria-hidden="true"
-                  data-resize-handle
-                  [class]="styles().resizeHandle()"
-                  (click)="$event.stopPropagation()"
-                  (pointerdown)="startResize($event, column.key)"
-                  (pointermove)="onResize($event, column)"
-                  (lostpointercapture)="drag = null"
-                ></span>
-              }
-            </th>
-          }
-        </tr>
-      </thead>
-      <tbody>
-        @for (segment of segments(); track segment.key) {
-          @if (segment.data; as data) {
-            @let r = segment.row;
-            <tr
-              data-grid-row
-              [attr.aria-rowindex]="r + 2"
-              [attr.aria-selected]="selectable() ? isSelected(rowId(data)) : null"
-              [class]="isSelected(rowId(data)) ? rowClass.selected : rowClass.plain"
-            >
-              @if (selectable()) {
-                <td
-                  [class]="selectCellClass"
-                  data-select-cell
-                  [attr.data-row-id]="rowId(data)"
-                  [attr.data-row]="r + 1"
-                  data-col="0"
-                  [tabIndex]="tabIndex(r + 1, 0)"
-                  (focusin)="onCellFocus(r + 1, 0)"
-                >
-                  <label [class]="check.root()">
-                    <input
-                      type="checkbox"
-                      tabindex="-1"
-                      [attr.aria-label]="messages().selectRow(firstValue(data))"
-                      [class]="check.input()"
-                      [checked]="isSelected(rowId(data))"
-                      (change)="toggleRow(rowId(data)); moveFocus(r + 1, 0)"
-                    />
-                    <span [class]="check.box()" aria-hidden="true">
-                      <svg lucideCheck [class]="check.check()"></svg>
-                      <svg lucideMinus [class]="check.dash()"></svg>
-                    </span>
-                  </label>
-                </td>
-              }
-              @for (column of columns(); track column.key; let i = $index) {
-                <td
-                  [attr.data-row-id]="rowId(data)"
-                  [attr.data-row]="r + 1"
-                  [attr.data-col]="i + offset()"
-                  [attr.aria-readonly]="anyEditable() && !column.editable ? true : null"
-                  [class]="cellClasses()[i]"
-                  [tabIndex]="tabIndex(r + 1, i + offset())"
-                  (focusin)="onCellFocus(r + 1, i + offset())"
-                  (dblclick)="startEdit(r + 1, i + offset())"
-                >
-                  @if (isEditing(rowId(data), i + offset())) {
-                    <input
-                      #editor
-                      [attr.aria-label]="column.label"
-                      [class]="styles().editor()"
-                      [value]="editing()!.draft"
-                      (input)="onDraft($event)"
-                      (keydown)="onEditorKeydown($event)"
-                      (blur)="finishEdit(true, false)"
-                    />
-                  } @else if (templateFor(column.key); as template) {
-                    <ng-container *ngTemplateOutlet="template; context: { $implicit: data }" />
-                  } @else {
-                    {{ text(data, column.key) }}
-                  }
-                </td>
-              }
-            </tr>
-          } @else {
-            <tr aria-hidden="true">
-              <td [attr.colspan]="cols()" [class]="styles().gap()" [style.height.px]="segment.height"></td>
-            </tr>
-          }
-        }
-      </tbody>
-    </table>
-  `,
+  templateUrl: './data-grid.html',
 })
 export class FfDataGrid<T extends object> {
   readonly ariaLabel = input.required<string>({ alias: 'aria-label' });
   /** Classes on the element. An input, so that a height of the app replaces the grid's own. */
-  // eslint-disable-next-line @angular-eslint/no-input-rename
   readonly hostClass = input('', { alias: 'class' });
   // eslint-disable-next-line @angular-eslint/no-input-rename -- `columns` below are the ones that show
   readonly allColumns = input.required<DataGridColumn<T>[]>({ alias: 'columns' });
@@ -323,6 +98,12 @@ export class FfDataGrid<T extends object> {
    * scrolls below its header. All rows are one line high, and the browser's own search only finds rows that show.
    */
   readonly virtual = input(false, { transform: booleanAttribute });
+  /** The rows are being loaded: the grid is busy, and says so when it has no rows yet. */
+  readonly loading = input(false, { transform: booleanAttribute });
+  /** Shown when there are no rows, like "No property matches". Default: "Nothing to show". */
+  readonly emptyText = input<string>();
+  /** Lower rows, for long lists. */
+  readonly dense = input(false, { transform: booleanAttribute });
   /** An edited cell was committed. The app updates `rows`. */
   readonly cellChange = output<DataGridCellChange>();
 
@@ -342,7 +123,12 @@ export class FfDataGrid<T extends object> {
     () => this.virtual() || this.layout().widths.some((width) => width !== undefined),
   );
   protected readonly styles = computed(() =>
-    dataGrid({ fixed: this.fixed(), virtual: this.virtual(), resizable: this.resizable() }),
+    dataGrid({
+      dense: this.dense(),
+      fixed: this.fixed(),
+      virtual: this.virtual(),
+      resizable: this.resizable(),
+    }),
   );
   // Once per grid and per column, not per cell.
   protected readonly rowClass = { plain: dataGrid().row(), selected: dataGrid({ selected: true }).row() };
@@ -371,7 +157,7 @@ export class FfDataGrid<T extends object> {
 
   /** The focused cell: a row id (null for the header) and a column. */
   private readonly focus = signal<{ row: string | null; col: number }>({ row: null, col: 0 });
-  protected readonly editing = signal<{ row: string; col: number; draft: string } | null>(null);
+  protected readonly editing = signal<{ row: string; column: string; draft: string } | null>(null);
   private readonly focusedRow = computed(() => {
     const row = this.focus().row;
     return row === null ? 0 : this.shown().findIndex((data) => this.rowId(data) === row) + 1;
@@ -394,6 +180,15 @@ export class FfDataGrid<T extends object> {
   protected drag: { x: number; width: number; widths: GridColumnWidths } | null = null;
 
   constructor() {
+    // The app hid the column or took away the row that is edited: nothing is edited any more.
+    effect(() => {
+      const editing = this.editing();
+      if (!editing) return;
+      const there =
+        this.columns().some((column) => column.key === editing.column) &&
+        this.rows().some((row) => this.rowId(row) === editing.row);
+      if (!there) this.editing.set(null);
+    });
     let observer: ResizeObserver | undefined;
     inject(DestroyRef).onDestroy(() => observer?.disconnect());
     // The height of a row and of the grid, now and when they change (a theme, the window).
@@ -432,7 +227,7 @@ export class FfDataGrid<T extends object> {
   }
 
   protected rowId(row: T): string {
-    return String(row[this.rowKey() ?? ('id' as keyof T)]);
+    return gridRowId(row, this.rowKey());
   }
 
   protected text(row: T, key: keyof T): string {
@@ -459,9 +254,9 @@ export class FfDataGrid<T extends object> {
     return this.selectedIds().has(id);
   }
 
-  protected isEditing(id: string, col: number): boolean {
+  protected isEditing(id: string, column: string): boolean {
     const editing = this.editing();
-    return !!editing && editing.row === id && editing.col === col;
+    return !!editing && editing.row === id && editing.column === column;
   }
 
   protected sortOf(column: DataGridColumn<T>): 'ascending' | 'descending' | 'none' {
@@ -509,7 +304,8 @@ export class FfDataGrid<T extends object> {
   protected startEdit(row: number, col: number, initial?: string): void {
     if (row === 0 || !this.editable(col)) return;
     const data = this.shown()[row - 1];
-    this.editing.set({ row: this.rowId(data), col, draft: initial ?? this.text(data, this.column(col)!.key) });
+    const { key } = this.column(col)!;
+    this.editing.set({ row: this.rowId(data), column: key, draft: initial ?? this.text(data, key) });
     // Render the editor now and give it focus, so no key typed in between is lost.
     this.changeDetector.detectChanges();
     const editor = this.editor()?.nativeElement;
@@ -542,14 +338,17 @@ export class FfDataGrid<T extends object> {
     // Render without the editor now, as React does: Tab or Shift+Tab must not land on it on its way out.
     this.changeDetector.detectChanges();
     const data = this.rows().find((row) => this.rowId(row) === editing.row);
-    const key = this.column(editing.col)!.key;
+    const key = editing.column as keyof T & string;
+    const index = this.columns().findIndex((column) => column.key === key);
+    // The app hid the column that was edited: the edit goes with it, as in React.
+    if (index < 0) return;
     if (commit && data && this.text(data, key) !== editing.draft)
       this.cellChange.emit({ rowId: editing.row, column: key, value: editing.draft });
     // The cell is there already, around the editor: focus it now, so the next key is not lost.
     if (refocus)
       this.table()
         .nativeElement.querySelector<HTMLElement>(
-          `[data-row-id="${CSS.escape(editing.row)}"][data-col="${editing.col}"]`,
+          `[data-row-id="${CSS.escape(editing.row)}"][data-col="${index + this.offset()}"]`,
         )
         ?.focus();
   }

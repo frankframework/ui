@@ -11,13 +11,13 @@ export const calendar = tv({
     header: 'flex items-center justify-between gap-2',
     heading: 'text-body-strong text-primary',
     nav: [
-      'flex size-8 cursor-pointer items-center justify-center rounded-md text-secondary outline-none',
+      'flex size-8 cursor-pointer items-center justify-center rounded-md text-secondary',
       'hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-focus [&_svg]:size-icon-md',
     ],
     grid: 'border-collapse',
     weekday: 'size-9 p-0 text-center text-body-small-strong text-muted',
     day: [
-      'size-9 cursor-pointer rounded-md p-0 text-center text-body text-primary tabular-nums outline-none',
+      'size-9 cursor-pointer rounded-md p-0 text-center text-body text-primary tabular-nums',
       'hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
       'aria-[current=date]:font-semibold aria-[current=date]:not-aria-selected:text-link',
       'aria-selected:bg-action aria-selected:text-on-action aria-selected:hover:bg-action aria-selected:focus-visible:outline-on-action',
@@ -52,13 +52,4 @@ export const dateFields = tv({
     dash: 'flex h-control-md items-center text-body text-secondary',
     problem: 'mt-1.5 text-body-small text-error',
   },
-});
-
-/** Time field: a native time input, styled like the text input. */
-export const timeField = tv({
-  base: [
-    'h-control-md w-full rounded-md border border-control bg-surface px-inset-sm text-body text-primary tabular-nums outline-none',
-    'focus:border-action aria-invalid:not-focus:border-error-solid',
-    'disabled:cursor-not-allowed disabled:border-default disabled:bg-subtle disabled:text-muted',
-  ],
 });

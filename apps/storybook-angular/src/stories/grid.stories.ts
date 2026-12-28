@@ -9,7 +9,7 @@ interface Args {
   minColumnWidth: string;
 }
 
-const items = ['Test', 'Acceptance', 'Production', 'Development', 'Sandbox', 'Staging'];
+const items = ['Test', 'Acceptance', 'Production', 'Development', 'Sandbox'];
 
 const meta: Meta<Args> = {
   title: 'Layout/Grid',
@@ -23,7 +23,7 @@ const meta: Meta<Args> = {
     gap: choose(grid.variants.gap),
     minColumnWidth: text('With `auto` columns: the narrowest a column may get.'),
   },
-  args: { columns: 'auto', gap: 'md', minColumnWidth: '12rem' },
+  args: { columns: 'auto', gap: 'sm', minColumnWidth: '12rem' },
   render: (args) => ({
     props: { ...args, items },
     template: `

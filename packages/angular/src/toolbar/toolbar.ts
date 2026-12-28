@@ -1,6 +1,6 @@
 import { InputModalityDetector } from '@angular/cdk/a11y';
-import { Directive, ElementRef, inject, input } from '@angular/core';
-import { toolbar, tabbable, hasModifier } from '@frankframework/ui-styles/internal';
+import { Directive, ElementRef, inject, input, computed } from '@angular/core';
+import { mergeClasses, toolbar, tabbable, hasModifier } from '@frankframework/ui-styles/internal';
 
 // The same list as the feed's: what Tab can reach.
 
@@ -24,13 +24,17 @@ import { toolbar, tabbable, hasModifier } from '@frankframework/ui-styles/intern
     role: 'toolbar',
     '[attr.aria-orientation]': 'orientation()',
     '[attr.data-orientation]': 'orientation()',
-    '[class]': 'classes',
+    '[class]': 'hostClasses()',
     '(keydown)': 'onKeydown($event)',
     '(focusin)': 'onFocusin($event)',
     '(focusout)': 'onFocusout($event)',
   },
 })
 export class FfToolbar {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   readonly orientation = input<'horizontal' | 'vertical'>('horizontal');
 
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -80,9 +84,13 @@ export class FfToolbar {
 /** A line between groups of buttons in a toolbar. */
 @Directive({
   selector: '[ff-toolbar-separator]',
-  host: { role: 'separator', '[attr.aria-orientation]': 'across()', '[class]': 'classes' },
+  host: { role: 'separator', '[attr.aria-orientation]': 'across()', '[class]': 'hostClasses()' },
 })
 export class FfToolbarSeparator {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
   private readonly toolbar = inject(FfToolbar, { optional: true });
   /** Across the toolbar: a vertical line in a horizontal toolbar. */
   protected readonly across = () => (this.toolbar?.orientation() === 'vertical' ? 'horizontal' : 'vertical');

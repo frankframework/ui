@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { LucideCheck, LucideChevronDown } from '@lucide/angular';
-import { combobox, filterOptions, domId } from '@frankframework/ui-styles/internal';
+import { mergeClasses, combobox, filterOptions, domId } from '@frankframework/ui-styles/internal';
 import { FfFormField } from '../form-field/form-field';
 import type { SelectOption } from '../select/select';
 import { FormControlBase } from '../forms/form-control';
@@ -50,10 +50,14 @@ import { FF_MESSAGES } from '../messages/messages';
     LucideChevronDown,
   ],
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FfCombobox), multi: true }],
-  host: { '[class]': 'styles().root()', '[attr.aria-label]': 'null' },
+  host: { '[class]': 'hostClasses()', '[attr.aria-label]': 'null', '[attr.name]': 'null' },
   templateUrl: './combobox.html',
 })
 export class FfCombobox extends FormControlBase<string | null> {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.styles().root(), this.hostClass()));
+
   private static nextId = 0;
   private readonly id = `ff-combobox-${FfCombobox.nextId++}`;
   /** Inside a form field: labelled, described and marked invalid by the field. */
@@ -63,6 +67,8 @@ export class FfCombobox extends FormControlBase<string | null> {
   readonly placeholder = input<string>();
   /** Accessible name, required when there is no visible label. */
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
+  /** Submits the value of the chosen option (not its label) with a native form, under this name. */
+  readonly name = input<string>();
   /** Value of the chosen option. Two-way bindable: `[(value)]`. */
   readonly value = model<string | null>(null);
 
@@ -92,8 +98,13 @@ export class FfCombobox extends FormControlBase<string | null> {
 
   constructor() {
     super();
-    // The field shows the chosen option's label when the value changes from outside.
-    effect(() => this.query.set(this.chosen()?.label ?? ''));
+    // The field shows the chosen option's label when the value or that label changes from outside. The label as a text:
+    // new option objects with the same labels must not replace what is being typed.
+    const label = computed(() => this.chosen()?.label ?? '');
+    effect(() => {
+      this.value();
+      this.query.set(label());
+    });
     // Nothing matches: closed, as in React Aria (Angular Aria would keep it marked open).
     effect(() => {
       if (this.expanded() && this.shown().length === 0) this.ariaCombobox().expanded.set(false);
@@ -130,10 +141,13 @@ export class FfCombobox extends FormControlBase<string | null> {
 
   /** Called by the listbox when the user picks an option. */
   protected onSelect(values: string[]): void {
-    const option = this.options().find((candidate) => candidate.value === values[0]);
+    // Nothing selected: the chosen option was chosen again, which unselects it in the listbox; here it stays. Or
+    // typing took it out of the list; then the user has not chosen anything.
+    const option = this.shown().find(({ value }) => value === (values.length ? values[0] : this.value()));
     if (!option) return;
-    this.choose(option.value);
-    this.setText(option.label);
+    if (option.value !== this.value()) this.choose(option.value);
+    // The value now: the app may have taken the choice back.
+    this.setText(this.chosen()?.label ?? '');
     this.ariaCombobox().expanded.set(false);
   }
 

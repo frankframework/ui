@@ -12,6 +12,7 @@ import {
   type TreeNode,
 } from '@frankframework/ui-styles/internal';
 import type { NativeProps } from '../native-props.js';
+import { useControlled } from '../use-controlled.js';
 
 export type { TreeNode } from '@frankframework/ui-styles/internal';
 
@@ -53,14 +54,13 @@ export function Tree<T extends TreeNode>({
   className,
   ...props
 }: TreeProps<T>) {
-  const [ownSelected, setOwnSelected] = useState(defaultSelected);
-  const selected = selectedProp ?? ownSelected;
-  const [ownExpanded, setOwnExpanded] = useState<string[]>(() => {
+  const [selected, select] = useControlled(selectedProp, defaultSelected, onSelectedChange);
+  const firstExpanded = () => {
     if (defaultExpanded) return defaultExpanded;
     const path = selected ? treePath(items, selected) : undefined;
     return path ? path.slice(0, -1) : [];
-  });
-  const expanded = expandedProp ?? ownExpanded;
+  };
+  const [expanded, setExpanded] = useControlled(expandedProp, firstExpanded, onExpandedChange);
   const visible = useMemo(() => visibleTreeItems(items, new Set(expanded)), [items, expanded]);
   const [focusedId, setFocusedId] = useState<string>();
   const elements = useRef(new Map<string, HTMLElement>());
@@ -72,14 +72,6 @@ export function Tree<T extends TreeNode>({
     visible.find((item) => item.node.id === selected) ??
     visible.find((item) => !item.node.disabled);
 
-  const setExpanded = (next: string[]) => {
-    if (expandedProp === undefined) setOwnExpanded(next);
-    onExpandedChange?.(next);
-  };
-  const select = (id: string) => {
-    if (selectedProp === undefined) setOwnSelected(id);
-    onSelectedChange?.(id);
-  };
   const focus = (id: string) => {
     setFocusedId(id);
     elements.current.get(id)?.focus();
@@ -92,7 +84,8 @@ export function Tree<T extends TreeNode>({
   };
 
   const onKeyDown = (event: KeyboardEvent, id: string) => {
-    if (hasModifier(event)) return;
+    // Not from a control in `renderItem`: its keys are its own.
+    if (event.target !== event.currentTarget || hasModifier(event)) return;
     const action = treeKeyAction(visible, id, event.key, typeahead.current.type(event.key));
     if (!action) return;
     event.preventDefault();
@@ -103,7 +96,7 @@ export function Tree<T extends TreeNode>({
 
   const styles = tree();
   return (
-    <div role="tree" className={styles.root({ class: className })} {...props}>
+    <div {...props} role="tree" className={styles.root({ class: className })}>
       {visible.map(({ node, level, setSize, posInSet, hasChildren, expanded: open }) => (
         <div
           key={node.id}

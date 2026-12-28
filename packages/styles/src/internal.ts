@@ -48,7 +48,7 @@ export * from './components/text-field.js';
 export * from './components/toolbar.js';
 export * from './components/tree.js';
 export * from './components/toast.js';
-export { themeNames, tv } from './tv.js';
+export { mergeClasses, themeNames, tv } from './tv.js';
 export * from './theme.js';
 export * from './tree-model.js';
 export * from './number-model.js';

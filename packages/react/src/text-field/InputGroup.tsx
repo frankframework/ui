@@ -29,8 +29,8 @@ export function InputGroup({ start, end, className, onClick, children, ...props 
     // The whole box is the field for the mouse: a click on the unit focuses the input. The keyboard is there already.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
     <div
-      className={styles.root({ class: className })}
       {...props}
+      className={styles.root({ class: className })}
       onClick={(event) => {
         onClick?.(event);
         focusInput(event);
