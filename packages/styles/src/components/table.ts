@@ -33,7 +33,11 @@ export const table = tv({
     expandIcon: '',
     detailsRow: 'border-t border-default bg-canvas',
     details: 'px-6 py-4',
-    container: 'overflow-x-auto rounded-md border border-default bg-surface',
+    container: [
+      'overflow-x-auto rounded-md border border-default bg-surface',
+      // A browser can put what scrolls in the Tab order.
+      'focus-visible:outline-2 focus-visible:outline-focus',
+    ],
   },
   variants: {
     /** Lower rows (36 instead of 52), for long lists. Not in the design yet: extrapolated (#35). */

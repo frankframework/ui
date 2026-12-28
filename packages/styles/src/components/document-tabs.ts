@@ -9,7 +9,11 @@ export const documentTabs = tv({
   slots: {
     root: 'flex min-h-0 flex-col',
     bar: 'relative flex shrink-0 border-b border-default bg-canvas',
-    list: 'flex min-w-0 [scrollbar-width:none] overflow-x-auto overscroll-x-contain [&::-webkit-scrollbar]:hidden',
+    list: [
+      'flex min-w-0 [scrollbar-width:none] overflow-x-auto overscroll-x-contain [&::-webkit-scrollbar]:hidden',
+      // Firefox puts what scrolls in the Tab order.
+      'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+    ],
     // Shadows at an edge where more tabs are scrolled out of view.
     fade: 'pointer-events-none absolute inset-y-0 z-10 w-4 from-(--ff-color-text-primary)/15 to-transparent transition-opacity',
     tab: [
