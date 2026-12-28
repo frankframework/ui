@@ -83,6 +83,14 @@
     <use href="#table-2" transform="translate(1258 441.6) rotate(-15) scale(2.3) translate(-12 -12)"/>
     <use href="#moon" transform="translate(1335.2 420.9) rotate(-15) scale(2.3) translate(-12 -12)"/>
     <use href="#keyboard" transform="translate(1315.2 500.8) rotate(-15) scale(2.3) translate(-12 -12)"/>
+    <use href="#calendar" transform="translate(565.2 329.1) rotate(-15) scale(2.3) translate(-12 -12)"/>
+    <use href="#bell" transform="translate(642.5 308.4) rotate(-15) scale(2.3) translate(-12 -12)"/>
+    <use href="#keyboard" transform="translate(719.8 287.7) rotate(-15) scale(2.3) translate(-12 -12)"/>
+    <use href="#moon" transform="translate(797 267) rotate(-15) scale(2.3) translate(-12 -12)"/>
+    <use href="#tag" transform="translate(874.3 246.3) rotate(-15) scale(2.3) translate(-12 -12)"/>
+    <use href="#loader-circle" transform="translate(951.6 225.6) rotate(-15) scale(2.3) translate(-12 -12)"/>
+    <use href="#square-check" transform="translate(854.3 326.2) rotate(-15) scale(2.3) translate(-12 -12)"/>
+    <use href="#table-2" transform="translate(931.6 305.5) rotate(-15) scale(2.3) translate(-12 -12)"/>
   </g>
   <g transform="translate(408 170) scale(2.17)">
     <path fill="#FFFFFF" d="M13,12.9h5.6v8.7H13V43H4V21.6H0v-8.7h4C4,4.5,8.6-0.6,18.6,0v8.7C15.2,8.4,13,9.4,13,12.9z"/>
