@@ -1,5 +1,5 @@
 /*
- * Contrast fixes on top of the Penpot tokens (tokens.css is generated, so it stays as exported).
+ * Contrast fixes on top of the Penpot tokens (tokens.css has the design's own values).
  *
  * These text and background pairs are below WCAG 2.1 AA (4.5:1) in the design. Each fix takes the nearest
  * step of the same palette that passes. The accessibility tests (tests/a11y) check every story against AA.

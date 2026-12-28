@@ -42,8 +42,8 @@ dragging, run them yourself: `pnpm test:browsers`.
 
 When a parity test fails, open `tests/parity/playwright-report/index.html`: it shows the React screenshot,
 the Angular screenshot and a diff. In CI, the same report is attached to the run as `parity-report`. A failing accessibility test names the rule, the
-element and, for contrast, both colours. A colour fix goes in `packages/styles/src/contrast.css`, never in the
-generated `tokens.css`.
+element and, for contrast, both colours. A colour fix goes in `packages/styles/src/contrast.css`, never in
+`tokens.css`, which has the design's own values.
 
 A pull request that changes a package (anything users of `@frankframework/ui-*` would notice) also needs a
 changeset: run `pnpm changeset`, choose patch, minor or major and write a line for the changelog. Docs, tests and
@@ -94,7 +94,7 @@ Angular copies some of React Aria's behaviour (number field, slider, tag group, 
 | `packages/styles/src/components/`   | One style recipe per component, shared by both frameworks                                                                                                  |
 | `packages/styles/src/theme.css`     | Tailwind theme: maps names like `bg-surface` to the tokens. Apps import it through `tailwind.css` or `tailwind-additive.css`                               |
 | `packages/styles/src/density.css`   | Everything that differs between compact and comfortable                                                                                                    |
-| `packages/styles/src/tokens.css`    | Generated from `design-system/tokens.css` (`pnpm --filter @frankframework/ui-styles tokens`), never edit by hand                                           |
+| `packages/styles/src/tokens.css`    | The design's tokens, prefixed with `--ff-`. A token changes in Penpot? Change it here and in `design-system/tokens.css`                                    |
 | `packages/angular/src/<component>/` | Angular component                                                                                                                                          |
 | `packages/react/src/<component>/`   | React component                                                                                                                                            |
 | `apps/playground-*`                 | The same page in both frameworks, used by the parity tests                                                                                                 |

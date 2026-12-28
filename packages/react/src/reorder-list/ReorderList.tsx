@@ -4,6 +4,7 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type FocusEvent,
@@ -24,6 +25,7 @@ import {
   reorderList,
 } from '@frankframework/ui-styles/internal';
 import { useMessages } from '../messages/Messages.js';
+import { mergeRefs } from '../merge-props.js';
 import type { NativeProps } from '../native-props.js';
 
 export interface ReorderItem {
@@ -31,7 +33,7 @@ export interface ReorderItem {
   label: string;
 }
 
-export interface ReorderListProps<T extends ReorderItem> extends NativeProps<'ul', 'ref'> {
+export interface ReorderListProps<T extends ReorderItem> extends NativeProps<'ul'> {
   'aria-label': string;
   items: readonly T[];
   /** The new order, after a drop. The app updates `items`. */
@@ -60,12 +62,14 @@ export function ReorderList<T extends ReorderItem>({
   onReorder,
   renderItem,
   className,
+  ref,
   ...props
 }: ReorderListProps<T>) {
   const id = useId();
   const messages = useMessages();
   const [drag, setDrag] = useState<Drag | null>(null);
   const list = useRef<HTMLUListElement>(null);
+  const root = useMemo(() => mergeRefs(list, ref), [ref]);
   const shown = drag ? placeItem(items, drag.id, drag.place) : items;
   // The row that is moved went away: nothing to drop any more (set while rendering, so it stays so when it comes back).
   if (drag && !items.some((item) => item.id === drag.id)) setDrag(null);
@@ -173,7 +177,7 @@ export function ReorderList<T extends ReorderItem>({
 
   return (
     <>
-      <ul {...props} ref={list} className={styles.root({ class: className })}>
+      <ul {...props} ref={root} className={styles.root({ class: className })}>
         {shown.map((item) => {
           const grabbed = drag?.id === item.id;
           return (
