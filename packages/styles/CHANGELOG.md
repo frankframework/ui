@@ -1,5 +1,40 @@
 # @frankframework/ui-styles
 
+## 0.1.0-next.3
+
+### Minor Changes
+
+- [#78](https://github.com/frankframework/ui/pull/78) [`a62e72b`](https://github.com/frankframework/ui/commit/a62e72b6a309c0e0cad78c314b9a9f7e01a48880) Thanks [@philipsens](https://github.com/philipsens)! - **Breaking:** one set of names for options in both frameworks (ADR 0004). Before and after are in
+  [docs/migrating.md](https://github.com/frankframework/ui/blob/master/docs/migrating.md#changes-before-10).
+
+  - React: `onChange` of text inputs, checkbox and toggle gives the value instead of the event; an empty number field is
+    `null` instead of `NaN`; links and nav items have `onClick` instead of `onPress`.
+  - Both: a page banner has `status` instead of `tone`, and its issues `status` instead of `severity`.
+  - Angular: a class of the app replaces the component's own instead of the order of the CSS deciding.
+
+- [#78](https://github.com/frankframework/ui/pull/78) [`a62e72b`](https://github.com/frankframework/ui/commit/a62e72b6a309c0e0cad78c314b9a9f7e01a48880) Thanks [@philipsens](https://github.com/philipsens)! - Fixed: values and focus that got lost.
+
+  - A stored date outside `min` and `max` stays, and the field says at once what is wrong. It was emptied by showing it.
+  - Choosing the chosen option again in a select or combobox keeps it (Angular).
+  - A data grid with hidden columns edits the right column; an edit is dropped when its column or row goes away.
+  - Modals, drawers, popovers and menus close when the component that opened them goes away (Angular).
+  - A feed asks for more again while its end is still in view, and stops when all are loaded.
+  - The reorder list, document tabs and command palette follow a list that changes while they are used.
+  - Every form control follows `disabled`, `reset()` and native forms (`name`, and `form` in React).
+
+- [#78](https://github.com/frankframework/ui/pull/78) [`a62e72b`](https://github.com/frankframework/ui/commit/a62e72b6a309c0e0cad78c314b9a9f7e01a48880) Thanks [@philipsens](https://github.com/philipsens)! - Fixed: about 20 kinds of controls showed no focus ring with the keyboard. Small buttons have a target of at least 24 by
+  24 px, text boxes share one look and one focus edge, the cross on a tag shows a hover, "Not ready" and "Starting" have a shape of their own, and tracks and
+  error icons have more contrast.
+
+- [#78](https://github.com/frankframework/ui/pull/78) [`a62e72b`](https://github.com/frankframework/ui/commit/a62e72b6a309c0e0cad78c314b9a9f7e01a48880) Thanks [@philipsens](https://github.com/philipsens)! - New options:
+
+  - Data grid: `loading` and `emptyText`; `dense` rows, also for the table.
+  - Toasts: an `action`, like Undo. Such a toast stays until it is closed.
+  - `level` on titles of cards, empty states, page sections and pane headers, for the heading level that fits the page.
+  - Angular: `[(popoverOpen)]` and `popoverClass` on a popover, `panelClass` on modal, drawer and command palette, `name` on
+    every form control, `closable` on document tabs, and items that keep their own type (`[itemOf]`).
+  - React: `ButtonLink`, a controlled `Popover`, and `onFocus` and `onBlur` on every form control.
+
 ## 0.1.0-next.2
 
 ### Minor Changes
