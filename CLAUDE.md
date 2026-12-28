@@ -18,7 +18,9 @@ Before you change something:
 - **Look for the shared piece first:** `useControlled`, `FormControlBase`, `RadioValue`, `useFieldControlProps`, `domId`,
   `mergeClasses`, `gridRowId`, `placeItem`, the `text-field` recipe. Two copies that must stay equal become one.
 - **Do not guess a design value.** Not in `design-system/`? Say "extrapolated (#35)" in a comment.
-- **Never edit** `packages/styles/src/tokens.css` (generated) or a file in `.changeset/pre/` that is already released.
+- **`packages/styles/src/tokens.css` has the design's values**, the same as `design-system/tokens.css`: change both together,
+  and only when the design changes. A contrast fix goes in `contrast.css`.
+- **Never edit** a file in `.changeset/pre/` that is already released.
 
 Before you say it is done:
 
