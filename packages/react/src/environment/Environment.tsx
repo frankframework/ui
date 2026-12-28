@@ -134,7 +134,7 @@ export interface EnvSummaryProps extends NativeProps<'a'> {
  * </EnvSummary>
  * ```
  */
-export function EnvSummary({ environment, status, href, className, children, ref, ...props }: EnvSummaryProps) {
+export function EnvSummary({ environment, status, href, className, children, ...props }: EnvSummaryProps) {
   const messages = useMessages();
   const styles = envSummary({ link: href !== undefined });
   const content = (
@@ -147,7 +147,7 @@ export function EnvSummary({ environment, status, href, className, children, ref
     </>
   );
   return href !== undefined ? (
-    <a {...props} ref={ref} href={href} className={styles.root({ class: className })}>
+    <a {...props} href={href} className={styles.root({ class: className })}>
       {content}
     </a>
   ) : (

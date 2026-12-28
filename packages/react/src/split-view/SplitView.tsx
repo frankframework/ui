@@ -2,6 +2,7 @@
 
 import {
   useId,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -16,10 +17,11 @@ import {
   splitView,
   type SplitOrientation,
 } from '@frankframework/ui-styles/internal';
+import { mergeRefs } from '../merge-props.js';
 import type { NativeProps } from '../native-props.js';
 import { useControlled } from '../use-controlled.js';
 
-export interface SplitViewProps extends NativeProps<'div', 'ref'> {
+export interface SplitViewProps extends NativeProps<'div'> {
   /** Name of the separator, after the first pane: "Sidebar", "Adapter list". */
   label: string;
   /** The first pane: left, or top when `vertical`. Its size is what the separator controls. */
@@ -64,12 +66,14 @@ export function SplitView({
   step = 5,
   className,
   style,
+  ref,
   ...props
 }: SplitViewProps) {
   const id = useId();
   const [size, changeSize] = useControlled(sizeProp, defaultSize, onSizeChange);
   const restore = useRef(size > min ? size : defaultSize);
   const root = useRef<HTMLDivElement>(null);
+  const rootRef = useMemo(() => mergeRefs(root, ref), [ref]);
   const [dragging, setDragging] = useState(false);
   const styles = splitView({ orientation });
   const horizontal = orientation === 'horizontal';
@@ -111,7 +115,7 @@ export function SplitView({
   return (
     <div
       {...props}
-      ref={root}
+      ref={rootRef}
       className={styles.root({ class: className })}
       style={{ ...style, '--ff-split-size': `${size}%` } as CSSProperties}
     >

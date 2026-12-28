@@ -87,6 +87,15 @@ test('native attributes reach an element of every exported component', () => {
   }
 });
 
+test('a ref gives an element of every exported component', () => {
+  for (const [name, { noAttributes }] of Object.entries(samples)) {
+    const ref = createRef();
+    renderSample(name, { ref });
+    if (!noAttributes) assert.ok(ref.current, `${name} passes ref on`);
+    cleanup();
+  }
+});
+
 /** What a role or a state says to a screen reader. Not the names and descriptions: those are the app's to give. */
 const isState = (name) =>
   /^(role|aria-.+)$/.test(name) && !/label|describedby|details|keyshortcuts|roledescription/.test(name);

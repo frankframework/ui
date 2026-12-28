@@ -65,7 +65,7 @@ function useOverlay(): boolean {
   );
 }
 
-export interface AppLayoutProps extends NativeProps<'div', 'ref'> {
+export interface AppLayoutProps extends NativeProps<'div'> {
   /** Shows the env stripe in this environment's colour. */
   environment?: Environment;
   /** An `<AppRail>`. */
@@ -101,6 +101,7 @@ export function AppLayout({
   onSidebarOpenChange,
   skipLinkLabel,
   className,
+  ref,
   ...props
 }: AppLayoutProps) {
   const messages = useMessages();
@@ -122,6 +123,7 @@ export function AppLayout({
     toggleRef.current = button;
   }, []);
   const root = useRef<HTMLDivElement>(null);
+  const rootRef = useMemo(() => mergeRefs(root, ref), [ref]);
   useEffect(() => {
     const element = root.current;
     if (!element || !overlay || !open) return;
@@ -150,7 +152,7 @@ export function AppLayout({
   const styles = appLayout();
   return (
     <LayoutContext.Provider value={{ open, overlay, setOpen, sidebarId, registerToggle }}>
-      <div {...props} ref={root} className={styles.root({ class: className })}>
+      <div {...props} ref={rootRef} className={styles.root({ class: className })}>
         <a
           href={`#${mainId}`}
           className={styles.skipLink()}
