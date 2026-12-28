@@ -2,8 +2,8 @@
   "name": "storybook-angular",
   "private": true,
   "scripts": {
-    "dev": "ng run storybook-angular:storybook",
-    "build": "ng run storybook-angular:build-storybook"
+    "dev": "node scripts/api.mjs && ng run storybook-angular:storybook",
+    "build": "node scripts/api.mjs && ng run storybook-angular:build-storybook"
   },
   "dependencies": {
     "@angular/aria": "^22.3.4",

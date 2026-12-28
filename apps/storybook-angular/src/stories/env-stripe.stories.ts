@@ -9,7 +9,7 @@ const meta: Meta<Args> = {
   title: 'Environments/Env stripe',
   component: FfEnvStripe,
   argTypes: { environment: choose(environments) },
-  args: { environment: 'test' },
+  args: { environment: 'prod' },
   render: (args) => ({ props: args, template: `<ff-env-stripe ${argsToTemplate(args)} />` }),
 };
 

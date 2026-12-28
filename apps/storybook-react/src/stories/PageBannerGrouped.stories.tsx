@@ -8,7 +8,7 @@ import { issues } from './data';
 const meta = {
   title: 'React/Feedback/Grouped banner',
   component: PageBannerGrouped,
-  argTypes: { tone: choose(pageBannerGrouped.variants.tone), title: text(), summary: text() },
+  argTypes: { status: choose(pageBannerGrouped.variants.tone), title: text(), summary: text() },
   args: { title: '3 issues need attention', summary: '1 error · 2 warnings', issues },
   decorators: [inBox('w-[800px]')],
 } satisfies Meta<typeof PageBannerGrouped>;

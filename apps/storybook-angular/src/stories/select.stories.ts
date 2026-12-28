@@ -23,7 +23,7 @@ const meta: Meta<Args> = {
     value: { control: 'select', options: [null, ...ranges.map((range) => range.value)] },
     disabled: flag(),
   },
-  args: { placeholder: 'Select an option', value: '15m', disabled: false },
+  args: { placeholder: 'Choose a time range', value: '15m', disabled: false },
   render: (args) => ({
     props: { ...args, ranges },
     template: `<ff-select class="w-60" aria-label="Time range" [options]="ranges" [placeholder]="placeholder" [(value)]="value" [disabled]="disabled" />`,

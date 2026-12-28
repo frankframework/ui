@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button, CommandPalette } from '@frankframework/ui-react';
 import { paletteCommands } from '../../../storybook-shared/data';
+import { noop } from './data';
 
 function Palette() {
   const [open, setOpen] = useState(false);
@@ -19,8 +20,10 @@ function Palette() {
 
 const meta = {
   title: 'React/Menus & dialogs/Command palette',
-  component: Palette,
-} satisfies Meta<typeof Palette>;
+  component: CommandPalette,
+  args: { commands: paletteCommands, onAction: noop },
+  render: () => <Palette />,
+} satisfies Meta<typeof CommandPalette>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

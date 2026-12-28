@@ -1,7 +1,9 @@
 // Puts the built Angular Storybook in the `angular` folder of the built React one, where the React
 // Storybook's composition expects it (see .storybook/main.ts). Then checks that both have the same stories:
-// the React titles are the Angular ones with `React/` in front (see apps/storybook-shared/README.md).
+// the React titles are the Angular ones with `React/` in front, and the same controls (see
+// apps/storybook-shared/README.md).
 import { cpSync, readFileSync, rmSync } from 'node:fs';
+import { checkControls } from '../../storybook-shared/check-controls.mjs';
 
 const react = new URL('../dist/', import.meta.url);
 const angular = new URL('../../storybook-angular/dist/', import.meta.url);
@@ -29,4 +31,11 @@ if (onlyReact.length || onlyAngular.length) {
   for (const story of onlyAngular) console.error(`  only in Angular: ${story}`);
   process.exit(1);
 }
-console.log(`Composed: ${reactStories.size} stories in both frameworks.`);
+
+const { count, problems } = checkControls();
+if (problems.length) {
+  console.error('The stories do not have the same controls (see apps/storybook-shared/check-controls.mjs).');
+  for (const problem of problems) console.error(`  ${problem}`);
+  process.exit(1);
+}
+console.log(`Composed: ${reactStories.size} stories with ${count} controls in both frameworks.`);

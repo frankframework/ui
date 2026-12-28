@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Upload } from 'lucide-react';
-import { Button } from '@frankframework/ui-react';
+import { Button, ButtonLink } from '@frankframework/ui-react';
 import { button } from '@frankframework/ui-styles/internal';
 import { choose, flag } from '../../../storybook-shared/controls';
 
@@ -39,5 +39,13 @@ export const Variants: Story = {
         </Button>
       ))}
     </div>
+  ),
+};
+
+export const AsLink: Story = {
+  render: ({ variant, size }) => (
+    <ButtonLink href="#" variant={variant} size={size}>
+      New instance
+    </ButtonLink>
   ),
 };

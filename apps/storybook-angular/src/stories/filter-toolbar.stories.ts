@@ -13,15 +13,21 @@ const ranges: SelectOption[] = [
   { value: '24h', label: 'Last 24 hours' },
   { value: '7d', label: 'Last 7 days', disabled: true },
 ];
+import { text } from '../../../storybook-shared/controls';
 
-const meta: Meta = {
+interface Args {
+  label?: string;
+}
+
+const meta: Meta<Args> = {
   title: 'Data display/Filter toolbar',
   component: FfFilterToolbar,
   decorators: [moduleMetadata({ imports: [FfSearch, FfSelect] })],
-  render: () => ({
-    props: { environmentFilters, ranges, query: '', environment: 'all', updated: '24h' },
+  argTypes: { label: text('The name of the toolbar for screen readers. Default: Filters.') },
+  render: (args) => ({
+    props: { ...args, environmentFilters, ranges, query: '', environment: 'all', updated: '24h' },
     template: `
-      <ff-filter-toolbar>
+      <ff-filter-toolbar [label]="label">
         <ff-search placeholder="Search secrets…" aria-label="Search secrets" [(value)]="query" />
         <ff-select aria-label="Environment" [options]="environmentFilters" [(value)]="environment" />
         <ff-select aria-label="Time range" [options]="ranges" [(value)]="updated" />
@@ -30,6 +36,6 @@ const meta: Meta = {
 };
 
 export default meta;
-type Story = StoryObj;
+type Story = StoryObj<Args>;
 
 export const Default: Story = {};

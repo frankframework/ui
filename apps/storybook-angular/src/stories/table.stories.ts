@@ -12,6 +12,7 @@ import {
   FfTableRow,
   type SortDirection,
 } from '@frankframework/ui-angular';
+import { flag } from '../../../storybook-shared/controls';
 
 type Environment = 'test' | 'acceptance' | 'production';
 /** A value per environment: text, `null` when missing, `undefined` when the environment does not use it. */
@@ -46,7 +47,7 @@ function sorted(direction: SortDirection | undefined): Secret[] {
 /** The secrets table of the playground; `sortable` adds the sort button on the Name column. */
 function template(sortable: boolean): string {
   return `
-    <table ff-table>
+    <table ff-table [dense]="dense">
       <thead>
         <tr ff-header-row expandable>
           <th ff-header-cell ${sortable ? '[(sort)]="sort"' : ''}>Name</th>
@@ -112,7 +113,7 @@ function template(sortable: boolean): string {
     </table>`;
 }
 
-const meta: Meta = {
+const meta: Meta<{ dense: boolean }> = {
   title: 'Data display/Table',
   component: FfTable,
   decorators: [
@@ -130,14 +131,22 @@ const meta: Meta = {
       ],
     }),
   ],
-  render: () => ({ props: { environments, hasValue, sorted, sort: undefined }, template: template(false) }),
+  argTypes: { dense: flag('Lower rows.') },
+  args: { dense: false },
+  render: (args) => ({
+    props: { ...args, environments, hasValue, sorted, sort: undefined },
+    template: template(false),
+  }),
 };
 
 export default meta;
-type Story = StoryObj;
+type Story = StoryObj<{ dense: boolean }>;
 
 export const Default: Story = {};
 
 export const Sortable: Story = {
-  render: () => ({ props: { environments, hasValue, sorted, sort: 'ascending' }, template: template(true) }),
+  render: (args) => ({
+    props: { ...args, environments, hasValue, sorted, sort: 'ascending' },
+    template: template(true),
+  }),
 };

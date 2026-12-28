@@ -13,6 +13,7 @@ import {
   TableRow,
   type SortDirection,
 } from '@frankframework/ui-react';
+import { flag } from '../../../storybook-shared/controls';
 
 type Environment = 'test' | 'acceptance' | 'production';
 /** A value per environment: text, `null` when missing, `undefined` when the environment does not use it. */
@@ -85,14 +86,14 @@ function SecretValues({ secret }: { secret: Secret }) {
 }
 
 /** Secrets per environment; open a row for its values, sort by name. */
-function Secrets({ sortable }: { sortable: boolean }) {
+function Secrets({ sortable = false, dense }: { sortable?: boolean; dense?: boolean }) {
   const [sort, setSort] = useState<SortDirection>('ascending');
   const shown = sortable
     ? [...secrets].sort((a, b) => a.name.localeCompare(b.name) * (sort === 'descending' ? -1 : 1))
     : secrets;
   return (
     <TableContainer>
-      <Table>
+      <Table dense={dense}>
         <thead>
           <TableHeaderRow expandable>
             <TableHeaderCell sort={sortable ? sort : undefined} onSortChange={sortable ? setSort : undefined}>
@@ -140,11 +141,13 @@ function Secrets({ sortable }: { sortable: boolean }) {
 const meta: Meta<typeof Table> = {
   title: 'React/Data display/Table',
   component: Table,
+  argTypes: { dense: flag('Lower rows.') },
+  args: { dense: false },
 };
 
 export default meta;
 type Story = StoryObj<typeof Table>;
 
-export const Default: Story = { render: () => <Secrets sortable={false} /> };
+export const Default: Story = { render: ({ dense }) => <Secrets dense={dense} /> };
 
-export const Sortable: Story = { render: () => <Secrets sortable /> };
+export const Sortable: Story = { render: ({ dense }) => <Secrets sortable dense={dense} /> };

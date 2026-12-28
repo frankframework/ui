@@ -14,7 +14,7 @@ const meta: Meta<Args> = {
   component: FfTag,
   decorators: [moduleMetadata({ imports: [LucideCheck] })],
   argTypes: { tone: choose(tag.variants.tone), label: text() },
-  args: { tone: 'success', label: 'Format valid' },
+  args: { tone: 'neutral', label: 'Latest' },
   render: (args) => ({ props: args, template: `<ff-tag [tone]="tone">{{ label }}</ff-tag>` }),
 };
 

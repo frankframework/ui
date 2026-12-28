@@ -12,5 +12,6 @@ playwright-report/
 .vscode/*
 !.vscode/extensions.json
 
-# Storybook dev-server lock
+# Storybook dev-server lock, and the API tables of the Angular one (scripts/api.mjs)
 storybook.lock
+apps/storybook-angular/.storybook/api.json

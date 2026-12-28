@@ -20,7 +20,13 @@ const config: StorybookConfig = {
   ],
   core: { disableTelemetry: true, disableWhatsNewNotifications: true },
   storySorts: [
-    { order: ['Docs', ['Introduction', 'Getting started', 'Theming', 'Tokens', 'Icons', 'Contributing'], 'React'] },
+    {
+      order: [
+        'Docs',
+        ['Introduction', 'Getting started', 'Which component', 'Theming', 'Tokens', 'Icons', 'Contributing'],
+        'React',
+      ],
+    },
   ],
   features: { sidebarOnboardingChecklist: false, menuOnboardingChecklist: false },
   refs: (_config, { configType }) => ({

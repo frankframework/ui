@@ -36,6 +36,13 @@ export const WithIcon: Story = {
   }),
 };
 
+export const AsLink: Story = {
+  render: (args) => ({
+    props: args,
+    template: `<a ff-button href="#" [variant]="variant" [size]="size">New instance</a>`,
+  }),
+};
+
 export const Variants: Story = {
   render: (args) => ({
     props: { ...args, variants: Object.keys(button.variants.variant) },

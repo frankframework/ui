@@ -12,7 +12,7 @@ const meta: Meta<Args> = {
   title: 'App shell/App logo',
   component: FfAppLogo,
   argTypes: { product: choose(appLogoMarks), size: choose(appLogo.variants.size) },
-  args: { product: 'framework', size: '40' },
+  args: { product: 'frank', size: '40' },
   render: (args) => ({ props: args, template: `<ff-app-logo [product]="product" [size]="size" />` }),
 };
 
