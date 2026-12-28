@@ -1,6 +1,6 @@
 # Frank!Framework UI
 
-![Frank!Framework: Angular and React components](docs/assets/banner.svg)
+![Frank!Framework: design system and components](docs/assets/banner.svg)
 
 The component library for Frank!Framework web apps, for Angular and React.
 
