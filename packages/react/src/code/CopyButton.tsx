@@ -7,8 +7,8 @@ import { IconButton, type IconButtonProps } from '../icon-button/IconButton.js';
 import { useMessages } from '../messages/Messages.js';
 
 export interface CopyButtonProps extends Omit<IconButtonProps, 'label' | 'children' | 'value'> {
-  /** The text to copy. */
-  value: string;
+  /** The text to copy, or a function that gives it at the click. */
+  value: string | (() => string);
   /** What it copies, for screen readers, like "Copy client id". Default: "Copy". */
   label?: string;
   /** Called after copying; `false` when the browser did not allow it. */
@@ -30,7 +30,7 @@ export function CopyButton({ value, label, onCopied, onClick, ...props }: CopyBu
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const copy = async () => {
-    const success = await copyText(value);
+    const success = await copyText(typeof value === 'function' ? value() : value);
     announce(success ? messages.copied : messages.copyFailed, success ? 'polite' : 'assertive');
     onCopied?.(success);
     clearTimeout(timer.current);

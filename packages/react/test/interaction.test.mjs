@@ -450,3 +450,22 @@ test('the shortcut of a search focuses it, but not while typing elsewhere or beh
   assert.deepEqual(press(button, '/'), [false, false], 'off by default');
   assert.equal(search.hasAttribute('aria-keyshortcuts'), false);
 });
+
+test('inline code has a copy button only when asked, and copies the text it shows at that moment', async (t) => {
+  const copied = [];
+  Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async (text) => void copied.push(text) },
+    configurable: true,
+  });
+  t.after(() => delete navigator.clipboard);
+  const ref = { current: null };
+  const { rerender } = render(h(ui.Code, { ref }, 'first'));
+  assert.equal(screen.queryByRole('button'), null);
+  assert.equal(ref.current.tagName, 'CODE');
+
+  rerender(h(ui.Code, { ref, copyable: true }, 'first'));
+  await act(async () => screen.getByRole('button', { name: 'Copy' }).click());
+  rerender(h(ui.Code, { ref, copyable: true, copyLabel: 'Copy alias' }, ' sec', h('b', null, 'ond ')));
+  await act(async () => screen.getByRole('button', { name: 'Copy alias' }).click());
+  assert.deepEqual(copied, ['first', 'second']);
+});

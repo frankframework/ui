@@ -10,6 +10,18 @@ export const code = tv({
   base: 'rounded-sm bg-subtle px-1 py-0.5 font-mono text-mono-small [overflow-wrap:anywhere] text-primary',
 });
 
+/**
+ * Around the copy button in inline code. It makes the button as small as the text, so the line keeps its height; the area
+ * to click on is 24 by 24 (WCAG 2.5.8).
+ */
+export const codeCopy = tv({
+  base: [
+    'ml-1 inline-flex align-text-bottom',
+    '[&_button]:relative [&_button]:size-icon-md [&_button]:rounded-sm [&_button]:border-0 [&_button_svg]:size-icon-sm',
+    '[&_button]:after:absolute [&_button]:after:-inset-1',
+  ],
+});
+
 /** One key of the keyboard. */
 export const kbd = tv({
   base: [
