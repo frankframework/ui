@@ -254,3 +254,43 @@ test('a picked-up row follows a list that changes, and goes back when it is left
   assert.equal(document.activeElement.id, 'other');
   assert.equal(orders.length, 1);
 });
+
+test('the shortcut of a search focuses it, but not while typing elsewhere or behind a dialog', async () => {
+  const shortcut = signal('/');
+  const disabled = signal(false);
+  const { element, fixture } = await render(
+    '<ff-search [shortcut]="shortcut()" [disabled]="disabled()" /><textarea></textarea><button>Button</button>',
+    { shortcut, disabled },
+  );
+  const [search, textarea, button] = ['input', 'textarea', 'button'].map((name) => element.querySelector(name));
+  /** Presses a key on an element; says whether the search has focus and whether the key was used up. */
+  const pressOn = (target, key, options) => {
+    target.focus();
+    const event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options });
+    target.dispatchEvent(event);
+    return [document.activeElement === search, event.defaultPrevented];
+  };
+  assert.equal(search.getAttribute('aria-keyshortcuts'), '/');
+  assert.deepEqual(pressOn(button, '/'), [true, true]);
+  assert.deepEqual(pressOn(search, '/'), [true, false], 'in the search itself it is text');
+  assert.deepEqual(pressOn(textarea, '/'), [false, false]);
+
+  element.setAttribute('aria-hidden', 'true');
+  assert.deepEqual(pressOn(button, '/'), [false, false], 'behind a dialog');
+  element.removeAttribute('aria-hidden');
+
+  shortcut.set('Ctrl+K');
+  await fixture.whenStable();
+  assert.deepEqual(pressOn(button, '/'), [false, false]);
+  assert.deepEqual(pressOn(textarea, 'k', { ctrlKey: true }), [true, true]);
+
+  shortcut.set('/');
+  disabled.set(true);
+  await fixture.whenStable();
+  assert.deepEqual(pressOn(button, '/'), [false, false], 'disabled');
+  disabled.set(false);
+  shortcut.set(undefined);
+  await fixture.whenStable();
+  assert.deepEqual(pressOn(button, '/'), [false, false], 'off by default');
+  assert.equal(search.hasAttribute('aria-keyshortcuts'), false);
+});

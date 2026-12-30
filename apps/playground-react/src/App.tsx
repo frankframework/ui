@@ -649,7 +649,7 @@ export function App() {
           </p>
         </header>
         <div id="search" className="grid w-[760px] grid-cols-3 gap-4 p-1">
-          <Search placeholder="Search applications…" />
+          <Search placeholder="Search applications…" shortcut="/" />
           <Search placeholder="Search applications…" defaultValue="frank" />
           <Search placeholder="Search applications…" disabled />
         </div>

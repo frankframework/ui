@@ -24,6 +24,29 @@ for (const [name, url] of Object.entries(apps)) {
       await expect(search).toHaveAccessibleName('Search');
     });
 
+    test('its shortcut focuses the search without typing the key; in a dialog it does nothing', async ({ page }) => {
+      await open(page, url);
+      const search = page.locator('#search input').first();
+      await expect(search).toHaveAttribute('aria-keyshortcuts', '/');
+      await page.locator('#icon-buttons').getByRole('button', { name: 'Settings' }).first().focus();
+      await page.keyboard.press('/');
+      await expect(search).toBeFocused();
+      await expect(search).toHaveValue('');
+      await page.keyboard.press('/');
+      await expect(search).toHaveValue('/');
+
+      await page.keyboard.press('Control+k');
+      const command = page.getByRole('combobox', { name: 'Command' });
+      await expect(command).toBeFocused();
+      // On the dialog itself, not in its text field.
+      await page.getByRole('dialog').evaluate((dialog) => {
+        dialog.tabIndex = -1;
+        dialog.focus();
+      });
+      await page.keyboard.press('/');
+      await expect(search).not.toBeFocused();
+    });
+
     test('icon buttons have a name', async ({ page }) => {
       await open(page, url);
       await expect(page.locator('#icon-buttons').getByRole('button', { name: 'Settings' })).toHaveCount(12);

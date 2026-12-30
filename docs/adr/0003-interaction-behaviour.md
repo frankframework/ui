@@ -123,6 +123,9 @@ This ADR lists those choices, so nobody undoes one by accident.
   stays in the input; the arrow keys move the active option (`aria-activedescendant`), skip disabled ones and
   wrap; Enter runs it and closes the palette. Filtering matches every typed word, ignoring case and accents,
   with commands that start with the text first (`command-model.ts`). "No commands found" is a status outside the list.
+- **Search shortcut:** off unless the app sets a key (`shortcut="/"`), so it never takes a key by surprise. The key focuses
+  the search from anywhere on the page, but not while typing in a field (unless it has Ctrl or Cmd), when something else used
+  the key, or when a dialog covers the search. "Ctrl" is also ⌘. The first of two searches with the same key wins.
 - **Positions:** menus and popovers open below their trigger, left-aligned, 4 px apart, or above when there
   is no room. Tooltips open 6 px above, or below.
 

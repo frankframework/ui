@@ -1,8 +1,8 @@
 'use client';
 
-import { useImperativeHandle, useRef, type ComponentProps, type KeyboardEvent } from 'react';
+import { useEffect, useImperativeHandle, useRef, type ComponentProps, type KeyboardEvent } from 'react';
 import { Search as SearchIcon, X } from 'lucide-react';
-import { isComposing, search } from '@frankframework/ui-styles/internal';
+import { ariaKeyShortcuts, focusOnShortcut, isComposing, search } from '@frankframework/ui-styles/internal';
 import { useFieldControlProps, useFormField } from '../form-field/FormField.js';
 import { useFormReset } from '../form-field/useFormReset.js';
 import { focusHandlers } from '../form-field/focus-handlers.js';
@@ -17,13 +17,18 @@ export interface SearchProps extends Omit<ComponentProps<'input'>, 'value' | 'de
   onChange?: (value: string) => void;
   /** Accessible name, for when there is no visible label. Default: "Search", or the label of its FormField. */
   'aria-label'?: string;
+  /**
+   * Key that focuses the search from anywhere on the page: "/", or with Ctrl (Cmd on a Mac) or Shift, like "Ctrl+K".
+   * Default: none. Let users change or turn off a key without Ctrl (WCAG 2.1.4); Ctrl+K is the command palette's.
+   */
+  shortcut?: string;
 }
 
 /**
  * Search input with a clear button. Escape clears it too. Spec: design-system/components/search.md
  *
  * ```tsx
- * <Search placeholder="Search applications…" value={query} onChange={setQuery} />
+ * <Search placeholder="Search applications…" shortcut="/" value={query} onChange={setQuery} />
  * ```
  */
 export function Search({
@@ -35,6 +40,7 @@ export function Search({
   onFocus,
   onBlur,
   'aria-label': ariaLabel,
+  shortcut,
   ref,
   ...props
 }: SearchProps) {
@@ -48,6 +54,13 @@ export function Search({
 
   // A value of the app is left to the app.
   useFormReset(input, props.form, () => value === undefined && current !== defaultValue && change(defaultValue));
+
+  useEffect(() => {
+    if (!shortcut) return;
+    const onKey = (event: globalThis.KeyboardEvent) => focusOnShortcut(event, shortcut, input.current!);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [shortcut]);
 
   function clear() {
     change('');
@@ -68,6 +81,7 @@ export function Search({
     <div className={styles.root({ class: className })} {...focusHandlers({ onFocus, onBlur })}>
       <SearchIcon className={styles.icon()} aria-hidden />
       <input
+        aria-keyshortcuts={ariaKeyShortcuts(shortcut)}
         {...useFieldControlProps(props)}
         ref={input}
         type="search"

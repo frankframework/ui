@@ -4,6 +4,7 @@ import { flag, text } from '../../../storybook-shared/controls';
 
 interface Args {
   placeholder: string;
+  shortcut: string;
   value: string;
   disabled: boolean;
 }
@@ -11,11 +12,16 @@ interface Args {
 const meta: Meta<Args> = {
   title: 'Form controls/Search',
   component: FfSearch,
-  argTypes: { placeholder: text(), value: text(), disabled: flag() },
-  args: { placeholder: 'Search applications…', value: '', disabled: false },
+  argTypes: {
+    placeholder: text(),
+    shortcut: text('Key that focuses it from anywhere on the page, like / or Ctrl+K'),
+    value: text(),
+    disabled: flag(),
+  },
+  args: { placeholder: 'Search applications…', shortcut: '', value: '', disabled: false },
   render: (args) => ({
     props: args,
-    template: `<ff-search class="w-60" [placeholder]="placeholder" [(value)]="value" [disabled]="disabled" />`,
+    template: `<ff-search class="w-60" [placeholder]="placeholder" [shortcut]="shortcut" [(value)]="value" [disabled]="disabled" />`,
   }),
 };
 
