@@ -1,7 +1,24 @@
-import { Component, ElementRef, forwardRef, input, model, viewChild, inject, computed } from '@angular/core';
+import {
+  Component,
+  DOCUMENT,
+  ElementRef,
+  computed,
+  effect,
+  forwardRef,
+  inject,
+  input,
+  model,
+  viewChild,
+} from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import { LucideSearch, LucideX } from '@lucide/angular';
-import { mergeClasses, search, isComposing } from '@frankframework/ui-styles/internal';
+import {
+  ariaKeyShortcuts,
+  focusOnShortcut,
+  isComposing,
+  mergeClasses,
+  search,
+} from '@frankframework/ui-styles/internal';
 import { FormControlBase } from '../forms/form-control';
 import { FF_MESSAGES } from '../messages/messages';
 import { FfFormField } from '../form-field/form-field';
@@ -11,7 +28,7 @@ import { FfFormField } from '../form-field/form-field';
  * Works with `[(value)]` and with Angular forms.
  *
  * ```html
- * <ff-search placeholder="Search applications…" [(value)]="query" />
+ * <ff-search placeholder="Search applications…" shortcut="/" [(value)]="query" />
  * ```
  */
 @Component({
@@ -30,6 +47,7 @@ import { FfFormField } from '../form-field/form-field';
       [attr.aria-describedby]="field?.describedBy()"
       [attr.aria-invalid]="field?.invalid() || null"
       [attr.aria-required]="field?.required() || null"
+      [attr.aria-keyshortcuts]="keyShortcuts()"
       [placeholder]="placeholder()"
       [disabled]="isDisabled()"
       [value]="value()"
@@ -64,11 +82,29 @@ export class FfSearch extends FormControlBase<string> {
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
   /** Submits the text with a native form, under this name. */
   readonly name = input<string>();
+  /**
+   * Key that focuses the search from anywhere on the page: "/", or with Ctrl (Cmd on a Mac) or Shift, like "Ctrl+K".
+   * Default: none. Let users change or turn off a key without Ctrl (WCAG 2.1.4); Ctrl+K is the command palette's.
+   */
+  readonly shortcut = input<string>();
 
   protected readonly messages = inject(FF_MESSAGES);
   protected readonly field = inject(FfFormField, { optional: true });
   protected readonly styles = search();
+  protected readonly keyShortcuts = computed(() => ariaKeyShortcuts(this.shortcut()));
   private readonly input = viewChild.required<ElementRef<HTMLInputElement>>('input');
+
+  constructor() {
+    super();
+    const document = inject(DOCUMENT);
+    effect((onCleanup) => {
+      const shortcut = this.shortcut();
+      if (!shortcut) return;
+      const onKey = (event: KeyboardEvent) => focusOnShortcut(event, shortcut, this.input().nativeElement);
+      document.addEventListener('keydown', onKey);
+      onCleanup(() => document.removeEventListener('keydown', onKey));
+    });
+  }
 
   protected change(value: string): void {
     this.value.set(value);

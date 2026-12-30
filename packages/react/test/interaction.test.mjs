@@ -418,3 +418,35 @@ test('moving the focus, selecting and typing in a cell render only the rows they
   fireEvent.keyDown(editor, { key: 'Enter' });
   assert.deepEqual(changed, [['d', 'name', 'new']]);
 });
+
+test('the shortcut of a search focuses it, but not while typing elsewhere or behind a dialog', () => {
+  const page = (shortcut, props) =>
+    h('div', null, h(ui.Search, { shortcut, ...props }), h('textarea'), h('button', null, 'Button'));
+  const { container, rerender } = render(page('/'));
+  const search = screen.getByRole('searchbox');
+  const [textarea, button] = [container.querySelector('textarea'), screen.getByText('Button')];
+  /** Presses a key on an element; says whether the search has focus and whether the key was used up. */
+  const press = (element, key, options) => {
+    element.focus();
+    const used = !fireEvent.keyDown(element, { key, ...options });
+    return [document.activeElement === search, used];
+  };
+  assert.equal(search.getAttribute('aria-keyshortcuts'), '/');
+  assert.deepEqual(press(button, '/'), [true, true]);
+  assert.deepEqual(press(search, '/'), [true, false], 'in the search itself it is text');
+  assert.deepEqual(press(textarea, '/'), [false, false]);
+
+  container.setAttribute('aria-hidden', 'true');
+  assert.deepEqual(press(button, '/'), [false, false], 'behind a dialog');
+  container.removeAttribute('aria-hidden');
+
+  rerender(page('Ctrl+K'));
+  assert.deepEqual(press(button, '/'), [false, false]);
+  assert.deepEqual(press(textarea, 'k', { ctrlKey: true }), [true, true]);
+
+  rerender(page('/', { disabled: true }));
+  assert.deepEqual(press(button, '/'), [false, false], 'disabled');
+  rerender(page(undefined));
+  assert.deepEqual(press(button, '/'), [false, false], 'off by default');
+  assert.equal(search.hasAttribute('aria-keyshortcuts'), false);
+});
