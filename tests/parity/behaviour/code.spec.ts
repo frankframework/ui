@@ -17,6 +17,29 @@ for (const [name, url] of Object.entries(apps)) {
       await expect(button.locator('.lucide-copy')).toBeVisible();
     });
 
+    test('inline code copies its own text; its button is small but has room to click', async ({
+      page,
+      context,
+      browserName,
+    }) => {
+      if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      await open(page, url);
+      const code = page.locator('#code code').filter({ hasText: 'frank-gateway' });
+      const button = code.getByRole('button', { name: 'Copy instance' });
+      // Not taller than the line, so a sentence keeps its line height.
+      expect((await button.boundingBox())!.height).toBeLessThanOrEqual(16);
+      const target = await button.evaluate((element) => {
+        const { width, height } = getComputedStyle(element, '::after');
+        return Math.min(parseFloat(width), parseFloat(height));
+      });
+      expect(target).toBeGreaterThanOrEqual(24);
+      await button.click();
+      await expect(page.locator('[data-ff-announcer=polite]')).toContainText('Copied');
+      await expect(button.locator('.lucide-check')).toBeVisible();
+      if (browserName === 'chromium')
+        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('frank-gateway');
+    });
+
     test('without the clipboard API (plain http) it still copies, and focus stays', async ({ page, browserName }) => {
       test.skip(browserName === 'webkit', 'WebKit only copies this way with something selected');
       await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));

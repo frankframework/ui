@@ -82,7 +82,7 @@ build, and the controls in the source (`check-controls.mjs`, which also runs on 
 | Data display    | Tree              | Default                                                |
 | Data display    | Reorder list      | Default                                                |
 | Data display    | Pagination        | Default                                                |
-| Text & code     | Code              | Default                                                |
+| Text & code     | Code              | Default, Copyable                                      |
 | Text & code     | Code block        | Default, Command, Wrapped                              |
 | Text & code     | Copy button       | Default                                                |
 | Text & code     | Keyboard key      | Default                                                |

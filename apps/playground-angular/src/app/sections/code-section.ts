@@ -20,6 +20,11 @@ import { command, yaml } from '../../../../playground-shared/code';
           <a ff-link href="#code">page about certificates</a> and the
           <a ff-link href="https://frankdoc.frankframework.org" external>Frank!Doc</a>.
         </p>
+        <p class="text-body">
+          This instance is called
+          <code ff-code copyable copyLabel="Copy instance">frank-gateway</code>
+          in the logs.
+        </p>
         <div class="flex items-center gap-1 text-body">
           <kbd ff-kbd>Ctrl</kbd>
           <kbd ff-kbd>Shift</kbd>

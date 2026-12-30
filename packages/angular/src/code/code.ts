@@ -4,6 +4,7 @@ import {
   computed,
   DestroyRef,
   Directive,
+  ElementRef,
   inject,
   input,
   output,
@@ -15,6 +16,7 @@ import {
   announce,
   code,
   codeBlock,
+  codeCopy,
   copiedDuration,
   copyText,
   iconButton,
@@ -24,16 +26,6 @@ import {
   type IconButtonVariant,
 } from '@frankframework/ui-styles/internal';
 import { FF_MESSAGES } from '../messages/messages';
-
-/** A name, value or command inside a sentence. */
-@Directive({ selector: 'code[ff-code]', host: { '[class]': 'hostClasses()' } })
-export class FfCode {
-  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
-  readonly hostClass = input('', { alias: 'class' });
-  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
-
-  protected readonly classes = code();
-}
 
 /**
  * One key of the keyboard. A shortcut is one per key.
@@ -80,8 +72,8 @@ export class FfKbd {
   `,
 })
 export class FfCopyButton {
-  /** The text to copy. */
-  readonly value = input.required<string>();
+  /** The text to copy, or a function that gives it at the click. */
+  readonly value = input.required<string | (() => string)>();
   /** What it copies, for screen readers, like "Copy client id". Default: "Copy". */
   readonly label = input<string>();
   /** Visual style. Default: `ghost`. */
@@ -106,7 +98,8 @@ export class FfCopyButton {
   }
 
   protected async copy(): Promise<void> {
-    const success = await copyText(this.value());
+    const value = this.value();
+    const success = await copyText(typeof value === 'function' ? value() : value);
     const { copied, copyFailed } = this.messages();
     announce(success ? copied : copyFailed, success ? 'polite' : 'assertive');
     if (this.destroyed) return;
@@ -115,6 +108,39 @@ export class FfCopyButton {
     this.done.set(success);
     this.timer = setTimeout(() => this.done.set(false), copiedDuration);
   }
+}
+
+/**
+ * A name, value or command inside a sentence. For several lines, use `ff-code-block`.
+ *
+ * ```html
+ * Set <code ff-code>keystoreAlias</code> to <code ff-code copyable copyLabel="Copy alias">partner-api</code>.
+ * ```
+ */
+@Component({
+  selector: 'code[ff-code]',
+  imports: [FfCopyButton],
+  host: { '[class]': 'hostClasses()' },
+  template: `<ng-content />
+    @if (copyable()) {
+      <ff-copy-button size="sm" [value]="text" [label]="copyLabel()" [class]="copyClasses" />
+    }`,
+})
+export class FfCode {
+  /** Classes of the app for the element. They win from the component's own: `p-0` replaces its padding. */
+  readonly hostClass = input('', { alias: 'class' });
+  protected readonly hostClasses = computed(() => mergeClasses(this.classes, this.hostClass()));
+
+  /** With a small button that copies the text. */
+  readonly copyable = input(false, { transform: booleanAttribute });
+  /** What the button copies, for screen readers, like "Copy client id". Default: "Copy". */
+  readonly copyLabel = input<string>();
+
+  protected readonly classes = code();
+  protected readonly copyClasses = codeCopy();
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  /** The button itself has no text, so this is the code only. */
+  protected readonly text = () => this.element.textContent.trim();
 }
 
 /**

@@ -1,14 +1,39 @@
 'use client';
 
-import type { ComponentProps, ReactNode } from 'react';
-import { code as codeStyles, codeBlock, kbd } from '@frankframework/ui-styles/internal';
+import { useImperativeHandle, useRef, type ComponentProps, type ReactNode } from 'react';
+import { code as codeStyles, codeBlock, codeCopy, kbd } from '@frankframework/ui-styles/internal';
 import { useMessages } from '../messages/Messages.js';
 import type { NativeProps } from '../native-props.js';
 import { CopyButton } from './CopyButton.js';
 
-/** A name, value or command inside a sentence: a native `<code>`. */
-export function Code({ className, ...props }: ComponentProps<'code'>) {
-  return <code {...props} className={codeStyles({ class: className })} />;
+export interface CodeProps extends ComponentProps<'code'> {
+  /** With a small button that copies the text. */
+  copyable?: boolean;
+  /** What the button copies, for screen readers, like "Copy client id". Default: "Copy". */
+  copyLabel?: string;
+}
+
+/**
+ * A name, value or command inside a sentence: a native `<code>`. For several lines, use CodeBlock.
+ *
+ * ```tsx
+ * Set <Code>keystoreAlias</Code> to <Code copyable copyLabel="Copy alias">partner-api</Code>.
+ * ```
+ */
+export function Code({ copyable = false, copyLabel, className, children, ref, ...props }: CodeProps) {
+  const element = useRef<HTMLElement>(null);
+  useImperativeHandle(ref, () => element.current!);
+  return (
+    <code {...props} ref={element} className={codeStyles({ class: className })}>
+      {children}
+      {copyable && (
+        <span className={codeCopy()}>
+          {/* The button itself has no text, so this is the code only. */}
+          <CopyButton value={() => element.current!.textContent.trim()} label={copyLabel} size="sm" />
+        </span>
+      )}
+    </code>
+  );
 }
 
 /**

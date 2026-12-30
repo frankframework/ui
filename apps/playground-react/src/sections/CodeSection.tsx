@@ -19,6 +19,13 @@ export function CodeSection() {
           </Link>
           .
         </p>
+        <p className="text-body">
+          This instance is called{' '}
+          <Code copyable copyLabel="Copy instance">
+            frank-gateway
+          </Code>{' '}
+          in the logs.
+        </p>
         <div className="flex items-center gap-1 text-body">
           <Kbd>Ctrl</Kbd>
           <Kbd>Shift</Kbd>

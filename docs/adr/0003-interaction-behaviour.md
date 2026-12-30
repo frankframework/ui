@@ -263,6 +263,7 @@ This ADR lists those choices, so nobody undoes one by accident.
 - **Copy button:** the icon is a check mark for 2 seconds and "Copied" is announced; the button's name does not change.
   Browsers have no clipboard API on plain http, which our apps are also used on; there it uses the older copy command,
   without moving focus or selecting anything. When neither works, that is announced and no check mark shows.
+- **Inline code** can have a copy button of its own (`copyable`), off by default. It copies the text that shows at the click.
 - **Code block:** the code is a named region in the Tab order, so the keyboard can scroll it. It has no colours of its own;
   an app passes highlighted code, and the button still copies the plain text.
 - **Links are underlined,** also without hovering. An external link has an icon and says "(opens in a new tab)".
